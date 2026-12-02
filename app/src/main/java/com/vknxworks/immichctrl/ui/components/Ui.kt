@@ -1,5 +1,6 @@
 package com.vknxworks.immichctrl.ui.components
 
+import com.vknxworks.immichctrl.ui.theme.PulseColors
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -66,7 +67,7 @@ import com.vknxworks.immichctrl.R
 
 // ---------- Top bars ----------
 
-/** Top bar for pushed screens: the square back button and a title in Instrument Sans. No fill. */
+/** Top bar for pushed screens: the square back button and a title in the system font. No fill. */
 @Composable
 fun ScreenTopBar(
     title: String,
@@ -112,8 +113,8 @@ fun TabTitle(
             trailing()
             if (showProfile) ProfileButton()
         })
-        Spacer(Modifier.height(18.dp))
-        Text(title, style = MaterialTheme.typography.headlineLarge)
+        Spacer(Modifier.height(2.dp))
+        Text(title, style = MaterialTheme.typography.headlineSmall.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold))
     }
 }
 
@@ -228,7 +229,9 @@ fun GroupRow(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (icon != null) {
-                Icon(icon, null, Modifier.size(20.dp), tint = iconTint)
+                Box(Modifier.size(36.dp).clip(RoundedCornerShape(12.dp)).background(PulseColors.Tile), contentAlignment = Alignment.Center) {
+                    Icon(icon, null, Modifier.size(18.dp), tint = if (iconTint == CtrlColors.Muted) CtrlColors.Text else iconTint)
+                }
                 Spacer(Modifier.width(14.dp))
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
