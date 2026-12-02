@@ -1,5 +1,6 @@
 package com.vknxworks.immichctrl.ui.components
 
+import com.vknxworks.immichctrl.ui.theme.PulseColors
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -80,7 +81,7 @@ fun CtrlWordmark(name: String = "IMMICH", modifier: Modifier = Modifier) {
 /** A section label: JetBrains Mono, uppercase, wide tracking, muted. */
 @Composable
 fun CtrlLabel(text: String, modifier: Modifier = Modifier, color: Color = CtrlColors.Muted) {
-    Text(text.uppercase(), style = CtrlType.Label, color = color, modifier = modifier, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    Text(text, style = CtrlType.Label, color = color, modifier = modifier, maxLines = 1, overflow = TextOverflow.Ellipsis)
 }
 
 /** The main-screen top bar: wordmark on the left, [trailing] controls and the profile button on the right. No fill. */
@@ -249,7 +250,7 @@ fun CtrlSwitch(
         modifier
             .size(width = 52.dp, height = 32.dp)
             .alpha(if (enabled) 1f else 0.38f)
-            .clip(RoundedCornerShape(10.dp))
+            .clip(RoundedCornerShape(percent = 50))
             .background(track)
             .then(
                 if (onCheckedChange != null) {
@@ -265,7 +266,7 @@ fun CtrlSwitch(
             Modifier
                 .align(BiasAlignment(bias, 0f))
                 .size(24.dp)
-                .clip(RoundedCornerShape(7.dp))
+                .clip(RoundedCornerShape(percent = 50))
                 .background(knob),
         )
     }
@@ -276,7 +277,7 @@ fun CtrlSwitch(
 fun CtrlProgress(progress: () -> Float, modifier: Modifier = Modifier, accent: Boolean = false) {
     LinearProgressIndicator(
         progress = progress,
-        modifier = modifier.height(6.dp).clip(RoundedCornerShape(3.dp)),
+        modifier = modifier.height(6.dp).clip(RoundedCornerShape(percent = 50)),
         color = if (accent) CtrlColors.Accent else CtrlColors.Text,
         trackColor = CtrlColors.ProgressTrack,
         strokeCap = StrokeCap.Butt,
@@ -289,7 +290,7 @@ fun CtrlProgress(progress: () -> Float, modifier: Modifier = Modifier, accent: B
 @Composable
 fun CtrlProgress(modifier: Modifier = Modifier, accent: Boolean = true) {
     LinearProgressIndicator(
-        modifier = modifier.height(6.dp).clip(RoundedCornerShape(3.dp)),
+        modifier = modifier.height(6.dp).clip(RoundedCornerShape(percent = 50)),
         color = if (accent) CtrlColors.Accent else CtrlColors.Text,
         trackColor = CtrlColors.ProgressTrack,
         strokeCap = StrokeCap.Butt,
@@ -377,13 +378,13 @@ fun CtrlBottomBar(
     ) {
         items.forEachIndexed { i, item ->
             val selected = i == selectedIndex
-            val bg by animateColorAsState(if (selected) CtrlColors.Accent else Color.Transparent, label = "tab-bg")
-            val fg by animateColorAsState(if (selected) CtrlColors.OnAccent else CtrlColors.Muted, label = "tab-fg")
+            val bg by animateColorAsState(if (selected) PulseColors.Strong else Color.Transparent, label = "tab-bg")
+            val fg by animateColorAsState(if (selected) PulseColors.OnStrong else CtrlColors.Muted, label = "tab-fg")
             Row(
                 Modifier
                     .height(48.dp)
                     .then(if (selected) Modifier else Modifier.width(48.dp))
-                    .clip(RoundedCornerShape(16.dp))
+                    .clip(RoundedCornerShape(percent = 50))
                     .background(bg)
                     .selectable(
                         selected = selected,

@@ -1,5 +1,6 @@
 package com.vknxworks.immichctrl.ui.components
 
+import androidx.compose.foundation.shape.RoundedCornerShape
 import com.vknxworks.immichctrl.ui.theme.CtrlShapes
 import android.widget.Toast
 import androidx.compose.foundation.Image

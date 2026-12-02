@@ -66,7 +66,7 @@ import com.vknxworks.immichctrl.R
 
 // ---------- Top bars ----------
 
-/** Top bar for pushed screens: the square back button and a title in Space Grotesk. No fill. */
+/** Top bar for pushed screens: the square back button and a title in Instrument Sans. No fill. */
 @Composable
 fun ScreenTopBar(
     title: String,
