@@ -1,5 +1,6 @@
 package com.vknxworks.immichctrl.ui.nav
 
+import com.vknxworks.immichctrl.ui.theme.pulseBackground
 import com.vknxworks.immichctrl.ui.theme.PulseStatusBar
 import com.vknxworks.immichctrl.ui.theme.pulseGlow
 import com.vknxworks.immichctrl.ui.theme.LocalCtrlColors
@@ -115,7 +116,7 @@ fun AppRoot() {
     val active by c.sessions.active.collectAsStateWithLifecycle()
     // Keeps each account's screens (back stack, scroll positions) while the app is locked.
     val screens = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
-    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+    Surface(Modifier.fillMaxSize().pulseBackground(), color = androidx.compose.ui.graphics.Color.Transparent) {
         val settings by c.settings.settings.collectAsStateWithLifecycle()
         val locked by c.appLock.locked.collectAsStateWithLifecycle()
         val lockOn = settings.appLock || c.vault.enabled
@@ -253,7 +254,7 @@ private fun MainScaffold() {
                 // Tablets and unfolded foldables: a side rail.
                 Row(Modifier.fillMaxSize()) {
                     NavigationRail(
-                        containerColor = MaterialTheme.colorScheme.background,
+                        containerColor = androidx.compose.ui.graphics.Color.Transparent,
                         contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.fillMaxHeight().statusBarsPadding(),
                     ) {
@@ -376,7 +377,7 @@ private fun PhoneScaffold() {
     }
 
     CompositionLocalProvider(LocalNavigator provides navigator, LocalHideTabs provides hideTabs) {
-        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+        Box(Modifier.fillMaxSize().pulseBackground()) {
             PhoneLayout(
                 navController = navController,
                 showTabs = selectedIndex >= 0 && !hideTabs.value,
@@ -500,6 +501,6 @@ private fun DarkScreen(content: @Composable () -> Unit) {
         }
     }
     com.vknxworks.immichctrl.ui.theme.CtrlDarkTheme {
-        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) { content() }
+        Box(Modifier.fillMaxSize().pulseBackground()) { content() }
     }
 }

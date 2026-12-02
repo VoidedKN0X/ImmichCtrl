@@ -1,5 +1,6 @@
 package com.vknxworks.immichctrl.ui.components
 
+import com.vknxworks.immichctrl.ui.theme.pulseBackground
 import com.vknxworks.immichctrl.ui.theme.PulseColors
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -78,7 +79,7 @@ fun ScreenTopBar(
     Row(
         Modifier
             .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.background)
+            .pulseBackground()
             .statusBarsPadding()
             .padding(start = Gutter, end = 8.dp, top = 8.dp, bottom = 8.dp)
             .heightIn(min = 48.dp),

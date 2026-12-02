@@ -1,5 +1,6 @@
 package com.vknxworks.immichctrl.ui.lock
 
+import com.vknxworks.immichctrl.ui.theme.pulseBackground
 import com.vknxworks.immichctrl.ui.theme.CtrlType
 import com.vknxworks.immichctrl.ui.theme.CtrlColors
 import com.vknxworks.immichctrl.ui.components.CtrlLabel
@@ -136,7 +137,7 @@ private fun LockCover(content: @Composable () -> Unit) {
     Box(
         Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+            .pulseBackground()
             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {},
         contentAlignment = Alignment.Center,
     ) { content() }

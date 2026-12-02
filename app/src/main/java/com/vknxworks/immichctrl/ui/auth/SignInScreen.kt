@@ -1,5 +1,6 @@
 package com.vknxworks.immichctrl.ui.auth
 
+import com.vknxworks.immichctrl.ui.theme.pulseBackground
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import com.vknxworks.immichctrl.data.net.parseHeaders
 import android.net.Uri
@@ -200,7 +201,7 @@ fun SignInScreen(onDone: () -> Unit, onCancel: (() -> Unit)?) {
     }
 
     Box(
-        Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).systemBarsPadding().imePadding(),
+        Modifier.fillMaxSize().pulseBackground().systemBarsPadding().imePadding(),
         contentAlignment = Alignment.TopCenter,
     ) {
         Column(
