@@ -66,16 +66,7 @@ import com.vknxworks.immichctrl.ui.theme.CtrlType
 /** "IMMICH/CTRL": the series wordmark, the slash in the accent. */
 @Composable
 fun CtrlWordmark(name: String = "IMMICH", modifier: Modifier = Modifier) {
-    Text(
-        buildAnnotatedString {
-            append(name.uppercase())
-            withStyle(SpanStyle(color = CtrlColors.AccentText)) { append("/") }
-            append("CTRL")
-        },
-        style = CtrlType.Wordmark,
-        color = CtrlColors.Text,
-        modifier = modifier,
-    )
+    androidx.compose.material3.Text(name.lowercase().replaceFirstChar { it.uppercase() } + "Ctrl", modifier = modifier, style = androidx.compose.material3.MaterialTheme.typography.titleSmall, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
 }
 
 /** A section label: JetBrains Mono, uppercase, wide tracking, muted. */
@@ -173,15 +164,13 @@ fun CtrlAvatarButton(
 @Composable
 fun CtrlCard(
     modifier: Modifier = Modifier,
-    padding: PaddingValues = PaddingValues(18.dp),
+    padding: PaddingValues = PaddingValues(vertical = 18.dp),
     onClick: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(
         modifier
             .clip(CtrlShapes.Card)
-            .background(CtrlColors.Surface)
-            .border(1.dp, CtrlColors.CardBorder, CtrlShapes.Card)
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .padding(padding),
         content = content,
@@ -202,14 +191,13 @@ fun CtrlHeroCard(
         modifier
             .fillMaxWidth()
             .clip(CtrlShapes.Hero)
-            .background(CtrlColors.Accent)
-            .padding(18.dp),
+            .padding(vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(label.uppercase(), style = CtrlType.Label.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold), color = CtrlColors.OnAccent, modifier = Modifier.weight(1f), maxLines = 1)
+            Text(label, style = CtrlType.Label.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold), color = CtrlColors.Text, modifier = Modifier.weight(1f), maxLines = 1)
             if (trailingLabel != null) {
-                Text(trailingLabel.uppercase(), style = CtrlType.Label.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, letterSpacing = 0.1.em), color = CtrlColors.OnAccent, maxLines = 1)
+                Text(trailingLabel, style = CtrlType.Label.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, letterSpacing = 0.1.em), color = CtrlColors.Text, maxLines = 1)
             }
         }
         Text(
@@ -218,10 +206,10 @@ fun CtrlHeroCard(
                 if (unit != null) withStyle(SpanStyle(fontSize = CtrlType.Readout.fontSize * 0.44f)) { append(unit) }
             },
             style = CtrlType.Readout,
-            color = CtrlColors.OnAccent,
+            color = CtrlColors.Text,
             maxLines = 1,
         )
-        if (footer != null) Text(footer.uppercase(), style = CtrlType.Mono, color = CtrlColors.OnAccent.copy(alpha = 0.75f), maxLines = 1)
+        if (footer != null) Text(footer, style = CtrlType.Mono, color = CtrlColors.Text.copy(alpha = 0.75f), maxLines = 1)
     }
 }
 

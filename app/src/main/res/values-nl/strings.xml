@@ -1060,4 +1060,7 @@
     <string name="settings_file_album_grid">Albums als raster</string>
     <string name="settings_file_excluded_albums">Albums die niet geback-upt worden</string>
     <string name="seconds_short">%1$d s</string>
+    <string name="pulse_appearance">Weergave</string>
+    <string name="pulse_wallpaper">Kleur uit je achtergrond</string>
+    <string name="pulse_wallpaper_subtitle">Gebruik de kleur van je achtergrond als accentkleur in plaats van die van de app</string>
 </resources>

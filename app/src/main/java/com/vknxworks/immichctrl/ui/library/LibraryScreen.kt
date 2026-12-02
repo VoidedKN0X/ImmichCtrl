@@ -299,7 +299,6 @@ private fun AlbumRow(a: AlbumDto, onClick: () -> Unit) {
         Modifier
             .fillMaxWidth()
             .clip(CtrlShapes.Card)
-            .background(CtrlColors.Surface)
             .border(1.dp, CtrlColors.CardBorder, CtrlShapes.Card)
             .clickable(onClick = onClick)
             .padding(8.dp),
@@ -385,7 +384,6 @@ fun AlbumCard(a: AlbumDto, onClick: () -> Unit) {
     Column(
         Modifier
             .clip(CtrlShapes.Card)
-            .background(CtrlColors.Surface)
             .border(1.dp, CtrlColors.CardBorder, CtrlShapes.Card)
             .clickable(onClick = onClick)
             .padding(6.dp),

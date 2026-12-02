@@ -179,13 +179,11 @@ fun Group(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(modifier.fillMaxWidth().padding(horizontal = if (padded) Gutter else 0.dp, vertical = 8.dp)) {
-        if (title != null) CtrlLabel(title, Modifier.padding(start = 4.dp, bottom = 8.dp))
+        if (title != null) CtrlLabel(title, Modifier.padding(start = 16.dp, bottom = 8.dp))
         Column(
             Modifier
                 .fillMaxWidth()
-                .clip(CtrlShapes.Card)
-                .background(CtrlColors.Surface)
-                .border(1.dp, CtrlColors.CardBorder, CtrlShapes.Card),
+                .clip(CtrlShapes.Card),
         ) {
             // Shift the rows up by the first row's 1dp divider so it hides under the card's own border.
             Column(
@@ -202,7 +200,7 @@ fun Group(
                 footer,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 8.dp),
+                modifier = Modifier.padding(start = 16.dp, end = 4.dp, top = 8.dp),
             )
         }
     }
