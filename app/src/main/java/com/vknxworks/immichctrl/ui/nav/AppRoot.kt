@@ -116,7 +116,7 @@ fun AppRoot() {
     val active by c.sessions.active.collectAsStateWithLifecycle()
     // Keeps each account's screens (back stack, scroll positions) while the app is locked.
     val screens = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
-    Surface(Modifier.fillMaxSize().pulseBackground(), color = androidx.compose.ui.graphics.Color.Transparent) {
+    Surface(Modifier.fillMaxSize().pulseBackground(), color = androidx.compose.ui.graphics.Color.Transparent, contentColor = androidx.compose.material3.MaterialTheme.colorScheme.onBackground) {
         val settings by c.settings.settings.collectAsStateWithLifecycle()
         val locked by c.appLock.locked.collectAsStateWithLifecycle()
         val lockOn = settings.appLock || c.vault.enabled
