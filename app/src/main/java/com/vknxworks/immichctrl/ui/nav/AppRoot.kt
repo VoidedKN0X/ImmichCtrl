@@ -1,5 +1,6 @@
 package com.vknxworks.immichctrl.ui.nav
 
+import com.vknxworks.immichctrl.ui.theme.PulseStatusBar
 import com.vknxworks.immichctrl.ui.theme.pulseGlow
 import com.vknxworks.immichctrl.ui.theme.LocalCtrlColors
 import androidx.compose.animation.AnimatedVisibility
@@ -285,6 +286,7 @@ private fun MainScaffold() {
                     onSelect = ::selectTab,
                 )
             }
+            PulseStatusBar(LocalCtrlColors.current.isDark)
         }
     }
 }
