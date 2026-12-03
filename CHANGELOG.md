@@ -4,6 +4,14 @@ All notable changes to ImmichCtrl. Builds 0.2.5 and earlier were numbered by Git
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
+## v0.17.3 (2026-12-03)
+
+Built and checked by CI only: nothing in this release had been run on a phone when it was published.
+
+### Fixed
+
+- **The status bar stays black while you look at photos and videos.** The tinted, glowing strip of the main screens was drawn over the top of the viewer, memories, slideshows, the video trimmer and photos opened from other apps; these now have a plain black status bar.
+
 ## v0.17.2 (2026-12-03)
 
 Built and checked by CI only: nothing in this release had been run on a phone when it was published.

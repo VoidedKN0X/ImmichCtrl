@@ -201,6 +201,8 @@ private fun MainScaffold() {
     val dest = backStack?.destination
     val selectedIndex = topDestinations.indexOfFirst { top -> dest?.hierarchy?.any { it.hasRoute(top.route::class) } == true }
     val inViewer = dest?.hasRoute(ViewerRoute::class) == true
+    // Full-screen photos and videos keep a black status bar: no tinted strip over the picture.
+    val fullScreenMedia = inViewer || dest?.let { d -> d.hasRoute(ExternalViewRoute::class) || d.hasRoute(TrimRoute::class) || d.hasRoute(MemoryRoute::class) || d.hasRoute(SlideshowRoute::class) } == true
     val hideTabs = remember { mutableStateOf(false) }
 
     val c = LocalContext.current.container
@@ -287,7 +289,7 @@ private fun MainScaffold() {
                     onSelect = ::selectTab,
                 )
             }
-            PulseStatusBar(LocalCtrlColors.current.isDark)
+            if (!fullScreenMedia) PulseStatusBar(LocalCtrlColors.current.isDark)
         }
     }
 }
