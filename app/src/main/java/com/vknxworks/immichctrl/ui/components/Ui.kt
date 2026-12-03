@@ -1,4 +1,5 @@
 package com.vknxworks.immichctrl.ui.components
+import com.vknxworks.immichctrl.ui.theme.glass
 
 import com.vknxworks.immichctrl.ui.theme.pulseBackground
 import com.vknxworks.immichctrl.ui.theme.PulseColors
@@ -185,7 +186,7 @@ fun Group(
         Column(
             Modifier
                 .fillMaxWidth()
-                .clip(CtrlShapes.Card),
+                .glass(),
         ) {
             // Shift the rows up by the first row's 1dp divider so it hides under the card's own border.
             Column(

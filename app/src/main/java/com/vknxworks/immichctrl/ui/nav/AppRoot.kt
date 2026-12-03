@@ -1,4 +1,6 @@
 package com.vknxworks.immichctrl.ui.nav
+import com.vknxworks.immichctrl.ui.theme.islandSource
+import com.vknxworks.immichctrl.ui.theme.glass
 
 import com.vknxworks.immichctrl.ui.theme.pulseBackground
 import com.vknxworks.immichctrl.ui.theme.PulseStatusBar
@@ -394,7 +396,7 @@ private fun PhoneScaffold() {
 
 @Composable
 private fun PhoneNavHost(navController: NavHostController) {
-    NavHost(navController, startDestination = PhonePhotosRoute) {
+    NavHost(navController, startDestination = PhonePhotosRoute, modifier = Modifier.islandSource()) {
         composable<PhonePhotosRoute> { com.vknxworks.immichctrl.ui.local.PhonePhotosScreen() }
         composable<PhoneAlbumsRoute> { com.vknxworks.immichctrl.ui.local.PhoneAlbumsScreen() }
         composable<LocalAlbumRoute> {
@@ -419,7 +421,7 @@ private fun PhoneNavHost(navController: NavHostController) {
 
 @Composable
 private fun AppNavHost(navController: NavHostController) {
-    NavHost(navController, startDestination = PhotosRoute) {
+    NavHost(navController, startDestination = PhotosRoute, modifier = Modifier.islandSource()) {
         composable<PhotosRoute> { PhotosScreen() }
         composable<SearchRoute> { SearchScreen() }
         composable<LibraryRoute> { LibraryScreen() }
