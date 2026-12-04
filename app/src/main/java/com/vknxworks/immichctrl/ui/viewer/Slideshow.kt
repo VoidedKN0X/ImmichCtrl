@@ -1,4 +1,6 @@
 package com.vknxworks.immichctrl.ui.viewer
+import com.vknxworks.immichctrl.ui.theme.EggKind
+import com.vknxworks.immichctrl.ui.theme.rememberEgg
 
 import android.content.Intent
 import androidx.activity.compose.BackHandler
@@ -232,6 +234,13 @@ private fun Story(memories: List<MemoryDto>, start: Int, onDone: () -> Unit) {
     val c = LocalContext.current.container
     var m by remember { mutableIntStateOf(start) }
     var i by remember { mutableIntStateOf(0) }
+    // Easter egg: an "on this day" memory from exactly one year ago gets a party popper.
+    val egg = rememberEgg()
+    val oneYear = stringResource(R.string.egg_one_year)
+    LaunchedEffect(m) {
+        val mem = memories.getOrNull(m)
+        if (mem?.type == "on_this_day" && mem.data.year == java.time.LocalDate.now().year - 1) egg.fire(oneYear, EggKind.Confetti)
+    }
     var paused by remember { mutableStateOf(false) }
     var progress by remember { mutableFloatStateOf(0f) }
     val shareFlow = remember { ShareFlow() }
