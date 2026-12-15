@@ -173,7 +173,7 @@ fun PhoneAlbumsScreen() {
                 MessageView(Icons.Outlined.PhotoLibrary, stringResource(R.string.no_photos_on_this_phone))
             } else LazyVerticalGrid(
                 columns = GridCells.Adaptive(150.dp),
-                contentPadding = PaddingValues(start = Gutter, end = Gutter, top = 4.dp, bottom = 120.dp),
+                contentPadding = PaddingValues(start = Gutter, end = Gutter, top = 4.dp, bottom = 104.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = Modifier.fillMaxSize(),

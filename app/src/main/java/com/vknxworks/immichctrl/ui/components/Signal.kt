@@ -404,7 +404,7 @@ fun CtrlBottomBar(
 }
 
 /** Space a floating [CtrlBottomBar] needs from the screen bottom, before the navigation bar inset. */
-val CtrlBottomBarMargin: Dp = 28.dp
+val CtrlBottomBarMargin: Dp = 12.dp
 
 /** A hairline divider in the list colour. */
 @Composable
