@@ -1,4 +1,7 @@
 package com.vknxworks.immichctrl.ui.components
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
 import com.vknxworks.immichctrl.ui.theme.islandTrack
 import com.vknxworks.immichctrl.ui.theme.islandBar
 import com.vknxworks.immichctrl.ui.theme.islandInset
@@ -357,7 +360,9 @@ fun CtrlBottomBar(
 ) {
     val haptics = LocalHapticFeedback.current
     // Pulse: a floating pill only as wide as its tabs, centred, translucent, with a soft shadow.
-    Box(modifier.fillMaxWidth().padding(horizontal = 20.dp), contentAlignment = Alignment.Center) {
+    // The 20 dp gutters come from where the bar is placed, not again here: at large text they're room for the
+    // selected tab's label.
+    Box(modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         Row(
             Modifier
                 .shadow(24.dp, RoundedCornerShape(percent = 50), ambientColor = Color.Black.copy(alpha = 0.4f), spotColor = Color.Black.copy(alpha = 0.4f))
@@ -373,8 +378,11 @@ fun CtrlBottomBar(
                 val selected = i == selectedIndex
                 val bg by animateColorAsState(if (selected) PulseColors.TabFill else Color.Transparent, label = "tab-bg")
                 val fg by animateColorAsState(if (selected) PulseColors.TabInk else CtrlColors.Muted, label = "tab-fg")
+                // The selected tab's label gives way first (big fonts, display size, long translations): the other
+                // tabs keep their 48 dp and are never squeezed out of the bar.
+                var labelFits by remember(item.label) { mutableStateOf(true) }
                 Row(
-                    Modifier
+                    (if (selected) Modifier.weight(1f, fill = false) else Modifier)
                         .height(48.dp)
                         .then(if (selected) Modifier else Modifier.width(48.dp))
                         .clip(RoundedCornerShape(percent = 50))
@@ -393,9 +401,13 @@ fun CtrlBottomBar(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Icon(if (selected) item.selectedIcon else item.icon, null, Modifier.size(if (selected) 18.dp else 20.dp), tint = fg)
-                    if (selected) {
+                    // The label only when it fits whole (a cut-off label helps nobody); the tab keeps its name for TalkBack.
+                    if (selected && labelFits) {
                         Spacer(Modifier.width(8.dp))
-                        Text(item.label, style = MaterialTheme.typography.labelLarge, color = fg, maxLines = 1)
+                        Text(
+                            item.label, style = MaterialTheme.typography.labelLarge, color = fg, maxLines = 1, softWrap = false,
+                            overflow = TextOverflow.Clip, onTextLayout = { if (it.hasVisualOverflow) labelFits = false },
+                        )
                     }
                 }
             }

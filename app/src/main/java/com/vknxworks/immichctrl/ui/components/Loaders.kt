@@ -1,4 +1,7 @@
 package com.vknxworks.immichctrl.ui.components
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.verticalScroll
 
 import androidx.compose.foundation.border
 import androidx.compose.foundation.background
@@ -235,7 +238,16 @@ fun MessageView(
     secondaryLabel: String? = null,
     onSecondary: (() -> Unit)? = null,
 ) {
-    Box(modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
+    // Clear of the floating bottom bar, and scrolling when large text or a short window doesn't fit it all.
+    androidx.compose.foundation.layout.BoxWithConstraints(modifier.fillMaxSize().padding(bottom = LocalBottomClearance.current)) {
+        // Inside a parent that already scrolls (unbounded height), no scrolling of its own: nested scrolling crashes.
+        val minHeight = maxHeight
+        val scroll = if (constraints.hasBoundedHeight) {
+            Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()).heightIn(min = minHeight)
+        } else {
+            Modifier
+        }
+    Box(Modifier.fillMaxWidth().then(scroll).padding(32.dp), contentAlignment = Alignment.Center) {
         Column(
             Modifier.widthIn(max = 360.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -264,5 +276,6 @@ fun MessageView(
                 TextButton(onClick = onSecondary) { Text(secondaryLabel) }
             }
         }
+    }
     }
 }

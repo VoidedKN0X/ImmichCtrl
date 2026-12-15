@@ -1,4 +1,7 @@
 package com.vknxworks.immichctrl.ui.photos
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDataType
+import androidx.compose.ui.autofill.ContentDataType
 
 import com.vknxworks.immichctrl.ui.components.CtrlAlertDialog
 import com.vknxworks.immichctrl.ui.components.CtrlSwitch
@@ -212,7 +215,8 @@ fun SharedLinkDialog(
                             )
                         }
                     },
-                    modifier = Modifier.fillMaxWidth(),
+                    // A shared link's password, not a login: other apps' autofill services shouldn't offer to save it.
+                    modifier = Modifier.fillMaxWidth().semantics { contentDataType = ContentDataType.None },
                     shape = CtrlShapes.Field, colors = ctrlFieldColors(),
                 )
                 ToggleRow(stringResource(R.string.allow_downloads), o.allowDownload) { o = o.copy(allowDownload = it) }

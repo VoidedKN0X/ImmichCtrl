@@ -10,6 +10,12 @@ Part of the [Ctrl series](#the-ctrl-series) by VKNXWorks.
 
 <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/VoidedKN0X/ImmichCtrl"><img src=".github/assets/badge_obtainium.png" alt="Get it on Obtainium" height="80"></a> <a href="https://voidedkn0x.github.io/CtrlF-Droid/"><img src=".github/assets/badge_ctrlf-droid.png" alt="Get it from our F-Droid repo" height="80"></a>
 
+## Screenshots
+
+<p>
+<img src=".github/assets/screenshots/1-photos.png" width="200" alt="Photos timeline"> <img src=".github/assets/screenshots/2-search.png" width="200" alt="Search with people and places"> <img src=".github/assets/screenshots/3-library.png" width="200" alt="Library"> <img src=".github/assets/screenshots/4-albums.png" width="200" alt="Albums">
+</p>
+
 ## Features
 
 **Photos**
@@ -280,4 +286,4 @@ ImmichCtrl is licensed under the [GNU General Public License v3.0](LICENSE). © 
 
 ImmichCtrl is an independent app and isn't made by or affiliated with the Immich project or FUTO.
 
-The bundled [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono) font is licensed under the SIL Open Font License 1.1 (see `FONT-LICENSE-JetBrainsMono.txt`).
+ImmichCtrl bundles no fonts: it uses your phone's own fonts.

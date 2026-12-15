@@ -1,4 +1,7 @@
 package com.vknxworks.immichctrl.ui.auth
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDataType
+import androidx.compose.ui.autofill.ContentDataType
 
 import com.vknxworks.immichctrl.ui.theme.pulseBackground
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
@@ -314,6 +317,8 @@ fun SignInScreen(onDone: () -> Unit, onCancel: (() -> Unit)?) {
                     Field(
                         apiKey, { apiKey = it },
                         label = stringResource(R.string.api_key),
+                        // A key, not a login: other apps' autofill services shouldn't offer to save it.
+                        modifier = Modifier.semantics { contentDataType = ContentDataType.None },
                         keyboard = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done, autoCorrectEnabled = false),
                         actions = KeyboardActions(onDone = { if (apiKey.isNotBlank()) signIn() }),
                         visual = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),

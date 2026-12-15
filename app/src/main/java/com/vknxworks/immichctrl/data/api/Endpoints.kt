@@ -486,6 +486,6 @@ suspend fun ImmichClient.uploadFile(
     if (durationMs > 0) form.addFormDataPart("duration", formatUploadDuration(durationMs, serverMajor))
     form.addFormDataPart("assetData", name, file.asRequestBody(mime.toMediaTypeOrNull()))
     val req = request(url("/assets")).header("x-immich-checksum", sha1).post(form.build()).build()
-    val text = execute(req).use { it.body?.string().orEmpty() }
+    val text = executeText(req)
     return ApiJson.decodeFromString(UploadResultDto.serializer(), text)
 }

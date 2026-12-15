@@ -382,7 +382,7 @@ class BackupWorker(context: Context, params: WorkerParameters) : CoroutineWorker
             .header("x-immich-checksum", sha1)
             .post(form.build())
             .build()
-        val text = client.execute(req).use { it.body?.string().orEmpty() }
+        val text = client.executeText(req)
         return ApiJson.decodeFromString(UploadResultDto.serializer(), text)
     }
 

@@ -1,4 +1,7 @@
 package com.vknxworks.immichctrl.ui.components
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDataType
+import androidx.compose.ui.autofill.ContentDataType
 
 import androidx.compose.foundation.shape.RoundedCornerShape
 import com.vknxworks.immichctrl.ui.theme.CtrlShapes
@@ -361,7 +364,8 @@ fun TextInputDialog(
                 singleLine = singleLine,
                 visualTransformation = if (secret) PasswordVisualTransformation() else VisualTransformation.None,
                 keyboardOptions = KeyboardOptions(keyboardType = if (numeric) KeyboardType.NumberPassword else if (secret) KeyboardType.Password else KeyboardType.Text),
-                modifier = Modifier.fillMaxWidth(),
+                // PINs are never logins: other apps' autofill services shouldn't offer to save them.
+                modifier = Modifier.fillMaxWidth().then(if (numeric) Modifier.semantics { contentDataType = ContentDataType.None } else Modifier),
                 shape = CtrlShapes.Field, colors = ctrlFieldColors(),
             )
         },

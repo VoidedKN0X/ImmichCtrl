@@ -4,6 +4,24 @@ All notable changes to ImmichCtrl. Builds 0.2.5 and earlier were numbered by Git
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
+## v0.20.2 (2026-12-15)
+
+Checked on a phone (Android 17) against Immich's public demo server: signing in, the three tabs, an album, Back, large text and landscape.
+
+### Fixed
+- **Photos load on servers with many photos.** Right after signing in (or whenever the timeline was read straight from the server), the Photos tab could show "Couldn't load this — NetworkOnMainThreadException": answers bigger than a few kilobytes were read on the app's main thread, which Android doesn't allow. Every answer is now read in the background.
+- **A notification or a shared photo works after Android closed the app in the background.** Opening ImmichCtrl that way after Android had ended it to free memory could ignore what it was opened for; an intent the app already handled is never taken twice.
+- **Large text and display size: every tab fits.** The selected tab's label now gives way (it is left out when it doesn't fit whole) instead of pushing the last tab out of the bar; the bar no longer adds a second side margin. The tab keeps its name for TalkBack.
+- **Library at large text:** a tile's name ("Recently added", "Locked folder") wraps to a second line instead of being cut off.
+- **Settings switches show their whole explanation** instead of cutting it after three lines.
+- **Empty and error messages stay clear of the tab bar** and scroll when they don't fit (large text, landscape).
+- **Landscape: nothing sits under the navigation buttons or the camera cutout.** The background still runs edge to edge.
+- **Quick double Back can't leave an empty screen** (Back is ignored while a screen is still opening, and never closes the first one); also for cancelling "Add account".
+- **No "save password?" prompts for keys and PINs.** Other apps' autofill services are no longer offered the API key, a shared link's password or a locked-folder PIN to save as if it were a login.
+
+### Documentation
+- README: ImmichCtrl bundles no fonts (it uses your phone's), so the font licence note and the unused licence files are gone.
+
 ## v0.20.1 (2026-12-15)
 
 Built and checked by CI only: nothing in this release had been run on a phone when it was published.

@@ -1,6 +1,8 @@
 package com.vknxworks.immichctrl.data.api
 
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.DeserializationStrategy
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -96,12 +98,21 @@ class ImmichClient(
     suspend fun execute(call: Call): Response {
         val resp = call.await()
         if (!resp.isSuccessful) {
-            val body = resp.body?.string().orEmpty()
+            // Reading a body reads from the network: never on the main thread (NetworkOnMainThreadException).
+            val body = withContext(Dispatchers.IO) { resp.body?.string().orEmpty() }
             resp.close()
             throw ApiException(errorMessage(resp.code, body), resp.code)
         }
         return resp
     }
+
+    /**
+     * [execute] and read the whole body as text. The body is read off the main thread: only its first few
+     * kilobytes arrive with the headers, the rest comes from the network while it is read, and Android ends a
+     * network read on the main thread with NetworkOnMainThreadException (large timeline months, search results).
+     */
+    suspend fun executeText(req: Request): String =
+        execute(req).use { resp -> withContext(Dispatchers.IO) { resp.body?.string().orEmpty() } }
 
     suspend fun raw(method: String, path: String, body: JsonElement? = null, vararg query: Pair<String, Any?>): String {
         val rb: RequestBody? = when {
@@ -110,7 +121,7 @@ class ImmichClient(
             else -> "".toRequestBody(JsonType)
         }
         val req = request(url(path, *query)).method(method, rb).build()
-        return execute(req).use { it.body?.string().orEmpty() }
+        return executeText(req)
     }
 
     suspend fun <T> call(

@@ -1,4 +1,9 @@
 package com.vknxworks.immichctrl.ui.nav
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.only
 import com.vknxworks.immichctrl.ui.theme.islandSource
 import com.vknxworks.immichctrl.ui.theme.glass
 
@@ -253,7 +258,7 @@ private fun MainScaffold() {
     }
 
     CompositionLocalProvider(LocalNavigator provides navigator, LocalHideTabs provides hideTabs) {
-        BoxWithConstraints(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).pulseGlow(LocalCtrlColors.current.isDark)) {
+        BoxWithConstraints(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).pulseGlow(LocalCtrlColors.current.isDark).windowInsetsPadding(sideInsets())) {
             if (maxWidth >= 600.dp && !inViewer && !readOnly) {
                 // Tablets and unfolded foldables: a side rail.
                 Row(Modifier.fillMaxSize()) {
@@ -414,7 +419,7 @@ private fun PhoneNavHost(navController: NavHostController) {
         }
         composable<SettingsRoute> { SettingsScreen() }
         composable<AddAccountRoute> {
-            SignInScreen(onDone = {}, onCancel = { navController.popBackStack() })
+            SignInScreen(onDone = {}, onCancel = { if (navController.previousBackStackEntry != null) navController.popBackStack() })
         }
     }
 }
@@ -481,7 +486,7 @@ private fun AppNavHost(navController: NavHostController) {
         composable<ApiKeysRoute> { com.vknxworks.immichctrl.ui.settings.ApiKeysScreen() }
         composable<NotificationsRoute> { com.vknxworks.immichctrl.ui.settings.NotificationsScreen() }
         composable<AddAccountRoute> {
-            SignInScreen(onDone = { navController.popBackStack(PhotosRoute, false) }, onCancel = { navController.popBackStack() })
+            SignInScreen(onDone = { navController.popBackStack(PhotosRoute, false) }, onCancel = { if (navController.previousBackStackEntry != null) navController.popBackStack() })
         }
     }
 }
@@ -508,3 +513,12 @@ private fun DarkScreen(content: @Composable () -> Unit) {
         Box(Modifier.fillMaxSize().pulseBackground()) { content() }
     }
 }
+
+/**
+ * Sideways, the navigation buttons and the camera cutout sit at the left or right edge: the screens keep clear of
+ * them (the background still runs edge to edge).
+ */
+@Composable
+private fun sideInsets(): androidx.compose.foundation.layout.WindowInsets =
+    androidx.compose.foundation.layout.WindowInsets.navigationBars.union(androidx.compose.foundation.layout.WindowInsets.displayCutout)
+        .only(androidx.compose.foundation.layout.WindowInsetsSides.Horizontal)

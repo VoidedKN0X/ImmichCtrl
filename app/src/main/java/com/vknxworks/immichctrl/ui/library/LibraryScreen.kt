@@ -1,4 +1,6 @@
 package com.vknxworks.immichctrl.ui.library
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.IntrinsicSize
 
 import com.vknxworks.immichctrl.ui.theme.CtrlType
 import com.vknxworks.immichctrl.ui.theme.CtrlColors
@@ -354,9 +356,10 @@ private class Tile(val icon: ImageVector, val label: String, val onClick: () -> 
 
 @Composable
 private fun TileRow(a: Tile, b: Tile?) {
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        TileView(a, Modifier.weight(1f))
-        if (b != null) TileView(b, Modifier.weight(1f)) else Spacer(Modifier.weight(1f))
+    // Both tiles of a row as tall as the taller one (a label wraps to two lines at large text).
+    Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        TileView(a, Modifier.weight(1f).fillMaxHeight())
+        if (b != null) TileView(b, Modifier.weight(1f).fillMaxHeight()) else Spacer(Modifier.weight(1f))
     }
 }
 
@@ -374,7 +377,7 @@ private fun TileView(t: Tile, modifier: Modifier) {
     ) {
         Icon(t.icon, null, Modifier.size(20.dp), tint = CtrlColors.AccentText)
         Spacer(Modifier.width(12.dp))
-        Text(t.label, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(t.label, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium), maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 }
 
