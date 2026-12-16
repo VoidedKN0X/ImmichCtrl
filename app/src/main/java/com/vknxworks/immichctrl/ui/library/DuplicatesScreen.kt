@@ -217,7 +217,7 @@ private fun DuplicateGroup(
                         details(a),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 2,
+                        maxLines = 2, overflow = TextOverflow.Ellipsis,
                     )
                 }
             }

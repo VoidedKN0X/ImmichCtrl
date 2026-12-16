@@ -1,5 +1,6 @@
 package com.vknxworks.immichctrl.ui.viewer
 
+import androidx.compose.ui.text.style.TextOverflow
 import com.vknxworks.immichctrl.ui.components.ctrlFieldColors
 import com.vknxworks.immichctrl.ui.theme.CtrlShapes
 import android.content.Intent
@@ -251,7 +252,7 @@ private fun InfoContent(
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         PersonFace(p.id, p.updatedAt, Modifier.size(56.dp))
-                        Text(p.name.ifBlank { Strings.str(R.string.unnamed) }, style = MaterialTheme.typography.labelMedium, maxLines = 1)
+                        Text(p.name.ifBlank { Strings.str(R.string.unnamed) }, style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }

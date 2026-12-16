@@ -244,7 +244,8 @@ fun LibraryScreen() {
             }
             when (val s = albums.state) {
                 is Load.Loading -> fullWidth("loading") { Box(Modifier.height(200.dp)) { LoadingView() } }
-                is Load.Err -> fullWidth("error") { Box(Modifier.height(300.dp)) { ErrorView(s.message) { albums.reload() } } }
+                // The grid already keeps clear of the bottom bar: the message takes the height it needs.
+                is Load.Err -> fullWidth("error") { Box(Modifier.heightIn(min = 300.dp)) { androidx.compose.runtime.CompositionLocalProvider(LocalBottomClearance provides 0.dp) { ErrorView(s.message) { albums.reload() } } } }
                 is Load.Ok -> {
                     val shown = s.value.filter {
                         when (filter) {
@@ -319,7 +320,7 @@ private fun AlbumRow(a: AlbumDto, onClick: () -> Unit) {
                 ).joinToString(Strings.str(R.string.list_separator_wide)),
                 style = CtrlType.Mono,
                 color = CtrlColors.Muted,
-                maxLines = 1,
+                maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
         }
     }

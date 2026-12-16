@@ -2,6 +2,7 @@ package com.vknxworks.immichctrl.ui.components
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.unit.sp
 import com.vknxworks.immichctrl.ui.theme.islandTrack
 import com.vknxworks.immichctrl.ui.theme.islandBar
 import com.vknxworks.immichctrl.ui.theme.islandInset
@@ -74,7 +75,7 @@ import com.vknxworks.immichctrl.ui.theme.CtrlType
 /** "IMMICH/CTRL": the series wordmark, the slash in the accent. */
 @Composable
 fun CtrlWordmark(name: String = "IMMICH", modifier: Modifier = Modifier) {
-    androidx.compose.material3.Text(name.lowercase().replaceFirstChar { it.uppercase() } + "Ctrl", modifier = modifier, style = androidx.compose.material3.MaterialTheme.typography.titleSmall, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+    androidx.compose.material3.Text(name.lowercase().replaceFirstChar { it.uppercase() } + "Ctrl", modifier = modifier, style = androidx.compose.material3.MaterialTheme.typography.titleSmall, color = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
 }
 
 /** A section label: JetBrains Mono, uppercase, wide tracking, muted. */
@@ -202,9 +203,9 @@ fun CtrlHeroCard(
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(label, style = CtrlType.Label.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold), color = CtrlColors.Text, modifier = Modifier.weight(1f), maxLines = 1)
+            Text(label, style = CtrlType.Label.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold), color = CtrlColors.Text, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (trailingLabel != null) {
-                Text(trailingLabel, style = CtrlType.Label.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, letterSpacing = 0.1.em), color = CtrlColors.Text, maxLines = 1)
+                Text(trailingLabel, style = CtrlType.Label.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, letterSpacing = 0.1.em), color = CtrlColors.Text, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
         Text(
@@ -214,9 +215,9 @@ fun CtrlHeroCard(
             },
             style = CtrlType.Readout,
             color = CtrlColors.Text,
-            maxLines = 1,
+            maxLines = 1, overflow = TextOverflow.Ellipsis, autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = CtrlType.Readout.fontSize * 0.6f, maxFontSize = CtrlType.Readout.fontSize, stepSize = 1.sp),
         )
-        if (footer != null) Text(footer, style = CtrlType.Mono, color = CtrlColors.Text.copy(alpha = 0.75f), maxLines = 1)
+        if (footer != null) Text(footer, style = CtrlType.Mono, color = CtrlColors.Text.copy(alpha = 0.75f), maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 

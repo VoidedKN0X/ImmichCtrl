@@ -1,5 +1,6 @@
 package com.vknxworks.immichctrl.ui.backup
 
+import androidx.compose.ui.text.style.TextOverflow
 import com.vknxworks.immichctrl.ui.components.CtrlProgress
 import android.Manifest
 import android.content.Intent
@@ -157,7 +158,7 @@ fun BackupScreen() {
                         val total = running.progress.getInt(BackupWorker.KEY_TOTAL, 0)
                         Text(if (total > 0) stringResource(R.string.backing_up_of, done, total) else stringResource(R.string.checking_for_new_photos), style = MaterialTheme.typography.titleLarge)
                         running.progress.getString(BackupWorker.KEY_CURRENT)?.let {
-                            Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                            Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                         if (total > 0) CtrlProgress(progress = { done.toFloat() / total }, modifier = Modifier.fillMaxWidth())
                         else CtrlProgress(Modifier.fillMaxWidth())

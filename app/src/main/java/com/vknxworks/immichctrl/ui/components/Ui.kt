@@ -383,7 +383,7 @@ fun RoundAction(
             label,
             style = MaterialTheme.typography.labelMedium,
             color = if (active) CtrlColors.AccentText else MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
+            maxLines = 1, overflow = TextOverflow.Ellipsis,
         )
     }
 }

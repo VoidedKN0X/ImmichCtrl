@@ -1,5 +1,6 @@
 package com.vknxworks.immichctrl.ui.lock
 
+import androidx.compose.ui.text.style.TextOverflow
 import com.vknxworks.immichctrl.ui.theme.pulseBackground
 import com.vknxworks.immichctrl.ui.theme.CtrlType
 import com.vknxworks.immichctrl.ui.theme.CtrlColors
@@ -521,7 +522,7 @@ private fun PinPad(
                         label = confirmLabel,
                         onClick = onConfirm,
                     ) {
-                        if (showConfirm) Text(confirmLabel.uppercase(), style = CtrlType.Label.copy(fontWeight = FontWeight.SemiBold), color = CtrlColors.OnAccent, maxLines = 1)
+                        if (showConfirm) Text(confirmLabel.uppercase(), style = CtrlType.Label.copy(fontWeight = FontWeight.SemiBold), color = CtrlColors.OnAccent, maxLines = 1, overflow = TextOverflow.Ellipsis, autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = (CtrlType.Label.copy(fontWeight = FontWeight.SemiBold)).fontSize * 0.6f, maxFontSize = (CtrlType.Label.copy(fontWeight = FontWeight.SemiBold)).fontSize, stepSize = 1.sp))
                     }
                 }
                 DigitKey("0", enabled, Modifier.weight(1f)) { digit('0') }
