@@ -13,7 +13,10 @@ Part of the [Ctrl series](#the-ctrl-series) by VKNXWorks.
 ## Screenshots
 
 <p>
-<img src=".github/assets/screenshots/1-photos.png" width="200" alt="Photos timeline"> <img src=".github/assets/screenshots/2-search.png" width="200" alt="Search with people and places"> <img src=".github/assets/screenshots/3-library.png" width="200" alt="Library"> <img src=".github/assets/screenshots/4-albums.png" width="200" alt="Albums">
+<img src=".github/assets/screenshots/1-photos.png" width="200" alt="Photos">
+<img src=".github/assets/screenshots/2-photo.png" width="200" alt="Photo">
+<img src=".github/assets/screenshots/3-albums.png" width="200" alt="Albums">
+<img src=".github/assets/screenshots/4-search.png" width="200" alt="Search">
 </p>
 
 ## Features
