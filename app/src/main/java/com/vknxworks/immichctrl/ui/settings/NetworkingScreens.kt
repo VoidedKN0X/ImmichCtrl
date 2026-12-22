@@ -1,5 +1,6 @@
 package com.vknxworks.immichctrl.ui.settings
 
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import com.vknxworks.immichctrl.ui.components.ctrlFieldColors
 import com.vknxworks.immichctrl.ui.theme.CtrlShapes
 import android.security.KeyChain
@@ -166,7 +167,16 @@ fun NetworkingScreen() {
                 onClick = {
                     val newHttp = localUrl.trim().startsWith("http://", ignoreCase = true) &&
                         !localUrl.trim().equals(acc.localUrl.orEmpty(), ignoreCase = true)
-                    if (newHttp) confirmHttp = true else save()
+                    // Plain HTTP only to a private address: one written as numbers is refused here; a name is
+                    // checked every time it is connected to.
+                    val publicHost = if (newHttp) localUrl.trim().trimEnd('/').toHttpUrlOrNull()?.takeIf {
+                        com.vknxworks.immichctrl.data.net.CleartextPolicy.refusesPublic(it, null)
+                    }?.host else null
+                    when {
+                        publicHost != null -> c.toast(Strings.str(R.string.http_public_refused, publicHost))
+                        newHttp -> confirmHttp = true
+                        else -> save()
+                    }
                 },
                 enabled = changed,
                 modifier = Modifier.fillMaxWidth().padding(horizontal = Gutter, vertical = 16.dp),

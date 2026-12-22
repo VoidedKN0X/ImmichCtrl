@@ -4,6 +4,30 @@ All notable changes to ImmichCtrl. Builds 0.2.5 and earlier were numbered by Git
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
+## v0.21.0 (2026-12-22)
+
+Checked on a test phone (Galaxy S9, Android 16) against a stand-in Immich server on a computer with generated pictures, updating from 0.20.2 while signed in.
+
+### Fixed: files could be noted as backed up when they weren't
+- **What was wrong.** When the server refused a photo or video for another reason than "I already have it" (for example a format it doesn't take), or already had it but **in its trash**, backup noted the file as backed up. It was then counted as backed up, never tried again, and never reported, although the server didn't have it or was about to delete it. **Free up space was not affected**: it has always asked the server again right before offering anything and only offers files the server holds outside its trash and that haven't changed on the phone; nothing was offered for removal because of this.
+- **What happens now.** A file only counts as backed up when the server answers that it made it, or that it already has it under an id and not in its trash. Anything else stays "not backed up": it is asked about again on the next run, and the notification says how many couldn't be backed up and how many sit in the server's trash (restore them there to keep them). An answer of "already have it" to an upload is checked with the server before it is trusted.
+- **Your existing backup is checked once.** The first backup run after this update asks the server about everything earlier versions noted as backed up (quick: the checksums are kept) and corrects the notes; files that turn out not to be safely on the server are backed up again or reported.
+
+### Changed
+- **The mini map in a photo's details is off until you switch it on** (Settings > Privacy and security > Map in photo details). It used to load by itself when you opened the details, which told the map provider your IP address and where the photo was taken. The Map screen, which you open yourself, is unchanged.
+- **Tap the tab you are on to go back to the top** of Photos, Search (your search stays) and Library, also on the side rail and when using ImmichCtrl without a server.
+
+### Security
+- **Plain http only on your own network.** A new server address on `http://` is accepted only at a private address (your home network or VPN, or this phone); for an address on the internet ImmichCtrl asks for https. An address you saved earlier keeps working and shows a clear warning.
+- Connections use TLS 1.2 or newer.
+- A copied API key is taken off the clipboard again after a minute, and keyboards are asked not to learn from what you type in the app's fields.
+- The list of albums kept on the phone is only ever stored encrypted; if the phone's key storage isn't available, ImmichCtrl says so instead of saving it readable.
+- Releases are now also signed with APK Signature Scheme v3, and every build checks the app's permissions, its libraries for known vulnerabilities (Guava was raised to a fixed release), that the app writes nothing to the system log, and runs the unit tests. Updates install over earlier versions as before.
+
+### Fixed
+- **Turning the phone no longer resets the page you are on.** On wide screens (the side rail) and back, every page keeps its place, its scroll position and what you typed.
+- The example address on the sign-in screen uses 192.168.0.x.
+
 ## v0.20.2 (2026-12-15)
 
 Checked on a phone (Android 17) against Immich's public demo server: signing in, the three tabs, an album, Back, large text and landscape.

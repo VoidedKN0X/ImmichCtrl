@@ -1,0 +1,15 @@
+# The permissions ImmichCtrl's release APK asks for (checked in CI by .github/scripts/check-permissions.sh).
+# A change here needs a line in the README's permissions section too.
+android.permission.ACCESS_MEDIA_LOCATION  # backs up photos with the place they were taken
+android.permission.ACCESS_NETWORK_STATE  # backup waits for the kind of connection you chose
+android.permission.FOREGROUND_SERVICE  # backup and offline downloads keep running with a notification
+android.permission.FOREGROUND_SERVICE_DATA_SYNC  # backup and offline downloads keep running with a notification
+android.permission.HIDE_OVERLAY_WINDOWS  # no other app's floating window over the lock and PIN screens
+android.permission.INTERNET  # talks to your Immich server
+android.permission.POST_NOTIFICATIONS  # backup progress and server alerts
+android.permission.READ_MEDIA_IMAGES  # backs up the photos on this phone
+android.permission.READ_MEDIA_VIDEO  # backs up the videos on this phone
+android.permission.READ_MEDIA_VISUAL_USER_SELECTED  # works with only the photos you picked
+android.permission.RECEIVE_BOOT_COMPLETED  # backup continues after a restart (WorkManager)
+android.permission.USE_BIOMETRIC  # fingerprint unlock for the app lock and the locked folder
+android.permission.WAKE_LOCK  # a backup run isn't cut off (WorkManager)

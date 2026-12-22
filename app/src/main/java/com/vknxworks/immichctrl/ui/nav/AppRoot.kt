@@ -146,6 +146,8 @@ fun AppRoot() {
                 screens.SaveableStateProvider(active!!.account.key) { MainScaffold() }
             }
         }
+        // An address from before plain HTTP was limited to private addresses, reached at a public one: say so.
+        if (ready && !showLock && !legacy && active != null) com.vknxworks.immichctrl.ui.components.PublicHttpWarning()
         when {
             showLock && legacy -> com.vknxworks.immichctrl.ui.lock.LegacyLockScreen()
             showLock -> com.vknxworks.immichctrl.ui.lock.PinLockScreen()
@@ -250,6 +252,8 @@ private fun MainScaffold() {
 
 
     fun selectTab(i: Int) {
+        // The tab that is already showing: back to the top of its page.
+        if (i == selectedIndex) { TabReselect.fire(topDestinations[i].route); return }
         navController.navigate(topDestinations[i].route) {
             popUpTo(navController.graph.findStartDestination().id) { saveState = true }
             launchSingleTop = true
@@ -257,6 +261,9 @@ private fun MainScaffold() {
         }
     }
 
+    // One navigation host for both layouts: it moves between the rail and the bar layout instead of being rebuilt,
+    // so turning the phone keeps every page, its scroll position and what was typed.
+    val host = remember(navController) { androidx.compose.runtime.movableContentOf { AppNavHost(navController) } }
     CompositionLocalProvider(LocalNavigator provides navigator, LocalHideTabs provides hideTabs) {
         BoxWithConstraints(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).pulseGlow(LocalCtrlColors.current.isDark).windowInsetsPadding(sideInsets())) {
             if (maxWidth >= 600.dp && !inViewer && !readOnly) {
@@ -286,7 +293,7 @@ private fun MainScaffold() {
                         }
                         Spacer(Modifier.weight(1f))
                     }
-                    Box(Modifier.weight(1f).fillMaxHeight()) { AppNavHost(navController) }
+                    Box(Modifier.weight(1f).fillMaxHeight()) { host() }
                 }
             } else {
                 PhoneLayout(
@@ -294,6 +301,7 @@ private fun MainScaffold() {
                     showTabs = selectedIndex >= 0 && !hideTabs.value && !readOnly,
                     selectedIndex = selectedIndex,
                     onSelect = ::selectTab,
+                    host = { host() },
                 )
             }
             if (!fullScreenMedia) PulseStatusBar(LocalCtrlColors.current.isDark)
@@ -378,6 +386,7 @@ private fun PhoneScaffold() {
     LaunchedEffect(openRequest) { if (openRequest != null) c.openRequests.value = null }
 
     fun selectTab(i: Int) {
+        if (i == selectedIndex) { TabReselect.fire(phoneDestinations[i].route); return }
         navController.navigate(phoneDestinations[i].route) {
             popUpTo(navController.graph.findStartDestination().id) { saveState = true }
             launchSingleTop = true

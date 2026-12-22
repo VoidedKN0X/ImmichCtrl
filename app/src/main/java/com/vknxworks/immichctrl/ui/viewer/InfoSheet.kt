@@ -1,5 +1,7 @@
 package com.vknxworks.immichctrl.ui.viewer
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.flow.map
 import androidx.compose.ui.text.style.TextOverflow
 import com.vknxworks.immichctrl.ui.components.ctrlFieldColors
 import com.vknxworks.immichctrl.ui.theme.CtrlShapes
@@ -215,7 +217,9 @@ private fun InfoContent(
         if (canEdit && lat == null) {
             InfoRow(Icons.Outlined.Place, stringResource(R.string.no_location), stringResource(R.string.tap_to_add_one), onClick = onEditLocation)
         }
-        if (lat != null && lon != null) {
+        // Only with "Map in photo details" on: the map loads by itself and its tiles come from a map provider.
+        val miniMap by LocalContext.current.container.settings.stored.map { it.miniMap }.collectAsStateWithLifecycle(initialValue = false)
+        if (lat != null && lon != null && miniMap) {
             MiniMap(lat, lon, Modifier.padding(horizontal = 24.dp, vertical = 8.dp).fillMaxWidth().height(160.dp).clip(MaterialTheme.shapes.medium))
         }
         if (canEdit && lat != null) {

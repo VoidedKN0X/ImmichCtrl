@@ -108,9 +108,12 @@ fun PhotosScreen() {
     val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val backingUp = work.any { it.state == WorkInfo.State.RUNNING }
 
+    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+    com.vknxworks.immichctrl.ui.nav.ScrollToTopOnReselect(com.vknxworks.immichctrl.ui.nav.PhotosRoute, listState)
     SourceGrid(
         source = source,
         context = SelectionContext.TIMELINE,
+        state = listState,
         topPadding = top,
         // The title row's backup and profile buttons sit where the fast scroller's strip would be.
         scrollerTopInset = 64.dp,

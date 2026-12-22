@@ -671,7 +671,7 @@
     <string name="address_in_use">Adres in gebruik</string>
     <string name="add_a_home_network_address_below">Voeg hieronder eerst een adres op je thuisnetwerk toe</string>
     <string name="home_network_address">Adres op je thuisnetwerk</string>
-    <string name="e_g_http_192_168_1_20_2283">bv. http://192.168.1.20:2283</string>
+    <string name="e_g_http_192_168_1_20_2283">bv. http://192.168.0.20:2283</string>
     <string name="custom_headers">Eigen headers</string>
     <string name="one_per_line_as_name_value_sent_with">Eén per regel, als Naam: waarde. Meegestuurd met elke aanvraag naar deze server, voor Cloudflare Access, een auth-proxy en dergelijke.</string>
     <string name="client_certificate">Clientcertificaat</string>
@@ -1067,4 +1067,13 @@
     <string name="island_reduce_transparency_subtitle">Effen panelen in plaats van glas, niets wazig</string>
     <!-- Easter eggs -->
     <string name="egg_one_year">Vandaag precies een jaar geleden 🎉</string>
+    <string name="copied_secret">Gekopieerd. Na een minuut wordt het van het klembord gewist.</string>
+    <string name="http_public_refused">%1$s zit niet op je eigen netwerk, dus ImmichCtrl maakt er geen onversleutelde verbinding mee: je aanmelding en foto\'s zouden leesbaar over het internet gaan. Gebruik een https://-adres, of bereik de server via je thuisnetwerk of VPN.</string>
+    <string name="http_public_title">Je verbinding kan door anderen gelezen worden</string>
+    <string name="http_public_body">ImmichCtrl bereikt %1$s onversleuteld over het internet. Je aanmelding en je foto\'s kunnen onderweg gelezen worden. Dit adres blijft werken omdat je het eerder hebt bewaard, maar ImmichCtrl aanvaardt geen nieuwe adressen meer op deze manier. Zet de server om naar https, of bereik hem via je thuisnetwerk of VPN.</string>
+    <string name="http_public_ok">Ik begrijp het</string>
+    <string name="offline_no_key">Dit album kan nu niet op de telefoon bewaard worden: de beveiligde sleutelopslag van de telefoon geeft ImmichCtrl geen sleutel, en albumlijsten worden niet onversleuteld bewaard. De telefoon opnieuw opstarten lost dit meestal op.</string>
+    <string name="mini_map">Kaart in fotodetails</string>
+    <string name="mini_map_sub">Een kleine kaart van waar een foto genomen is, geladen zodra je de details opent. De kaartaanbieder ziet dan je IP-adres en die plaats</string>
+    <string name="in_the_servers_trash">%1$s in de prullenbak van de server (niet geback-upt: zet ze daar terug)</string>
 </resources>

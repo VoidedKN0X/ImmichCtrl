@@ -668,7 +668,7 @@
     <string name="address_in_use">Verwendete Adresse</string>
     <string name="add_a_home_network_address_below">Füge zuerst unten eine Heimnetzadresse hinzu</string>
     <string name="home_network_address">Heimnetzadresse</string>
-    <string name="e_g_http_192_168_1_20_2283">z. B. http://192.168.1.20:2283</string>
+    <string name="e_g_http_192_168_1_20_2283">z. B. http://192.168.0.20:2283</string>
     <string name="custom_headers">Eigene Header</string>
     <string name="one_per_line_as_name_value_sent_with">Einer pro Zeile, als Name: Wert. Wird mit jeder Anfrage an diesen Server gesendet, für Cloudflare Access, einen Auth-Proxy und Ähnliches.</string>
     <string name="client_certificate">Client-Zertifikat</string>
@@ -1051,4 +1051,13 @@
     <string name="island_reduce_transparency_subtitle">Feste Flächen statt Glas, nichts verschwommen</string>
     <!-- Easter eggs -->
     <string name="egg_one_year">Heute vor einem Jahr 🎉</string>
+    <string name="copied_secret">Kopiert. Nach einer Minute wird es aus der Zwischenablage gelöscht.</string>
+    <string name="http_public_refused">%1$s liegt nicht in deinem eigenen Netzwerk, deshalb verbindet sich ImmichCtrl nicht unverschlüsselt damit: Deine Anmeldung und deine Fotos würden lesbar durchs Internet gehen. Verwende eine https://-Adresse oder erreiche den Server über dein Heimnetz oder VPN.</string>
+    <string name="http_public_title">Deine Verbindung kann von anderen mitgelesen werden</string>
+    <string name="http_public_body">ImmichCtrl erreicht %1$s unverschlüsselt über das Internet. Deine Anmeldung und deine Fotos können unterwegs mitgelesen werden. Diese Adresse funktioniert weiter, weil du sie früher gespeichert hast, aber ImmichCtrl nimmt keine neuen Adressen dieser Art mehr an. Stelle den Server auf https um oder erreiche ihn über dein Heimnetz oder VPN.</string>
+    <string name="http_public_ok">Verstanden</string>
+    <string name="offline_no_key">Dieses Album kann gerade nicht auf dem Smartphone behalten werden: Der sichere Schlüsselspeicher gibt ImmichCtrl keinen Schlüssel, und Albumlisten werden nicht unverschlüsselt gespeichert. Ein Neustart des Smartphones behebt das meistens.</string>
+    <string name="mini_map">Karte in den Fotodetails</string>
+    <string name="mini_map_sub">Eine kleine Karte des Aufnahmeorts, geladen, sobald du die Details öffnest. Der Kartenanbieter sieht dann deine IP-Adresse und diesen Ort</string>
+    <string name="in_the_servers_trash">%1$s im Papierkorb des Servers (nicht gesichert: dort wiederherstellen)</string>
 </resources>

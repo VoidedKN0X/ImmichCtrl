@@ -35,6 +35,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import java.security.MessageDigest
 import java.security.SecureRandom
@@ -52,7 +53,7 @@ data class Account(
     val secretEnc: String,
     val isAdmin: Boolean = false,
     val serverVersion: String? = null,
-    /** The server's address on the home network (e.g. http://192.168.1.10:2283), used only while [useLocalUrl] is on. */
+    /** The server's address on the home network (e.g. http://192.168.0.10:2283), used only while [useLocalUrl] is on. */
     val localUrl: String? = null,
     /**
      * The user picked [localUrl] as the address to use. Never changed by the app itself; accounts saved by
@@ -126,6 +127,8 @@ class SessionManager(
     private val _oauthError = MutableStateFlow<String?>(null)
     val oauthError: StateFlow<String?> = _oauthError.asStateFlow()
 
+    private val httpRule = com.vknxworks.immichctrl.data.net.HttpRule(context)
+
     init {
         scope.launch { load() }
     }
@@ -141,6 +144,8 @@ class SessionManager(
             runCatching { ApiJson.decodeFromString(ListSerializer(Account.serializer()), it) }.getOrNull()
         }.orEmpty()
         val list = stored.map { it.withHeadersDecrypted() }
+        // Before anything connects: which plain-HTTP addresses were saved before they had to be private.
+        httpRule.start(list.flatMap { listOfNotNull(it.serverUrl, it.localUrl) })
         _accounts.value = list
         // Accounts saved by older versions kept their headers in plain text: re-save them encrypted.
         if (stored.any { it.headers.isNotEmpty() }) persist(list, prefs[activeKey])
@@ -241,6 +246,10 @@ class SessionManager(
         val raw = address.trim().trimEnd('/')
         val explicit = raw.startsWith("http://", true) || raw.startsWith("https://", true)
         val url = if (explicit) raw else "https://$raw"
+        // Plain HTTP to a public address written as numbers: refused right away, with the reason.
+        url.toHttpUrlOrNull()?.let { u ->
+            if (!u.isHttps && CleartextPolicy.refusesPublic(u, null)) throw ApiException(Strings.str(R.string.http_public_refused, u.host))
+        }
         val client = ImmichClient(url, "", AuthType.PASSWORD, http)
         client.extraHeaders = headers
         CleartextPolicy.allowServer(client.baseUrl)
@@ -264,6 +273,9 @@ class SessionManager(
                     Strings.str(R.string.tls_failed_try_http, e.message ?: "TLS"),
                 )
             }
+            // Plain HTTP is no way out for an address on the internet.
+            val fallback = "http://$raw".toHttpUrlOrNull()
+            if (fallback != null && CleartextPolicy.refusesPublic(fallback, null)) throw e
             throw HttpFallbackNeeded("http://$raw", e)
         }
         val features = runCatching { client.serverFeatures() }.getOrDefault(ServerFeaturesDto())
@@ -383,6 +395,7 @@ class SessionManager(
         val remaining = _accounts.value.filterNot { it.key == key }
         val nextActive = if (_active.value?.account?.key == key) remaining.firstOrNull() else _active.value?.account
         persist(remaining, nextActive?.key)
+        httpRule.keepOnly(remaining.flatMap { listOfNotNull(it.serverUrl, it.localUrl) })
         if (nextActive != null) activate(nextActive) else _active.value = null
         if (acc != null) runCatching { onSignedOut?.invoke(acc) }
     }
@@ -394,6 +407,7 @@ class SessionManager(
         // Removing the home address goes back to the public one; otherwise the user's choice stays.
         val updated = acc.copy(localUrl = home, useLocalUrl = acc.useLocalUrl && home != null, headers = headers, clientCert = clientCert)
         replace(updated)
+        httpRule.keepOnly(_accounts.value.flatMap { listOfNotNull(it.serverUrl, it.localUrl) })
     }
 
     /** Which saved address the account uses: the home address ([useLocal]) or the public one. Only the user changes it. */

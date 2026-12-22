@@ -278,7 +278,7 @@ private fun CtrlPaletteTheme(palette: CtrlPalette, content: @Composable () -> Un
             colorScheme = if (palette.isDark) DarkScheme else LightScheme,
             typography = AppTypography,
             shapes = AppShapes,
-            content = content,
+            content = { PrivateKeyboard(content) },
         )
     }
 }

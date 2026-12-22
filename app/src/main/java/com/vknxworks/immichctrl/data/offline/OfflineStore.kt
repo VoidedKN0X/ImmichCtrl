@@ -68,8 +68,10 @@ data class OfflineAlbum(
  * (sharp on a phone screen, a fraction of the original's size); videos as Immich's playback version.
  *
  * Each album's list (`album.json`: the album's name and which photos it holds) is encrypted at rest with the
- * app's data key ([SealedFile]); a list from before that is an ordinary file and is read as it is. The photo
- * and video files themselves are ordinary files: the image loader and the video player open them by path.
+ * app's data key ([SealedFile]); a list from before that is an ordinary file and is read as it is. A list is
+ * never newly written unencrypted: when the phone's key storage gives no key, an album can't be made available
+ * offline (the app says so), and only a list that already is an ordinary file keeps being updated as one. The
+ * photo and video files themselves are ordinary files: the image loader and the video player open them by path.
  */
 class OfflineStore(private val context: Context, private val keys: DataKeyStore) {
     private val _albums = MutableStateFlow<List<OfflineAlbum>>(emptyList())
@@ -162,24 +164,36 @@ class OfflineStore(private val context: Context, private val keys: DataKeyStore)
 
     fun totalBytes(): Long = root()?.walkTopDown()?.filter { it.isFile }?.sumOf { it.length() } ?: 0L
 
-    internal fun write(album: OfflineAlbum) {
-        val d = dir(album.albumId) ?: return
-        d.mkdirs()
+    /**
+     * Saves an album's list. False when it wasn't saved: there is no data key to encrypt it with, and no
+     * ordinary list from an earlier version to keep updating.
+     */
+    internal fun write(album: OfflineAlbum): Boolean {
+        val d = dir(album.albumId) ?: return false
         val plain = ApiJson.encodeToString(OfflineAlbum.serializer(), album).toByteArray(Charsets.UTF_8)
-        // Encrypted when the data key is in memory (checked by decrypting it again); an ordinary file otherwise,
-        // which is encrypted the next time the account's albums are loaded.
-        val bytes = keys.peek()?.let { SealedFile.sealChecked(it, plain) } ?: plain
+        // Encrypted when the data key is in memory (checked by decrypting it again).
+        val sealed = keys.peek()?.let { SealedFile.sealChecked(it, plain) }
         synchronized(manifestLock) {
+            val target = File(d, MANIFEST)
+            // Without a key, never a new unencrypted list: only one that already is an ordinary file stays in use
+            // (and is encrypted the next time the account's albums are loaded with a key).
+            val bytes = sealed ?: if (target.isFile && target.length() > 0 && !SealedFile.isSealed(target)) plain else null
+            if (bytes == null) return false
+            d.mkdirs()
             val tmp = File(d, "$MANIFEST.tmp")
             tmp.writeBytes(bytes)
-            tmp.renameTo(File(d, MANIFEST))
+            tmp.renameTo(target)
         }
         reload()
+        return true
     }
 
-    /** Starts keeping an album offline (or brings an offline album up to date). */
-    fun sync(albumId: String, name: String) {
-        if (!isOffline(albumId)) write(OfflineAlbum(albumId, name))
+    /**
+     * Starts keeping an album offline (or brings an offline album up to date). False when it can't be kept:
+     * the phone's key storage gives no key to encrypt its list with.
+     */
+    fun sync(albumId: String, name: String): Boolean {
+        if (!isOffline(albumId) && !write(OfflineAlbum(albumId, name))) return false
         // Downloading shows its progress in a notification.
         com.vknxworks.immichctrl.data.NotifyPermission.want()
         val req = OneTimeWorkRequestBuilder<OfflineWorker>()
@@ -188,9 +202,10 @@ class OfflineStore(private val context: Context, private val keys: DataKeyStore)
             .addTag(OfflineWorker.TAG)
             .build()
         WorkManager.getInstance(context).enqueueUniqueWork("offline-$albumId", ExistingWorkPolicy.REPLACE, req)
+        return true
     }
 
-    fun syncAll() = _albums.value.forEach { sync(it.albumId, it.name) }
+    fun syncAll() { _albums.value.forEach { sync(it.albumId, it.name) } }
 
     fun remove(albumId: String) {
         WorkManager.getInstance(context).cancelUniqueWork("offline-$albumId")
@@ -273,9 +288,9 @@ class OfflineWorker(context: Context, params: WorkerParameters) : CoroutineWorke
             // Remove files for photos no longer in the album.
             val keep = kept.mapTo(HashSet()) { it.file } + OfflineStore.MANIFEST
             dir.listFiles()?.filter { it.name !in keep }?.forEach { it.delete() }
-            store.write(OfflineAlbum(albumId, album.albumName, System.currentTimeMillis(), kept, complete = true))
+            val saved = store.write(OfflineAlbum(albumId, album.albumName, System.currentTimeMillis(), kept, complete = true))
             done()
-            Result.success()
+            if (saved) Result.success() else Result.failure()
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (e: Throwable) {

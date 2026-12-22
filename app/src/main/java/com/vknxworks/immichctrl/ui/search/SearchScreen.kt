@@ -183,9 +183,13 @@ fun SearchScreen() {
             }
             res.assets.items.map { it.toAsset() } to (res.assets.nextPage != null)
         }
+        // Tapping Search again goes back to the first results; the search itself stays.
+        val resultsState = androidx.compose.foundation.lazy.rememberLazyListState()
+        com.vknxworks.immichctrl.ui.nav.ScrollToTopOnReselect(com.vknxworks.immichctrl.ui.nav.SearchRoute, resultsState)
         SourceGrid(
             source,
             SelectionContext.TIMELINE,
+            state = resultsState,
             topBar = searchBar,
             groupBy = if (smart) GroupBy.MONTH else null,
             empty = { MessageView(Icons.Outlined.ImageSearch, stringResource(R.string.no_results), stringResource(R.string.try_different_words_fewer_filters_or)) },
@@ -200,7 +204,9 @@ private fun Explore(onSearch: (String) -> Unit) {
     val people = rememberLoader("explore-people") { c.api.people(withHidden = false, size = 30).people.filter { it.name.isNotBlank() }.take(20) }
     val places = rememberLoader("explore-places") { c.api.explore().firstOrNull { it.fieldName.contains("city") }?.items.orEmpty().take(20) }
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = LocalBottomClearance.current + 24.dp)) {
+    val pageScroll = rememberScrollState()
+    com.vknxworks.immichctrl.ui.nav.ScrollToTopOnReselect(com.vknxworks.immichctrl.ui.nav.SearchRoute, pageScroll)
+    Column(Modifier.fillMaxSize().verticalScroll(pageScroll).padding(bottom = LocalBottomClearance.current + 24.dp)) {
         val ppl = people.value.orEmpty()
         if (ppl.isNotEmpty()) {
             SectionHeader(stringResource(R.string.people)) { nav.navigate(PeopleRoute) }

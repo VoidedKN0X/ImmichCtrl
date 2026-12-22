@@ -68,6 +68,8 @@ class AppContainer(val context: Context) {
         .readTimeout(120, TimeUnit.SECONDS)
         .writeTimeout(300, TimeUnit.SECONDS)
         .retryOnConnectionFailure(true)
+        // TLS 1.2 or newer only.
+        .connectionSpecs(com.vknxworks.immichctrl.data.net.TlsPolicy.SPECS)
         .sslSocketFactory(router.sslContext.socketFactory, router.trustManager)
         .addInterceptor(router.interceptor)
         .addInterceptor { chain ->
@@ -113,7 +115,21 @@ class AppContainer(val context: Context) {
      * The key that encrypts the offline albums' lists at rest. Separate from the keys for logins and the app
      * lock; it's first asked for on a background thread, when the account's offline albums are loaded.
      */
-    val dataKey = DataKeyStore(context.filesDir, KeystoreWrapper("immichctrl_data_at_rest"))
+    val dataKey = DataKeyStore(context.filesDir, keyWrapper())
+
+    /**
+     * The Keystore wrapper. Debug builds only: a file named `debug-no-keystore` in the app's files folder makes
+     * it fail, to test what the app does on a phone whose key storage is broken. Not in release builds.
+     */
+    private fun keyWrapper(): com.vknxworks.immichctrl.data.crypto.KeyWrapper {
+        if (BuildConfig.DEBUG && java.io.File(context.filesDir, "debug-no-keystore").exists()) {
+            return object : com.vknxworks.immichctrl.data.crypto.KeyWrapper {
+                override fun wrap(plain: ByteArray): ByteArray = throw IllegalStateException("no keystore (debug)")
+                override fun unwrap(wrapped: ByteArray): ByteArray = throw IllegalStateException("no keystore (debug)")
+            }
+        }
+        return KeystoreWrapper("immichctrl_data_at_rest")
+    }
     val offline = OfflineStore(context, dataKey)
     val appLock = AppLock(context, settings, vault)
 

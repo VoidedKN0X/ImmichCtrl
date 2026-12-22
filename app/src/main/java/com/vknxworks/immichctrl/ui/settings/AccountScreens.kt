@@ -353,19 +353,23 @@ fun ApiKeysScreen() {
     secret?.let { value ->
         // The key is a password: keep it out of screenshots and away from other apps' overlays while it shows.
         GuardedScreen(sensitive = true)
+        // The new key is shown once: never in screenshots, recordings or casts, whatever the setting says.
+        com.vknxworks.immichctrl.data.security.SecureScreen()
         CtrlAlertDialog(
             onDismissRequest = { },
             title = { Text(stringResource(R.string.api_key_secret_title)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    com.vknxworks.immichctrl.data.security.SecureDialog()
                     Text(stringResource(R.string.api_key_secret_body))
                     SelectionContainer { Text(value, style = CtrlType.Mono, color = CtrlColors.Text) }
                 }
             },
             confirmButton = {
                 TextButton(onClick = {
-                    copySensitive(context, value, Strings.str(R.string.api_keys))
-                    c.toast(Strings.str(R.string.copied))
+                    // Off the clipboard again after a minute.
+                    com.vknxworks.immichctrl.data.security.SecretClipboard.copy(context, value)
+                    c.toast(Strings.str(R.string.copied_secret))
                 }) { Text(stringResource(R.string.api_key_copy)) }
             },
             dismissButton = { TextButton(onClick = { secret = null }) { Text(stringResource(R.string.close)) } },

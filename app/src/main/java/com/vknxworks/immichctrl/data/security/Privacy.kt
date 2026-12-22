@@ -75,6 +75,45 @@ fun copySensitive(context: Context, text: String, label: String = Strings.str(R.
 }
 
 /**
+ * Copies a secret (an API key) marked as sensitive, and takes it off the clipboard again after
+ * [SecretClipboard.CLEAR_AFTER_MS], unless something else was copied since.
+ */
+object SecretClipboard {
+    const val CLEAR_AFTER_MS = 60_000L
+    private const val LABEL = "ImmichCtrl"
+    private val handler = android.os.Handler(android.os.Looper.getMainLooper())
+    private var clearTask: Runnable? = null
+
+    fun copy(context: Context, text: String) {
+        val app = context.applicationContext
+        copySensitive(app, text, LABEL)
+        clearTask?.let(handler::removeCallbacks)
+        // While the app isn't on screen Android doesn't let it look at the clipboard; then it is cleared all the
+        // same (the secret is the likeliest thing on it).
+        val task = Runnable {
+            clearTask = null
+            val cm = app.getSystemService(ClipboardManager::class.java) ?: return@Runnable
+            runCatching {
+                val desc = cm.primaryClipDescription
+                if (desc == null || desc.label == LABEL) cm.clearPrimaryClip()
+            }
+        }
+        clearTask = task
+        handler.postDelayed(task, CLEAR_AFTER_MS)
+    }
+}
+
+/** Keeps the dialog it is called from out of screenshots, screen recordings and casts. */
+@Composable
+fun SecureDialog() {
+    val view = androidx.compose.ui.platform.LocalView.current
+    DisposableEffect(view) {
+        (view.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window?.addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)
+        onDispose { }
+    }
+}
+
+/**
  * Whether a URI another app handed us is safe to read: only content:// from another app's provider.
  * file:// URIs and our own FileProvider would make the app read (and upload or show) its own
  * private files on another app's behalf.

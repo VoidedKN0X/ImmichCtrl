@@ -33,7 +33,7 @@ Part of the [Ctrl series](#the-ctrl-series) by VKNXWorks.
 - **Copy text from photos** (OCR) and see who's in a photo; tap a face to change who it is
 - **Stacks**: browse, choose the cover photo, unstack
 - **Change the date, time and location** of one photo or many
-- Full details with a mini map and the photo's owner
+- Full details with the photo's owner and, when you switch it on, a mini map
 - Share at full size or as a smaller file, share a link with an expiry date, password and download options
 
 **Library**
@@ -55,7 +55,7 @@ Part of the [Ctrl series](#the-ctrl-series) by VKNXWorks.
 - **Automatic backup** of the albums you choose, or everything on the phone, with Wi-Fi-only and charging-only options and no duplicate uploads
 - **Backup rules**: 1 to 4 uploads at the same time, videos only on Wi-Fi, skip videos over a size you choose, and only back up what was taken since a date
 - **Album sync**: phone albums become matching Immich albums
-- **Free up space**: remove photos from the phone once they're safely on the server (they go to the phone's trash first)
+- **Free up space**: remove photos from the phone once they're safely on the server (they go to the phone's trash first). "Safely" is checked with the server right before anything is offered: only a file the server holds outside its trash, and that hasn't changed on the phone since, can be removed. A file the server refused, or has only in its trash, never counts as backed up
 - Picks up where it left off after an interruption, and warns you if battery saving could stop it
 - Share photos from any app to upload them, or open them with ImmichCtrl to view them
 
@@ -63,7 +63,7 @@ Part of the [Ctrl series](#the-ctrl-series) by VKNXWorks.
 - **App lock** with its own PIN and optional fingerprint unlock; your login stays encrypted while the app is locked (except the one automatic backup needs)
 - **Read-only mode** for handing the phone to a child: just the timeline, nothing can be changed
 - **Remove location when sharing**: takes the GPS position out of photos you send to other apps, also photos that are only on this phone. JPEG, PNG and WebP photos are cleaned as they are; HEIC and other photos that can't be edited are sent as a JPEG copy without it (from the server, Immich's preview; for photos only on the phone, a copy made on the phone). Videos keep theirs
-- **Show maps** switch: turn off the mini map and Map screen so no map tiles are loaded
+- **Show maps** switch: turn off the Map screen and the mini map so no map tiles are loaded. The mini map in a photo's details has its own switch, **Map in photo details**, and is off until you turn it on, because it loads by itself
 - **Home network address**: save your server's local address next to the public one and pick which one the app uses (**Use home address** / **Use public address**). It sticks to your choice and never switches by itself
 - **Google-free and de-Googled:** no Google Play services, Firebase or other Google services, and the app never contacts Google. It works the same on de-Googled phones (GrapheneOS, CalyxOS, /e/OS, LineageOS without Google apps).
 - **Custom headers** (Cloudflare Access, auth proxies) and **client certificates** (mutual TLS)
@@ -149,7 +149,7 @@ Your account, backup, **Settings** and sign out are all on that same page behind
 ## Tips and troubleshooting
 
 - **OAuth** uses the same redirect as Immich's official app, so servers already set up for it work. If both apps are installed, Android may ask which one should finish the sign-in.
-- **Plain HTTP** works, but the app warns you first because your password would be sent unencrypted. Plain HTTP is only ever used for the server addresses you chose: if your server redirects somewhere else over plain HTTP, ImmichCtrl refuses. A redirect that would re-send your password or an upload to another server is refused too.
+- **Plain HTTP** works for a server on your own network or VPN (private addresses: the 192.168, 10, 172.16–31 and 100.64–127 ranges, and this phone itself), and the app warns you first because your password would be sent unencrypted. To an address on the internet ImmichCtrl refuses plain HTTP: it checks the address it really connects to, so a name that points outside your network is refused too. An address you saved before version 0.20.3 keeps working, with a warning each time the app starts. Plain HTTP is only ever used for the server addresses you chose: if your server redirects somewhere else over plain HTTP, ImmichCtrl refuses. A redirect that would re-send your password or an upload to another server is refused too.
 - **Server behind Cloudflare Access or another proxy?** Tap **Advanced: custom headers** on the sign-in screen and add the headers there. You can change them later in **Settings → Networking**.
 - **Home network address:** add it in **Settings → Networking**, then pick **Use home address** under **Address in use**. The app stays on the address you picked, even away from home, so pick **Use public address** before you leave (also on your profile page, or from the button on a "Couldn't load this" error). After updating from 0.2.x, the app starts on the public address.
 - **Client certificates** are in **Settings → Networking** too. Install the certificate in Android's settings first (Security → Encryption & credentials), then pick it in the app.
@@ -186,7 +186,7 @@ Updating from a version before 0.3.9 with the old app lock (your phone's screen 
 
 Apart from your own Immich server, ImmichCtrl only contacts:
 
-- **Your server's map provider**, for the mini map in a photo's details and the Map screen: Immich's tile server (`tiles.immich.cloud`) unless your admin chose another map style. It sees your IP address and the area shown. Maps only load when the map is turned on in your server's settings, and you can turn them off in **Settings > Privacy and security > Show maps**. Map styles, tiles and fonts are only ever loaded over https.
+- **Your server's map provider**, for the mini map in a photo's details and the Map screen: Immich's tile server (`tiles.immich.cloud`) unless your admin chose another map style. It sees your IP address and the area shown. Maps only load when the map is turned on in your server's settings, and you can turn them off in **Settings > Privacy and security > Show maps**. The mini map only loads with **Map in photo details** on (off by default); the Map screen loads when you open it. Map styles, tiles and fonts are only ever loaded over https.
 
 Nothing else: no ads, no analytics.
 

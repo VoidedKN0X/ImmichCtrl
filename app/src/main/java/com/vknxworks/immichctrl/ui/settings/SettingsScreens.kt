@@ -1,5 +1,6 @@
 package com.vknxworks.immichctrl.ui.settings
 
+import androidx.compose.material.icons.outlined.Place
 import com.vknxworks.immichctrl.ui.theme.PulseAccent
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -211,6 +212,14 @@ fun SettingsScreen() {
                     s.showMaps,
                     Icons.Outlined.Map,
                 ) { v -> update { it.copy(showMaps = v) } }
+                if (s.showMaps) {
+                    GroupSwitch(
+                        stringResource(R.string.mini_map),
+                        stringResource(R.string.mini_map_sub),
+                        s.miniMap,
+                        Icons.Outlined.Place,
+                    ) { v -> update { it.copy(miniMap = v) } }
+                }
             }
             Group(stringResource(R.string.photos), footer = stringResource(R.string.pinch_the_grid_to_change_how_many)) {
                 GroupChoice(

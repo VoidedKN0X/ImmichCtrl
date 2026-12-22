@@ -29,6 +29,9 @@ object MapNet {
     /** Same limit as MapLibre's own client, so tiles load just as fast. */
     private fun client() = OkHttpClient.Builder()
         .dispatcher(Dispatcher().apply { maxRequestsPerHost = 20 })
+        .connectTimeout(15, java.util.concurrent.TimeUnit.SECONDS)
+        .readTimeout(30, java.util.concurrent.TimeUnit.SECONDS)
+        .connectionSpecs(TlsPolicy.SPECS)
         .addNetworkInterceptor(httpsOnly)
         .build()
 

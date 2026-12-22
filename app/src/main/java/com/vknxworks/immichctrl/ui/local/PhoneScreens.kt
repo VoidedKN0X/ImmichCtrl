@@ -119,9 +119,12 @@ fun PhonePhotosScreen() {
         onPauseOrDispose { }
     }
     val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+    com.vknxworks.immichctrl.ui.nav.ScrollToTopOnReselect(com.vknxworks.immichctrl.ui.nav.PhonePhotosRoute, listState)
     SourceGrid(
         source = source,
         context = SelectionContext.LOCAL,
+        state = listState,
         topPadding = top,
         scrollerTopInset = 64.dp,
         selectable = false,
@@ -149,6 +152,8 @@ fun PhoneAlbumsScreen() {
     val context = LocalContext.current
     val nav = LocalNavigator.current
     val (hasAccess, ask) = rememberMediaAccess()
+    val albumsGrid = androidx.compose.foundation.lazy.grid.rememberLazyGridState()
+    com.vknxworks.immichctrl.ui.nav.ScrollToTopOnReselect(com.vknxworks.immichctrl.ui.nav.PhoneAlbumsRoute, albumsGrid)
     val albums = rememberLoader("phone-albums-$hasAccess") { withContext(Dispatchers.IO) { if (hasAccess) LocalMedia.albums(context) else emptyList() } }
     LifecycleResumeEffect(Unit) {
         albums.reload(silent = true)
@@ -172,6 +177,7 @@ fun PhoneAlbumsScreen() {
             is Load.Ok -> if (s.value.isEmpty()) {
                 MessageView(Icons.Outlined.PhotoLibrary, stringResource(R.string.no_photos_on_this_phone))
             } else LazyVerticalGrid(
+                state = albumsGrid,
                 columns = GridCells.Adaptive(150.dp),
                 contentPadding = PaddingValues(start = Gutter, end = Gutter, top = 4.dp, bottom = 104.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),

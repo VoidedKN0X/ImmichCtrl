@@ -81,7 +81,7 @@ object FreeUpSpace {
             val hashes = batch.associateWith { item -> db.cachedHash(item) ?: LocalMedia.sha1(context, item.uri)?.also { db.saveHash(item, it) } }
             val check = client.uploadCheck(hashes.mapNotNull { (item, sha) -> sha?.let { item.id.toString() to it } })
             val onServer = check.results
-                .filter { it.action == "reject" && it.reason == "duplicate" && it.isTrashed != true }
+                .filter { ServerAnswers.ofCheck(it) == ServerCopy.SAFE }
                 .mapTo(HashSet()) { it.id }
             safe += batch.filter { it.id.toString() in onServer }
         }

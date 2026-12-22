@@ -152,7 +152,10 @@ fun LibraryScreen() {
     }
 
     PullToRefreshBox(isRefreshing = albums.refreshing, onRefresh = { albums.reload(silent = true) }, modifier = Modifier.fillMaxSize()) {
+        val gridState = androidx.compose.foundation.lazy.grid.rememberLazyGridState()
+        com.vknxworks.immichctrl.ui.nav.ScrollToTopOnReselect(com.vknxworks.immichctrl.ui.nav.LibraryRoute, gridState)
         LazyVerticalGrid(
+            state = gridState,
             columns = GridCells.Adaptive(150.dp),
             modifier = Modifier.fillMaxSize().statusBarsPadding(),
             contentPadding = PaddingValues(start = Gutter, end = Gutter, bottom = LocalBottomClearance.current + 24.dp),

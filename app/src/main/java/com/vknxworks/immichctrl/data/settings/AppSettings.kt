@@ -93,6 +93,12 @@ data class AppSettings(
     val hideRecents: Boolean = false,
     /** Show maps (the photo's mini map and the Map screen); tiles come from the server's map style. */
     val showMaps: Boolean = true,
+    /**
+     * The small map in a photo's details. Off unless switched on: it loads by itself when the details open, and
+     * its tiles come from the server's map provider, who then sees the phone's IP address and where the photo
+     * was taken. The Map screen, which you open yourself, only needs [showMaps].
+     */
+    val miniMap: Boolean = false,
 
     // Admin alerts
     val adminAlerts: Boolean = true,
@@ -153,6 +159,7 @@ class SettingsRepository(private val context: Context, scope: CoroutineScope) {
         val hideScreenshots = booleanPreferencesKey("hide_screenshots")
         val hideRecents = booleanPreferencesKey("hide_recents")
         val showMaps = booleanPreferencesKey("show_maps")
+        val miniMap = booleanPreferencesKey("mini_map")
         val adminAlerts = booleanPreferencesKey("admin_alerts")
         val adminDisk = intPreferencesKey("admin_disk_percent")
         val backup = booleanPreferencesKey("backup_enabled")
@@ -214,6 +221,7 @@ class SettingsRepository(private val context: Context, scope: CoroutineScope) {
         hideRecents = this[K.hideRecents] ?: this[K.hideContent] ?: false,
         lockedFolderBiometric = this[K.lockedBio] ?: false,
         showMaps = this[K.showMaps] ?: true,
+        miniMap = this[K.miniMap] ?: false,
         adminAlerts = this[K.adminAlerts] ?: true,
         adminDiskPercent = this[K.adminDisk] ?: 90,
         backupEnabled = this[K.backup] ?: false,
@@ -266,6 +274,7 @@ class SettingsRepository(private val context: Context, scope: CoroutineScope) {
             p[K.hideRecents] = s.hideRecents
             p[K.lockedBio] = s.lockedFolderBiometric
             p[K.showMaps] = s.showMaps
+            p[K.miniMap] = s.miniMap
             p[K.adminAlerts] = s.adminAlerts
             p[K.adminDisk] = s.adminDiskPercent
             p[K.backup] = s.backupEnabled

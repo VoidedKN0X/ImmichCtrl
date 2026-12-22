@@ -125,7 +125,10 @@ class BackupWorker(context: Context, params: WorkerParameters) : CoroutineWorker
             }
         }
         val done = withContext(Dispatchers.IO) { c.backupDb.uploaded(accountKey) }
-        val pending = items.filterNot { c.backupDb.isDone(done, it) }
+        // Once after updating: everything noted as backed up by earlier versions is asked about again, because those
+        // also noted files the server had refused or holds in its trash. Their checksums are kept, so this is quick.
+        val recheck = mode != MODE_ITEMS && !recheckDone(accountKey)
+        val pending = if (recheck) items else items.filterNot { c.backupDb.isDone(done, it) }
         // Videos that have to wait for Wi-Fi stay pending; the next run on Wi-Fi sends them.
         val todo = if (mode == MODE_ITEMS) pending else pending.filter { rules.allowedNow(it.isVideo, metered) }
         if (todo.isEmpty()) return Result.success(workDataOf(KEY_UPLOADED to 0))
@@ -136,6 +139,19 @@ class BackupWorker(context: Context, params: WorkerParameters) : CoroutineWorker
         var uploaded = 0
         var skipped = 0
         var failed = 0
+        var inTrash = 0
+        /** Notes [item] as backed up only when the server has it safely; says what it was otherwise. */
+        fun record(item: LocalItem, copy: ServerCopy, assetId: String?, fresh: Boolean) {
+            when (copy) {
+                ServerCopy.SAFE -> {
+                    c.backupDb.markUploaded(accountKey, item, assetId)
+                    assetId?.let { synced.getOrPut(item.bucketName) { ArrayList() } += it }
+                    if (fresh) uploaded++ else if (!c.backupDb.isDone(done, item)) skipped++
+                }
+                ServerCopy.IN_TRASH -> { c.backupDb.forget(accountKey, listOf(item.id)); inTrash++ }
+                else -> { c.backupDb.forget(accountKey, listOf(item.id)); failed++ }
+            }
+        }
         val processed = AtomicInteger(0)
         // Set by the first upload that loses the connection, so the ones still waiting don't each time out too.
         val lost = AtomicBoolean(false)
@@ -161,12 +177,12 @@ class BackupWorker(context: Context, params: WorkerParameters) : CoroutineWorker
                     continue
                 }
                 val r = results[item.id.toString()]
-                if (r != null && r.action == "reject") {
-                    // Already on the server (maybe in the trash); remember it so it isn't checked every run.
+                val copy = ServerAnswers.ofCheck(r)
+                if (copy != ServerCopy.WANTED) {
+                    // Already on the server and safe there: noted. In its trash, or refused: not noted, so it is
+                    // asked about again next time and never counts as backed up.
                     processed.incrementAndGet()
-                    c.backupDb.markUploaded(accountKey, item, r.assetId)
-                    r.assetId?.let { synced.getOrPut(item.bucketName) { ArrayList() } += it }
-                    skipped++
+                    record(item, copy, r?.assetId, fresh = false)
                     continue
                 }
                 toUpload += item to sha
@@ -185,7 +201,7 @@ class BackupWorker(context: Context, params: WorkerParameters) : CoroutineWorker
                                 try {
                                     val result = upload(client, item.name, item.mime, item.size, item.takenMs, item.modifiedMs, item.isFavorite,
                                         item.durationMs, sha, deviceAssetId = "${item.id}-${item.size}") { LocalMedia.open(applicationContext, item.uri) }
-                                    Outcome.Done(item, result.id)
+                                    Outcome.Done(item, result.id, sha, ServerAnswers.ofUpload(result))
                                 } catch (e: ApiException) {
                                     Outcome.Failed
                                 } catch (e: IOException) {
@@ -203,12 +219,24 @@ class BackupWorker(context: Context, params: WorkerParameters) : CoroutineWorker
                     }
                 }.awaitAll()
             }
+            // "The server has this already" doesn't say whether that copy is in its trash: ask before noting anything.
+            val unsure = outcomes.filterIsInstance<Outcome.Done>().filter { it.copy == ServerCopy.ASK }
+            val asked = if (unsure.isEmpty()) emptyMap() else try {
+                client.uploadCheck(unsure.map { it.item.id.toString() to it.sha }).results.associateBy { it.id }
+            } catch (e: IOException) {
+                null
+            } catch (e: ApiException) {
+                null
+            }
             for (o in outcomes) {
                 when (o) {
-                    is Outcome.Done -> {
-                        c.backupDb.markUploaded(accountKey, o.item, o.id)
-                        synced.getOrPut(o.item.bucketName) { ArrayList() } += o.id
-                        uploaded++
+                    is Outcome.Done -> when (o.copy) {
+                        ServerCopy.ASK -> {
+                            // No answer (connection lost): nothing is noted; the next run asks again.
+                            val r = asked?.get(o.item.id.toString())
+                            if (asked != null) record(o.item, if (r == null) ServerCopy.REFUSED else ServerAnswers.ofCheck(r), r?.assetId, fresh = false)
+                        }
+                        else -> record(o.item, o.copy, o.id, fresh = true)
                     }
                     Outcome.Failed -> failed++
                     Outcome.Lost, Outcome.NotTried -> Unit
@@ -216,18 +244,20 @@ class BackupWorker(context: Context, params: WorkerParameters) : CoroutineWorker
             }
             if (lost.get()) {
                 if (settings.albumSync) syncAlbums(client, accountKey, synced)
-                finish(uploaded, skipped, failed)
+                finish(uploaded, skipped, failed, inTrash)
                 return Result.retry()
             }
         }
+        // Everything was asked about (nothing skipped for Wi-Fi, not stopped half-way): the one-time check is done.
+        if (recheck && !isStopped && todo.size == pending.size) markRecheckDone(accountKey)
         if (settings.albumSync) syncAlbums(client, accountKey, synced)
-        finish(uploaded, skipped, failed)
+        finish(uploaded, skipped, failed, inTrash)
         return Result.success(workDataOf(KEY_UPLOADED to uploaded, KEY_FAILED to failed))
     }
 
     /** How one upload ended. */
     private sealed interface Outcome {
-        data class Done(val item: LocalItem, val id: String) : Outcome
+        data class Done(val item: LocalItem, val id: String, val sha: String, val copy: ServerCopy) : Outcome
         data object Failed : Outcome
         data object Lost : Outcome
         data object NotTried : Outcome
@@ -269,17 +299,26 @@ class BackupWorker(context: Context, params: WorkerParameters) : CoroutineWorker
         }
     }
 
-    private suspend fun finish(uploaded: Int, skipped: Int, failed: Int) {
+    private fun recheckPrefs() = applicationContext.getSharedPreferences("backup_state", android.content.Context.MODE_PRIVATE)
+    private fun recheckDone(account: String): Boolean = recheckPrefs().getBoolean("rechecked_v1_$account", false)
+    private fun markRecheckDone(account: String) = recheckPrefs().edit().putBoolean("rechecked_v1_$account", true).apply()
+
+    private suspend fun finish(uploaded: Int, skipped: Int, failed: Int, inTrash: Int = 0) {
         val c = applicationContext.container
         c.local.changed()
         if (uploaded > 0) withContext(Dispatchers.Main) { Sources.refreshAll() }
         val nm = applicationContext.getSystemService(NotificationManager::class.java)
         nm.cancel(NOTIFICATION_ID)
-        if (uploaded == 0 && failed == 0) return
+        if (uploaded == 0 && failed == 0 && inTrash == 0) return
+        // The same files that can't be backed up are reported once, not after every automatic run.
+        val problems = "$failed/$inTrash"
+        if (uploaded == 0 && recheckPrefs().getString("last_problems", null) == problems) return
+        recheckPrefs().edit().putString("last_problems", problems).apply()
         val text = buildList {
             if (uploaded > 0) add(Strings.str(R.string.backed_up, uploaded))
             if (skipped > 0) add(Strings.str(R.string.already_on_the_server, skipped))
             if (failed > 0) add(Strings.str(R.string.couldn_t_be_uploaded, failed))
+            if (inTrash > 0) add(Strings.str(R.string.in_the_servers_trash, inTrash))
         }.joinToString(", ")
         nm.notify(
             DONE_ID,

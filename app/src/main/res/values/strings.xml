@@ -671,7 +671,7 @@
     <string name="address_in_use">Address in use</string>
     <string name="add_a_home_network_address_below">Add a home network address below first</string>
     <string name="home_network_address">Home network address</string>
-    <string name="e_g_http_192_168_1_20_2283">e.g. http://192.168.1.20:2283</string>
+    <string name="e_g_http_192_168_1_20_2283">e.g. http://192.168.0.20:2283</string>
     <string name="custom_headers">Custom headers</string>
     <string name="one_per_line_as_name_value_sent_with">One per line, as Name: value. Sent with every request to this server, for Cloudflare Access, an auth proxy and the like.</string>
     <string name="client_certificate">Client certificate</string>
@@ -1067,4 +1067,13 @@
     <string name="island_reduce_transparency_subtitle">Solid panels instead of glass, nothing blurred</string>
     <!-- Easter eggs -->
     <string name="egg_one_year">One year ago today 🎉</string>
+    <string name="copied_secret">Copied. It is cleared from the clipboard after a minute.</string>
+    <string name="http_public_refused">%1$s is not on your own network, so ImmichCtrl won\'t connect to it without encryption: your sign-in and photos would cross the internet readable by others. Use an https:// address, or reach the server through your home network or VPN.</string>
+    <string name="http_public_title">Your connection can be read by others</string>
+    <string name="http_public_body">ImmichCtrl reaches %1$s without encryption over the internet. Your sign-in and your photos can be read along the way. This address keeps working because you saved it earlier, but ImmichCtrl no longer accepts new addresses like this. Switch the server to https, or reach it through your home network or VPN.</string>
+    <string name="http_public_ok">I understand</string>
+    <string name="offline_no_key">Can\'t keep this album on the phone right now: the phone\'s secure key storage isn\'t giving ImmichCtrl a key, and it doesn\'t store album lists unencrypted. Restarting the phone usually fixes this.</string>
+    <string name="mini_map">Map in photo details</string>
+    <string name="mini_map_sub">A small map of where a photo was taken, loaded as soon as you open its details. The map provider then sees your IP address and that place</string>
+    <string name="in_the_servers_trash">%1$s in the server\'s trash (not backed up: restore them there)</string>
 </resources>

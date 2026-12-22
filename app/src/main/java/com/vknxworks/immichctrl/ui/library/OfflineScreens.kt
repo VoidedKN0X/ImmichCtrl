@@ -50,8 +50,8 @@ fun OfflineAlbumScreen(albumId: String) {
         topBar = {
             ScreenTopBar(album?.name ?: stringResource(R.string.offline_album)) {
                 IconButton(onClick = {
-                    c.offline.sync(albumId, album?.name ?: "album")
-                    c.toast(Strings.str(R.string.updating_the_offline_copy))
+                    if (c.offline.sync(albumId, album?.name ?: "album")) c.toast(Strings.str(R.string.updating_the_offline_copy))
+                    else c.toast(Strings.str(R.string.offline_no_key))
                 }) { Icon(Icons.Outlined.Sync, stringResource(R.string.update)) }
                 IconButton(onClick = { c.offline.remove(albumId); nav.back() }) { Icon(Icons.Outlined.Delete, stringResource(R.string.remove_offline_copy)) }
             }

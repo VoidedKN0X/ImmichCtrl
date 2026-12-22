@@ -668,7 +668,7 @@
     <string name="address_in_use">Adresse utilisée</string>
     <string name="add_a_home_network_address_below">Ajoutez d\'abord une adresse de réseau domestique ci-dessous</string>
     <string name="home_network_address">Adresse du réseau domestique</string>
-    <string name="e_g_http_192_168_1_20_2283">p. ex. http://192.168.1.20:2283</string>
+    <string name="e_g_http_192_168_1_20_2283">p. ex. http://192.168.0.20:2283</string>
     <string name="custom_headers">En-têtes personnalisés</string>
     <string name="one_per_line_as_name_value_sent_with">Un par ligne, sous la forme Nom: valeur. Envoyés avec chaque requête vers ce serveur, pour Cloudflare Access, un proxy d\'authentification, etc.</string>
     <string name="client_certificate">Certificat client</string>
@@ -1051,4 +1051,13 @@
     <string name="island_reduce_transparency_subtitle">Des panneaux pleins au lieu du verre, sans flou</string>
     <!-- Easter eggs -->
     <string name="egg_one_year">Il y a un an jour pour jour 🎉</string>
+    <string name="copied_secret">Copié. Il sera effacé du presse-papiers au bout d\'une minute.</string>
+    <string name="http_public_refused">%1$s n\'est pas sur votre propre réseau : ImmichCtrl ne s\'y connecte donc pas sans chiffrement, car votre connexion et vos photos traverseraient Internet en clair. Utilisez une adresse https://, ou joignez le serveur par votre réseau domestique ou votre VPN.</string>
+    <string name="http_public_title">Votre connexion peut être lue par d\'autres</string>
+    <string name="http_public_body">ImmichCtrl joint %1$s sans chiffrement par Internet. Votre connexion et vos photos peuvent être lues en chemin. Cette adresse continue de fonctionner parce que vous l\'avez enregistrée auparavant, mais ImmichCtrl n\'accepte plus de nouvelles adresses de ce type. Passez le serveur en https, ou joignez-le par votre réseau domestique ou votre VPN.</string>
+    <string name="http_public_ok">J\'ai compris</string>
+    <string name="offline_no_key">Impossible de conserver cet album sur le téléphone pour le moment : le stockage sécurisé des clés ne fournit pas de clé à ImmichCtrl, et les listes d\'albums ne sont pas enregistrées en clair. Redémarrer le téléphone règle généralement le problème.</string>
+    <string name="mini_map">Carte dans les détails d\'une photo</string>
+    <string name="mini_map_sub">Une petite carte du lieu de la prise de vue, chargée dès que vous ouvrez les détails. Le fournisseur de cartes voit alors votre adresse IP et ce lieu</string>
+    <string name="in_the_servers_trash">Dans la corbeille du serveur : %1$s (non sauvegardés : restaurez-les là-bas)</string>
 </resources>

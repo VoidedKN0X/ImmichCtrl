@@ -229,8 +229,8 @@ private fun AlbumContent(a: AlbumDto, onChanged: () -> Unit, onGone: () -> Unit)
                 ActionItem(Icons.Outlined.OfflinePin, if (isOffline) stringResource(R.string.remove_offline_copy) else stringResource(R.string.make_available_offline)) {
                     menu = false
                     if (isOffline) c.offline.remove(a.id) else {
-                        c.offline.sync(a.id, a.albumName)
-                        c.toast(Strings.str(R.string.saving_for_offline_viewing, a.albumName))
+                        if (c.offline.sync(a.id, a.albumName)) c.toast(Strings.str(R.string.saving_for_offline_viewing, a.albumName))
+                        else c.toast(Strings.str(R.string.offline_no_key))
                     }
                 }
                 if (canEdit && !isOwner && !readOnly) {
