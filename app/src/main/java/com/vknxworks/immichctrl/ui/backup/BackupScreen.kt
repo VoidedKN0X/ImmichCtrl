@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -78,6 +79,8 @@ import com.vknxworks.immichctrl.ui.theme.Gutter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.res.stringResource
 import com.vknxworks.immichctrl.Strings
 import com.vknxworks.immichctrl.R
@@ -308,8 +311,13 @@ fun BackupScreen() {
                 if (list.isEmpty()) GroupRow(if (albums.value == null) stringResource(R.string.looking_for_albums) else stringResource(R.string.no_photos_found_on_this_phone))
                 list.forEach { a ->
                     val on = a.id in settings.backupAlbums
+                    // The whole row ticks the album, not just the box; TalkBack reads its name with the box.
                     Row(
-                        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
+                        Modifier.fillMaxWidth()
+                            .toggleable(on, role = Role.Checkbox) { checked ->
+                                update { s -> s.copy(backupAlbums = if (checked) s.backupAlbums + a.id else s.backupAlbums - a.id) }
+                            }
+                            .heightIn(min = 60.dp).padding(horizontal = 12.dp, vertical = 6.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Box(Modifier.size(44.dp).clip(MaterialTheme.shapes.small)) {
@@ -319,9 +327,7 @@ fun BackupScreen() {
                             Text(a.name, style = MaterialTheme.typography.bodyLarge)
                             Text(countLabel(a.count, R.plurals.count_items), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
-                        Checkbox(on, onCheckedChange = { checked ->
-                            update { s -> s.copy(backupAlbums = if (checked) s.backupAlbums + a.id else s.backupAlbums - a.id) }
-                        })
+                        Checkbox(on, onCheckedChange = null, modifier = Modifier.padding(12.dp))
                     }
                 }
             }
