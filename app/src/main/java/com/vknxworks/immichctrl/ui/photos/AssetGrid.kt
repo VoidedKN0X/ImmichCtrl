@@ -10,7 +10,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculateZoom
-import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -75,7 +74,9 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.changedToUp
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalViewConfiguration
@@ -97,9 +98,11 @@ import com.vknxworks.immichctrl.ui.components.dayLabel
 import com.vknxworks.immichctrl.ui.components.formatClock
 import com.vknxworks.immichctrl.ui.theme.Gutter
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlin.math.abs
 import kotlin.math.roundToInt
 import androidx.compose.ui.res.stringResource
 import com.vknxworks.immichctrl.R
@@ -238,6 +241,8 @@ fun AssetGrid(
     val touchSlop = LocalViewConfiguration.current.touchSlop
     val longPressMs = LocalViewConfiguration.current.longPressTimeoutMillis
 
+    val fastScroll = remember { FastScroll() }
+
     val content: @Composable () -> Unit = {
         when (val s = source.state) {
             is SourceState.Loading -> if (source.buckets.isEmpty()) LoadingView() else Unit
@@ -246,7 +251,7 @@ fun AssetGrid(
         }
         val showList = source.buckets.isNotEmpty() || (source.state is SourceState.Ready)
         if (showList) {
-            Box(Modifier.fillMaxSize()) {
+            Box(Modifier.fillMaxSize().fastScrollDrag(fastScroll, currentItems.size, headerCount, state)) {
                 LazyColumn(
                     state = state,
                     contentPadding = PaddingValues(top = topPadding, bottom = bottom),
@@ -353,6 +358,7 @@ fun AssetGrid(
                     Box(Modifier.fillMaxSize().padding(top = topPadding)) { empty() }
                 }
                 GridFastScroller(
+                    fast = fastScroll,
                     state = state,
                     total = gridItems.size,
                     headerItems = headerCount,
@@ -481,60 +487,122 @@ fun SelectMark(selected: Boolean) {
     }
 }
 
+/** Fewer rows than this and the grid has no handle to jump with. */
+private const val FAST_SCROLL_MIN = 40
+
+/** Where the handle at the right edge is, shared by what draws it and what listens for a drag on it. */
+private class FastScroll {
+    var shown by mutableStateOf(false)
+
+    /** While the grid moves and a moment after: long enough to let go of it and take hold of the handle. */
+    var grabbable = false
+    var dragging by mutableStateOf(false)
+    var fraction by mutableFloatStateOf(0f)
+    var trackTop = 0f
+    var trackPx by mutableIntStateOf(0)
+
+    /** The top of the handle on its track. Read while placing it, not while composing: it changes with every row. */
+    fun thumbTop(state: LazyListState, total: Int, headerItems: Int, thumbPx: Float): Float {
+        val at = if (dragging) fraction else (state.firstVisibleItemIndex - headerItems).coerceAtLeast(0) / (total - 1).coerceAtLeast(1).toFloat()
+        return ((trackPx - thumbPx) * at.coerceIn(0f, 1f)).coerceAtLeast(0f)
+    }
+}
+
 /**
- * A thumb on the right edge for jumping through years of photos. Dragging shows the month there.
+ * Drags the handle. It listens around the grid instead of lying over it: a touch only becomes a drag here when it
+ * starts on the handle while the grid moves (or just did) and then goes up or down. Every tap and long press goes to the photos.
+ */
+@Composable
+private fun Modifier.fastScrollDrag(fast: FastScroll, total: Int, headerItems: Int, state: LazyListState): Modifier {
+    if (total < FAST_SCROLL_MIN) return this
+    val density = LocalDensity.current
+    val scope = rememberCoroutineScope()
+    return pointerInput(total, headerItems) {
+        val thumbPx = with(density) { FastThumbHeight.toPx() }
+        val reachX = with(density) { 40.dp.toPx() }
+        val reachY = with(density) { 8.dp.toPx() }
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+            val top = fast.trackTop + fast.thumbTop(state, total, headerItems, thumbPx)
+            if (!fast.grabbable || !onHandle(down.position, size.width, top, thumbPx, reachX, reachY)) return@awaitEachGesture
+            val grab = down.position.y - top
+            var last = -1
+            try {
+                while (true) {
+                    val ev = awaitPointerEvent(PointerEventPass.Initial)
+                    val ch = ev.changes.firstOrNull { it.id == down.id } ?: break
+                    if (!fast.dragging) {
+                        // Let go, held still or a second finger: that was a tap, a selection or a pinch.
+                        if (!ch.pressed || ev.changes.size > 1 || ch.uptimeMillis - down.uptimeMillis > viewConfiguration.longPressTimeoutMillis) break
+                        val moved = ch.position - down.position
+                        if (abs(moved.y) <= viewConfiguration.touchSlop || abs(moved.y) < abs(moved.x)) continue
+                        fast.dragging = true
+                    }
+                    ch.consume()
+                    if (!ch.pressed) break
+                    fast.fraction = handleFraction(ch.position.y - fast.trackTop - grab, fast.trackPx, thumbPx)
+                    val target = headerItems + (fast.fraction * (total - 1)).roundToInt()
+                    if (target != last) {
+                        last = target
+                        scope.launch { state.scrollToItem(target) }
+                    }
+                }
+            } finally {
+                fast.dragging = false
+            }
+        }
+    }
+}
+
+private val FastThumbHeight = 48.dp
+
+/** [pos] is on the handle at the right edge, or so close to it that it was meant. */
+internal fun onHandle(pos: Offset, width: Int, thumbTop: Float, thumbPx: Float, reachX: Float, reachY: Float): Boolean =
+    pos.x >= width - reachX && pos.y >= thumbTop - reachY && pos.y <= thumbTop + thumbPx + reachY
+
+/** How far down the grid a handle with its top at [top] on a track of [trackPx] stands: 0 to 1. */
+internal fun handleFraction(top: Float, trackPx: Int, thumbPx: Float): Float =
+    (top / (trackPx - thumbPx).coerceAtLeast(1f)).coerceIn(0f, 1f)
+
+/**
+ * The handle on the right edge for jumping through years of photos, there while the grid scrolls.
+ * Dragging it ([fastScrollDrag]) shows the month there. Drawing only: it takes no touches itself.
  */
 @Composable
 private fun GridFastScroller(
+    fast: FastScroll,
     state: LazyListState,
     total: Int,
     headerItems: Int,
     label: (Int) -> String?,
     modifier: Modifier = Modifier,
 ) {
-    if (total < 40) return
+    if (total < FAST_SCROLL_MIN) return
     val density = LocalDensity.current
-    val scope = rememberCoroutineScope()
-    var trackPx by remember { mutableIntStateOf(0) }
-    var dragging by remember { mutableStateOf(false) }
-    var dragFraction by remember { mutableFloatStateOf(0f) }
-    val thumbH = 48.dp
-    val thumbPx = with(density) { thumbH.toPx() }
-    val scrolling = state.isScrollInProgress || dragging
-    val listFraction = ((state.firstVisibleItemIndex - headerItems).coerceAtLeast(0).toFloat() / (total - 1)).coerceIn(0f, 1f)
-    val fraction = if (dragging) dragFraction else listFraction
-    val thumbY = ((trackPx - thumbPx) * fraction).roundToInt().coerceAtLeast(0)
-    val index = (fraction * (total - 1)).roundToInt()
-    var lastJump by remember { mutableIntStateOf(-1) }
+    val dragging = fast.dragging
+    LaunchedEffect(state) {
+        snapshotFlow { state.isScrollInProgress || fast.dragging }.collectLatest { moving ->
+            // It fades out at once: keeping it on screen between two swipes cost slow frames (measured).
+            fast.shown = moving
+            if (!moving) delay(1_200)
+            fast.grabbable = moving
+        }
+    }
+    val thumbPx = with(density) { FastThumbHeight.toPx() }
 
     Box(
         modifier
             .fillMaxHeight()
             .width(40.dp)
             .padding(vertical = 8.dp)
-            .onSizeChanged { trackPx = it.height }
-            .pointerInput(total) {
-                fun jump(y: Float) {
-                    dragFraction = ((y - thumbPx / 2) / (trackPx - thumbPx).coerceAtLeast(1f)).coerceIn(0f, 1f)
-                    val target = headerItems + (dragFraction * (total - 1)).roundToInt()
-                    if (target != lastJump) {
-                        lastJump = target
-                        scope.launch { state.scrollToItem(target) }
-                    }
-                }
-                detectVerticalDragGestures(
-                    onDragStart = { o -> dragging = true; jump(o.y) },
-                    onDragEnd = { dragging = false },
-                    onDragCancel = { dragging = false },
-                    onVerticalDrag = { change, _ -> change.consume(); jump(change.position.y) },
-                )
-            },
+            .onSizeChanged { fast.trackPx = it.height }
+            .onPlaced { fast.trackTop = it.positionInParent().y },
     ) {
-        AnimatedVisibility(scrolling, enter = fadeIn(), exit = fadeOut(), modifier = Modifier.offset { IntOffset(0, thumbY) }.align(Alignment.TopEnd)) {
+        AnimatedVisibility(fast.shown || dragging, enter = fadeIn(), exit = fadeOut(), modifier = Modifier.offset { IntOffset(0, fast.thumbTop(state, total, headerItems, thumbPx).roundToInt()) }.align(Alignment.TopEnd)) {
             Box(
                 Modifier
                     .padding(end = 4.dp)
-                    .size(width = 6.dp, height = thumbH)
+                    .size(width = 6.dp, height = FastThumbHeight)
                     .clip(RoundedCornerShape(3.dp))
                     .background(if (dragging) CtrlColors.Accent else CtrlColors.Muted.copy(alpha = 0.6f)),
             )
@@ -542,11 +610,11 @@ private fun GridFastScroller(
     }
     if (dragging) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
-            val text = label(index) ?: "…"
+            val text = label((fast.fraction * (total - 1)).roundToInt()) ?: "…"
             Box(
                 Modifier
                     .align(Alignment.TopEnd)
-                    .offset { IntOffset(-with(density) { 52.dp.roundToPx() }, thumbY + with(density) { 8.dp.roundToPx() }) }
+                    .offset { IntOffset(-with(density) { 52.dp.roundToPx() }, fast.thumbTop(state, total, headerItems, thumbPx).roundToInt() + with(density) { 8.dp.roundToPx() }) }
                     .clip(CtrlShapes.Button)
                     .background(CtrlColors.Accent)
                     .padding(horizontal = 16.dp, vertical = 10.dp),

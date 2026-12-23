@@ -4,6 +4,12 @@ All notable changes to ImmichCtrl. Builds 0.2.5 and earlier were numbered by Git
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
+## v0.21.1 (2026-12-23)
+
+### Fixed
+- **Photos in the right-hand column open and select wherever you touch them.** In a longer timeline or album, an invisible strip along the right edge swallowed taps and long presses, also on the tick that selects a whole day.
+- The handle for jumping through the years only reacts when you drag the handle itself, during a scroll or just after it.
+
 ## v0.21.0 (2026-12-22)
 
 Checked on a test phone (Galaxy S9, Android 16) against a stand-in Immich server on a computer with generated pictures, updating from 0.20.2 while signed in.
