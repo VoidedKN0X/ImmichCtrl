@@ -74,7 +74,10 @@
     <string name="lock_prompt_failed">Couldn\'t show the fingerprint prompt</string>
     <string name="lock_fingerprint_title">Unlock ImmichCtrl</string>
     <string name="lock_fingerprint_subtitle">Confirm it\'s you to see your photos</string>
-    <string name="lock_forgot_body">The PIN can\'t be recovered, because it encrypts your login. ImmichCtrl will sign out of every account and remove its offline albums, cached photos and backup history from this phone. Your photos on the Immich server and the photos on this phone stay. If your phone has a screen lock, you\'ll confirm with it first.</string>
+    <string name="lock_forgot_body">The PIN can\'t be recovered, because it encrypts your login. ImmichCtrl will sign out of every account and remove its offline albums, cached photos, backup history and settings from this phone. Your photos on the Immich server and the photos on this phone stay. If your phone has a screen lock, you\'ll confirm with it first.</string>
+    <string name="lock_erase_failed">The app lock is still on: something couldn\'t be deleted. Try again, or clear ImmichCtrl\'s storage in Android\'s settings.</string>
+    <string name="lock_reset_server_title">Still listed on the server?</string>
+    <string name="lock_reset_server_body">ImmichCtrl is empty again and the app lock is off. It couldn\'t sign out on your Immich server, so this phone can still be listed there. You can remove it on Immich\'s website, in your account settings under Authorized Devices.</string>
     <string name="lock_reset_prompt_title">Reset ImmichCtrl\'s app lock</string>
     <string name="lock_reset_prompt_subtitle">Use your phone\'s screen lock to confirm it\'s you</string>
     <string name="lock_reset_prompt_failed">Couldn\'t show the screen lock prompt</string>

@@ -1,8 +1,10 @@
 package com.vknxworks.immichctrl.ui.viewer
 
+import com.vknxworks.immichctrl.ui.components.WhileOnScreen
 import kotlinx.coroutines.delay
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.Alignment
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableLongStateOf
@@ -90,6 +92,17 @@ fun VideoPlayer(
     DisposableEffect(player) {
         onDispose { player.release() }
     }
+    // Nothing plays while the app is off the screen: there are no controls for it there. Coming back goes on from the
+    // same place, if it was playing.
+    var goOn by remember(player) { mutableStateOf(false) }
+    LifecycleStartEffect(player) {
+        if (goOn) player.play()
+        goOn = false
+        onStopOrDispose {
+            goOn = player.playWhenReady
+            player.pause()
+        }
+    }
     val register by rememberUpdatedState(onPlayer)
     DisposableEffect(player, active) {
         if (active) register?.invoke(player, true)
@@ -144,7 +157,8 @@ fun VideoControls(player: Player, modifier: Modifier = Modifier) {
         player.addListener(listener)
         onDispose { player.removeListener(listener) }
     }
-    LaunchedEffect(player) {
+    // Only while the app is on screen.
+    WhileOnScreen(player) {
         while (true) {
             position = player.currentPosition
             if (duration <= 0L) duration = player.duration.coerceAtLeast(0L)

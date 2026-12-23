@@ -3,6 +3,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDataType
 import androidx.compose.ui.autofill.ContentDataType
 
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import com.vknxworks.immichctrl.ui.theme.CtrlShapes
 import android.widget.Toast
@@ -389,7 +390,7 @@ fun ConfirmDialog(
     CtrlAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
-        text = { Text(body) },
+        text = { Text(body, Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState())) },
         confirmButton = {
             TextButton(onClick = onConfirm) {
                 Text(confirm, color = if (destructive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary)

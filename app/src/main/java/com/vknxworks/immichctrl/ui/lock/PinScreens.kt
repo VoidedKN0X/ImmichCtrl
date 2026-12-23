@@ -260,12 +260,11 @@ fun PinLockScreen() {
             val a = activity
             if (!lock.screenLockSet()) {
                 // No screen lock on the phone to confirm with: reset as before.
-                // App-wide: the lock screen goes away while this runs, and every account must still be signed out.
-                c.appScope.launch { c.forgetEverything() }
+                c.forgetEverything()
             } else if (a != null && !a.isFinishing && !a.isDestroyed) {
                 // Only the phone's owner may reset it: confirm with the phone's own screen lock first.
                 lock.screenLockAuthenticate(a, onCancel = {}) { error ->
-                    if (error == null) c.appScope.launch { c.forgetEverything() } else message = error
+                    if (error == null) c.forgetEverything() else message = error
                 }
             }
         }
@@ -587,4 +586,17 @@ private fun DigitKey(label: String, enabled: Boolean, modifier: Modifier = Modif
             color = if (enabled) CtrlColors.Text else CtrlColors.Stopped,
         )
     }
+}
+
+/** After "Forgot PIN?": a server couldn't be told that this phone signed out, so it can still list it. */
+@Composable
+fun NotSignedOutNotice() {
+    if (!com.vknxworks.immichctrl.data.lock.LockReset.notice) return
+    val context = LocalContext.current
+    com.vknxworks.immichctrl.ui.components.CtrlAlertDialog(
+        onDismissRequest = { com.vknxworks.immichctrl.data.lock.LockReset.closeNotice(context) },
+        title = { Text(stringResource(R.string.lock_reset_server_title)) },
+        text = { Text(stringResource(R.string.lock_reset_server_body), Modifier.verticalScroll(rememberScrollState())) },
+        confirmButton = { TextButton(onClick = { com.vknxworks.immichctrl.data.lock.LockReset.closeNotice(context) }) { Text(stringResource(R.string.lock_ok)) } },
+    )
 }

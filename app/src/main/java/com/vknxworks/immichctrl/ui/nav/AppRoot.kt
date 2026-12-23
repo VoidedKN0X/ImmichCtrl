@@ -131,13 +131,21 @@ fun AppRoot() {
         val legacy = settings.appLock && !c.vault.enabled
         val showLock = ready && lockOn && locked
         val request = c.appLock.request
+        // "Forgot PIN?" was confirmed: the servers are told, then the app starts again.
+        if (c.vault.unfinishedReset != null) {
+            LoadingView()
+            return@Surface
+        }
         when {
             !ready -> LoadingView()
             // The lock comes before everything else: with the login sealed there may be no session yet.
             showLock -> Unit
             legacy -> Unit
             active == null && settings.phoneOnly -> PhoneScaffold()
-            active == null -> SignInScreen(onDone = {}, onCancel = null)
+            active == null -> {
+                SignInScreen(onDone = {}, onCancel = null)
+                com.vknxworks.immichctrl.ui.lock.NotSignedOutNotice()
+            }
             // While locked the app's screens aren't composed at all, not just covered: dialogs, menus and
             // sheets are windows of their own that would stay above (and usable over) the lock screen, and
             // covered screens would keep playing video and stay readable by accessibility services.

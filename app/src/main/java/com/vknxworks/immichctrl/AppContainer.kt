@@ -148,13 +148,11 @@ class AppContainer(val context: Context) {
         vault.disable()
     }
 
-    /** "Forgot PIN?": the sealed logins can't be decrypted any more, so sign out everywhere and start over. */
-    suspend fun forgetEverything() {
-        sessions.forgetAll()
-        settings.update { it.copy(appLock = false) }
-        vault.disable()
-        appLock.unlocked()
-    }
+    /**
+     * "Forgot PIN?": the sealed logins can't be decrypted any more, so everything ImmichCtrl keeps goes and it starts over.
+     * Started here, finished by the next start of the app ([LockReset]).
+     */
+    fun forgetEverything() = com.vknxworks.immichctrl.data.lock.LockReset.start(appScope, context, vault) { sessions.endSessions() }
     val live = LiveUpdates(http, appScope)
 
     /** The phone's copy of the timeline, kept up to date with Immich's sync stream. */

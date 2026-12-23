@@ -74,7 +74,10 @@
     <string name="lock_prompt_failed">Het vingerafdrukvenster kon niet worden getoond</string>
     <string name="lock_fingerprint_title">ImmichCtrl ontgrendelen</string>
     <string name="lock_fingerprint_subtitle">Bevestig dat jij het bent om je foto\'s te zien</string>
-    <string name="lock_forgot_body">De pincode kan niet worden hersteld, omdat ze je aanmelding versleutelt. ImmichCtrl meldt zich af bij elk account en verwijdert zijn offline albums, foto\'s in de cache en back-upgeschiedenis van deze telefoon. Je foto\'s op de Immich-server en de foto\'s op deze telefoon blijven. Heeft je telefoon een schermvergrendeling, dan bevestig je eerst daarmee.</string>
+    <string name="lock_forgot_body">De pincode kan niet worden hersteld, omdat ze je aanmelding versleutelt. ImmichCtrl meldt zich af bij elk account en verwijdert zijn offline albums, foto\'s in de cache, back-upgeschiedenis en instellingen van deze telefoon. Je foto\'s op de Immich-server en de foto\'s op deze telefoon blijven. Heeft je telefoon een schermvergrendeling, dan bevestig je eerst daarmee.</string>
+    <string name="lock_erase_failed">De app-vergrendeling staat nog aan: iets kon niet verwijderd worden. Probeer het opnieuw, of wis de opslag van ImmichCtrl in de instellingen van Android.</string>
+    <string name="lock_reset_server_title">Nog vermeld op de server?</string>
+    <string name="lock_reset_server_body">ImmichCtrl is weer leeg en de app-vergrendeling staat uit. Afmelden op je Immich-server lukte niet, dus deze telefoon kan daar nog vermeld staan. Je kunt hem verwijderen op de website van Immich, in je accountinstellingen bij de gemachtigde apparaten.</string>
     <string name="lock_reset_prompt_title">App-vergrendeling van ImmichCtrl resetten</string>
     <string name="lock_reset_prompt_subtitle">Bevestig met de schermvergrendeling van je telefoon dat jij het bent</string>
     <string name="lock_reset_prompt_failed">De schermvergrendeling kon niet getoond worden</string>

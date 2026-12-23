@@ -4,6 +4,19 @@ All notable changes to ImmichCtrl. Builds 0.2.5 and earlier were numbered by Git
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
+## v0.21.2 (2026-12-23)
+
+Checked on a test phone (Galaxy S9, Android 16) with test builds of this version, a stand-in server and made-up photos: the update over 0.21.1 keeps the PIN; a reset that was cut off right after confirming is finished at the next start, with the data gone and the lock off; a normal reset, also with automatic backup on; ticking an album in light and dark, with large text and in English, German, French and Dutch; the backup itself. Processor time in 15 seconds in the background, three runs of each version: with a video playing 10.1 to 11.2 seconds in 0.21.1 and 0.06 to 0.13 now; with the trim page open 0.84 to 0.97 and at most 0.13 now. Live photos and slideshows use the same player but were not tried one by one, and neither was a reset where something can't be deleted.
+
+### Security
+- **"Forgot PIN?" can no longer be cut off halfway.** The app now first writes down that a reset was started, then starts again, deletes everything and takes the lock off as the very last step. If the app is closed, crashes or the phone goes off in between, the next start finishes the reset before anything is shown. If something can not be deleted, the lock stays on and the app says so.
+- After a reset the app says when your server could not be told: this phone can then still be in the server's list of devices, where you can remove it. The sign-in itself is gone from the phone either way.
+
+### Fixed
+- **Videos stop when you leave the app.** A video in the viewer, a live photo and a video in a slideshow went on playing, with sound, after you left ImmichCtrl. Now they pause, and go on from the same place when you come back. A video you paused yourself stays paused.
+- **Trim page:** no longer keeps updating the position while the app is off the screen.
+- **Backup page:** tapping the name or picture of an album ticks it, not only the small box.
+
 ## v0.21.1 (2026-12-23)
 
 ### Fixed

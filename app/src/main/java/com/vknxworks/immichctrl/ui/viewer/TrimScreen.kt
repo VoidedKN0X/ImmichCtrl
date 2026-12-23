@@ -1,5 +1,6 @@
 package com.vknxworks.immichctrl.ui.viewer
 
+import com.vknxworks.immichctrl.ui.components.WhileOnScreen
 import android.content.ContentValues
 import android.content.Context
 import android.net.Uri
@@ -110,8 +111,9 @@ fun TrimScreen(assetId: String, localUri: String?, name: String?, takenMs: Long)
     var job by remember { mutableStateOf<Job?>(null) }
 
     // Learn the length from the player, and keep "play" inside the chosen piece.
-    LaunchedEffect(player) {
-        val p = player ?: return@LaunchedEffect
+    // Only while the app is on screen (the player pauses when it isn't).
+    WhileOnScreen(player) {
+        val p = player ?: return@WhileOnScreen
         while (true) {
             val d = p.duration
             if (durationMs <= 0L && d > 0L) {

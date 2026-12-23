@@ -73,7 +73,10 @@
     <string name="lock_prompt_failed">Impossible d\'afficher la demande d\'empreinte</string>
     <string name="lock_fingerprint_title">Déverrouiller ImmichCtrl</string>
     <string name="lock_fingerprint_subtitle">Confirmez votre identité pour voir vos photos</string>
-    <string name="lock_forgot_body">Le code PIN ne peut pas être récupéré, car il chiffre votre connexion. ImmichCtrl se déconnectera de tous les comptes et supprimera de ce téléphone ses albums hors ligne, ses photos en cache et son historique de sauvegarde. Vos photos sur le serveur Immich et celles de ce téléphone restent. Si votre téléphone a un verrouillage d\'écran, vous le confirmerez d\'abord avec celui-ci.</string>
+    <string name="lock_forgot_body">Le code PIN ne peut pas être récupéré, car il chiffre votre connexion. ImmichCtrl se déconnectera de tous les comptes et supprimera de ce téléphone ses albums hors ligne, ses photos en cache, son historique de sauvegarde et ses paramètres. Vos photos sur le serveur Immich et celles de ce téléphone restent. Si votre téléphone a un verrouillage d\'écran, vous le confirmerez d\'abord avec celui-ci.</string>
+    <string name="lock_erase_failed">Le verrouillage est toujours actif : un élément n\'a pas pu être supprimé. Réessayez, ou effacez le stockage de ImmichCtrl dans les paramètres Android.</string>
+    <string name="lock_reset_server_title">Encore présent sur le serveur ?</string>
+    <string name="lock_reset_server_body">ImmichCtrl est de nouveau vide et le verrouillage est désactivé. La déconnexion sur votre serveur Immich n\'a pas été possible : ce téléphone peut donc encore y figurer. Vous pouvez le retirer sur le site d\'Immich, dans les paramètres de votre compte, parmi les appareils autorisés.</string>
     <string name="lock_reset_prompt_title">Réinitialiser le verrouillage d\'ImmichCtrl</string>
     <string name="lock_reset_prompt_subtitle">Utilisez le verrouillage d\'écran de votre téléphone pour confirmer votre identité</string>
     <string name="lock_reset_prompt_failed">Impossible d\'afficher le verrouillage d\'écran</string>

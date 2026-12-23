@@ -232,9 +232,16 @@ class SessionManager(
         if (s != null) list.firstOrNull { it.key == s.account.key }?.let { _active.value = ActiveSession(it, s.client) }
     }
 
-    /** "Forgot PIN?": every account is signed out and its data on the phone removed. */
-    suspend fun forgetAll() {
-        _accounts.value.map { it.key }.forEach { signOut(it) }
+    /**
+     * "Forgot PIN?": ends the session of every account on its server. True when every server knows; the app lock can
+     * have sealed the sign-in, and then there is nothing to tell it with. What's on the phone is erased right after.
+     */
+    suspend fun endSessions(): Boolean {
+        _ready.first { it }
+        return _accounts.value.map { acc ->
+            // An API key has no session on the server.
+            acc.authType == AuthType.API_KEY || runCatching { clientFor(acc)?.logout() ?: error("sealed") }.isSuccess
+        }.all { it }
     }
 
     /**

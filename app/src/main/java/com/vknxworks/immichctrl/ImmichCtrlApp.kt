@@ -19,10 +19,17 @@ class ImmichCtrlApp : Application(), SingletonImageLoader.Factory {
     lateinit var container: AppContainer
         private set
 
+    /** "Forgot PIN?" is finished here, before Android starts anything else of the app. */
+    override fun attachBaseContext(base: android.content.Context) {
+        super.attachBaseContext(base)
+        com.vknxworks.immichctrl.data.lock.LockReset.finish(this)
+    }
+
     override fun onCreate() {
         super.onCreate()
         Strings.init(this)
         container = AppContainer(this)
+        com.vknxworks.immichctrl.data.lock.LockReset.tellIfFailed(this)
         language = resources.configuration.locales[0]
     }
 
