@@ -291,7 +291,7 @@ class SessionManager(
     private suspend fun save(list: List<Account>) {
         if (list == _accounts.value) return
         persist(list, context.appDataStore.data.first()[activeKey])
-        _active.value?.let { s -> _accounts.value.firstOrNull { it.key == s.account.key }?.let { _active.value = ActiveSession(it, s.client) } }
+        _active.value?.let { s -> _accounts.value.firstOrNull { it.key == s.account.key }?.let { _active.value = ActiveSession(it.keepHeadersOf(s.account), s.client) } }
     }
 
     /**
@@ -500,7 +500,9 @@ class SessionManager(
         val chosen = _active.value?.account?.key ?: _shut.value?.account?.key
         persist(_accounts.value.map { if (it.key == updated.key) updated else it }, chosen)
         val s = _active.value
-        if (s != null && s.account.key == updated.key) _active.value = ActiveSession(_accounts.value.first { it.key == updated.key }, s.client)
+        if (s != null && s.account.key == updated.key) {
+            _active.value = ActiveSession(_accounts.value.first { it.key == updated.key }.keepHeadersOf(s.account), s.client)
+        }
     }
 
     /** Refreshes name, admin flag and server version for the active account. */
@@ -541,7 +543,8 @@ class SessionManager(
         // This one first, or the page for a first sign-in would show for a moment.
         if (shut != null) _shut.value = shut
         val client = if (secret is Secret.Text && headers is Secret.Text) clientFor(saved, secret.value) else null
-        _active.value = client?.let { ActiveSession(saved.opened(), it) }
+        // The headers just read, not read once more: without them the login would go to the server all the same.
+        _active.value = client?.let { ActiveSession(saved.opened(headers), it) }
         _shut.value = shut
         if (shut?.busy == true) askAgain()
         if (client != null) scope.launch { runCatching { refreshActive() } }
@@ -561,11 +564,15 @@ class SessionManager(
     }
 
     /** With the extra headers decrypted, when that can be done now; what is saved ([Account.headersEnc]) stays with it either way. */
-    private fun Account.opened(): Account {
+    private fun Account.opened(read: Secret? = null): Account {
         val enc = headersEnc ?: return this
-        val plain = (texts.read(enc) as? Secret.Text)?.value ?: return copy(headers = emptyMap())
+        val plain = ((read ?: texts.read(enc)) as? Secret.Text)?.value ?: return copy(headers = emptyMap())
         return copy(headers = runCatching { ApiJson.decodeFromString(HEADERS, plain) }.getOrDefault(emptyMap()))
     }
+
+    /** Saved headers that couldn't be read for the list just now: the session keeps the ones it has. */
+    private fun Account.keepHeadersOf(session: Account): Account =
+        if (headers.isEmpty() && headersEnc != null) copy(headers = session.headers) else this
 
     private fun Throwable.isTlsProblem(): Boolean {
         var t: Throwable? = this
