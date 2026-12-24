@@ -24,6 +24,8 @@ import com.vknxworks.immichctrl.data.api.timeBucket
 import com.vknxworks.immichctrl.data.api.timeBuckets
 import com.vknxworks.immichctrl.data.crypto.DataKeyStore
 import com.vknxworks.immichctrl.data.crypto.SealedFile
+import com.vknxworks.immichctrl.data.crypto.openSealed
+import com.vknxworks.immichctrl.data.crypto.sealNew
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -69,42 +71,49 @@ data class OfflineAlbum(
  *
  * Each album's list (`album.json`: the album's name and which photos it holds) is encrypted at rest with the
  * app's data key ([SealedFile]); a list from before that is an ordinary file and is read as it is. A list is
- * never newly written unencrypted: when the phone's key storage gives no key, an album can't be made available
- * offline (the app says so), and only a list that already is an ordinary file keeps being updated as one. The
+ * never written unencrypted: when the phone's key storage gives no key, an album can't be made available offline or
+ * updated (the app says so). A list that can't be opened stays as it is until its album is fetched from the server again. The
  * photo and video files themselves are ordinary files: the image loader and the video player open them by path.
  */
 class OfflineStore(private val context: Context, private val keys: DataKeyStore) {
     private val _albums = MutableStateFlow<List<OfflineAlbum>>(emptyList())
     val albums: StateFlow<List<OfflineAlbum>> = _albums.asStateFlow()
+    private val _shut = MutableStateFlow<List<String>>(emptyList())
+
+    /** Ids of the offline albums whose list can't be opened now. Their files are still there. */
+    val shut: StateFlow<List<String>> = _shut.asStateFlow()
     @Volatile private var account: String? = null
 
     /** Held while an album's list is replaced, so sealing an old list never overwrites a newer one. */
     private val manifestLock = Any()
 
-    /**
-     * Each account keeps its own offline albums. Called on a background thread: this is the one place that
-     * asks the secure hardware for the data key, before any list is read, so nothing else here waits for it
-     * (reading and writing lists only use the key once it's in memory).
-     */
+    /** Each account keeps its own offline albums. Called on a background thread: it can ask the secure hardware for the data key. */
     fun setAccount(key: String?) {
-        if (key != null && keys.peek() == null) {
-            runCatching {
-                keys.reset()
-                keys.get(create = true)
-            }
-        }
+        if (key != null) runCatching { keys.get(create = true) }
         account = key
         reload()
         if (key != null) runCatching { sealLists() }
     }
 
+    /** Asks for the data key once more and reads the lists again. */
+    fun tryAgain() {
+        keys.reset()
+        reload()
+    }
+
+    /** The key of these lists is lost: what they said is on the server, so it's fetched from there. Photos already here stay. */
+    fun fetchLists() {
+        if (keys.state == DataKeyStore.State.BUSY) return
+        _shut.value.forEach(::enqueue)
+    }
+
     /**
-     * Encrypts the lists that are still ordinary files (saved by an earlier version, or while there was no key).
+     * Encrypts the lists that are still ordinary files (saved by an earlier version).
      * Each one is only replaced by an encrypted copy that was written out, read back and compared first; if
      * that fails the ordinary file stays in use and is tried again the next time.
      */
     private fun sealLists() {
-        val key = keys.peek() ?: return
+        val key = keys.get(create = false) ?: return
         val r = root() ?: return
         r.listFiles()?.forEach { d ->
             val f = File(d, MANIFEST)
@@ -133,28 +142,17 @@ class OfflineStore(private val context: Context, private val keys: DataKeyStore)
     }
 
     fun reload() {
-        val r = root()
-        _albums.value = r?.listFiles()?.mapNotNull { d -> read(File(d, MANIFEST)) }?.sortedBy { it.name.lowercase() }.orEmpty()
+        val lists = root()?.listFiles().orEmpty().filter { File(it, MANIFEST).isFile }.associate { it.name to read(File(it, MANIFEST)) }
+        _albums.value = lists.values.filterNotNull().sortedBy { it.name.lowercase() }
+        _shut.value = lists.filterValues { it == null }.keys.sorted()
     }
 
-    /**
-     * One album's list, encrypted or ordinary. Null when it can't be read: damaged, or encrypted while the data
-     * key isn't available. The album is then left out of the list; its files stay where they are.
-     */
-    private fun read(f: File): OfflineAlbum? {
-        return try {
-            val bytes = f.readBytes()
-            val plain = if (SealedFile.isSealed(bytes)) {
-                val key = keys.peek() ?: return null
-                SealedFile.open(key, bytes)
-            } else {
-                bytes
-            }
-            ApiJson.decodeFromString(OfflineAlbum.serializer(), String(plain, Charsets.UTF_8))
-        } catch (e: Exception) {
-            null
-        }
-    }
+    /** One album's list, encrypted or ordinary. Null when it can't be read: damaged, or encrypted with a key that can't be had now. */
+    private fun read(f: File): OfflineAlbum? = runCatching {
+        val bytes = f.readBytes()
+        val plain = if (SealedFile.isSealed(bytes)) keys.openSealed(bytes) ?: return null else bytes
+        ApiJson.decodeFromString(OfflineAlbum.serializer(), String(plain, Charsets.UTF_8))
+    }.getOrNull()
 
     fun get(albumId: String): OfflineAlbum? = _albums.value.firstOrNull { it.albumId == albumId }
 
@@ -164,28 +162,18 @@ class OfflineStore(private val context: Context, private val keys: DataKeyStore)
 
     fun totalBytes(): Long = root()?.walkTopDown()?.filter { it.isFile }?.sumOf { it.length() } ?: 0L
 
-    /**
-     * Saves an album's list. False when it wasn't saved: there is no data key to encrypt it with, and no
-     * ordinary list from an earlier version to keep updating.
-     */
+    /** Saves an album's list. False when it wasn't saved: there is no data key to encrypt it with now. */
     internal fun write(album: OfflineAlbum): Boolean {
         val d = dir(album.albumId) ?: return false
-        val plain = ApiJson.encodeToString(OfflineAlbum.serializer(), album).toByteArray(Charsets.UTF_8)
-        // Encrypted when the data key is in memory (checked by decrypting it again).
-        val sealed = keys.peek()?.let { SealedFile.sealChecked(it, plain) }
-        synchronized(manifestLock) {
-            val target = File(d, MANIFEST)
-            // Without a key, never a new unencrypted list: only one that already is an ordinary file stays in use
-            // (and is encrypted the next time the account's albums are loaded with a key).
-            val bytes = sealed ?: if (target.isFile && target.length() > 0 && !SealedFile.isSealed(target)) plain else null
-            if (bytes == null) return false
-            d.mkdirs()
-            val tmp = File(d, "$MANIFEST.tmp")
-            tmp.writeBytes(bytes)
-            tmp.renameTo(target)
-        }
+        val sealed = keys.sealNew(ApiJson.encodeToString(OfflineAlbum.serializer(), album).toByteArray(Charsets.UTF_8)) ?: return false
+        val saved = runCatching {
+            synchronized(manifestLock) {
+                d.mkdirs()
+                SealedFile.writeAtomic(File(d, MANIFEST), File(d, "$MANIFEST.tmp"), sealed)
+            }
+        }.isSuccess
         reload()
-        return true
+        return saved
     }
 
     /**
@@ -196,13 +184,17 @@ class OfflineStore(private val context: Context, private val keys: DataKeyStore)
         if (!isOffline(albumId) && !write(OfflineAlbum(albumId, name))) return false
         // Downloading shows its progress in a notification.
         com.vknxworks.immichctrl.data.NotifyPermission.want()
+        enqueue(albumId)
+        return true
+    }
+
+    private fun enqueue(albumId: String) {
         val req = OneTimeWorkRequestBuilder<OfflineWorker>()
             .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
             .setInputData(workDataOf(OfflineWorker.KEY_ALBUM to albumId))
             .addTag(OfflineWorker.TAG)
             .build()
         WorkManager.getInstance(context).enqueueUniqueWork("offline-$albumId", ExistingWorkPolicy.REPLACE, req)
-        return true
     }
 
     fun syncAll() { _albums.value.forEach { sync(it.albumId, it.name) } }
@@ -249,7 +241,8 @@ class OfflineWorker(context: Context, params: WorkerParameters) : CoroutineWorke
     override suspend fun doWork(): Result {
         val c = applicationContext.container
         c.sessions.ready.first { it }
-        val client = c.sessions.active.value?.client ?: return Result.success()
+        // Locked, or the saved sign-in can't be opened now: later again.
+        val client = c.sessions.active.value?.client ?: return if (c.sessions.accounts.value.isEmpty()) Result.success() else Result.retry()
         val albumId = inputData.getString(KEY_ALBUM) ?: return Result.success()
         val store = c.offline
         val dir = store.dir(albumId) ?: return Result.success()

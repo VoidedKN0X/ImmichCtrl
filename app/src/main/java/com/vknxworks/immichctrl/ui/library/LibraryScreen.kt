@@ -136,6 +136,7 @@ fun LibraryScreen() {
     var sorting by remember { mutableStateOf(false) }
     val settings by c.settings.settings.collectAsStateWithLifecycle()
     val offline by c.offline.albums.collectAsStateWithLifecycle()
+    val offlineShut by c.offline.shut.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     val partners = rememberLoader("partners-with") { c.api.partners("shared-with") }
     val partnersWithMe = partners.value.orEmpty()
@@ -201,8 +202,12 @@ fun LibraryScreen() {
             }
             fullWidth("albums-title") {
                 Column {
-                    if (offline.isNotEmpty()) {
+                    if (offline.isNotEmpty() || offlineShut.isNotEmpty()) {
                         CtrlLabel(stringResource(R.string.available_offline), Modifier.padding(top = 18.dp, bottom = 6.dp, start = 4.dp))
+                        if (offlineShut.isNotEmpty()) Text(
+                            androidx.compose.ui.res.pluralStringResource(R.plurals.offline_shut, offlineShut.size, offlineShut.size),
+                            style = MaterialTheme.typography.bodyMedium, color = CtrlColors.Muted, modifier = Modifier.padding(horizontal = 4.dp, vertical = 6.dp),
+                        )
                         offline.forEachIndexed { i, o ->
                             if (i > 0) com.vknxworks.immichctrl.ui.components.CtrlDivider()
                             Row(

@@ -60,7 +60,8 @@ class BackupWorker(context: Context, params: WorkerParameters) : CoroutineWorker
     override suspend fun doWork(): Result {
         val c = applicationContext.container
         c.sessions.ready.first { it }
-        val session = c.sessions.active.value ?: return Result.success()
+        // The saved sign-in can't be opened (now): the backup waits for it.
+        val session = c.sessions.active.value ?: return if (c.sessions.shut.value != null) Result.retry() else Result.success()
         val mode = inputData.getString(KEY_MODE) ?: MODE_AUTO
         // Queued for one account (e.g. photos the user agreed to upload to it): if another account is
         // active by now, or that one was signed out, upload nothing rather than send them elsewhere.

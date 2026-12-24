@@ -1063,4 +1063,31 @@
     <string name="mini_map">Carte dans les détails d\'une photo</string>
     <string name="mini_map_sub">Une petite carte du lieu de la prise de vue, chargée dès que vous ouvrez les détails. Le fournisseur de cartes voit alors votre adresse IP et ce lieu</string>
     <string name="in_the_servers_trash">Dans la corbeille du serveur : %1$s (non sauvegardés : restaurez-les là-bas)</string>
+    <string name="lock_key_lost">Votre code n\'est pas faux : ce téléphone ne peut plus utiliser la clé sécurisée qui se trouve derrière. Cela peut arriver après une mise à jour du téléphone. Rien n\'a été supprimé.</string>
+    <string name="lock_key_lost_fingerprint">Déverrouillez avec votre empreinte, puis choisissez à nouveau un code PIN. Il peut être le même.</string>
+    <string name="lock_key_lost_forgot">Une prochaine mise à jour du téléphone peut faire revenir la clé. Sans elle, il ne reste que \"Code PIN oublié ?\", qui indique d\'abord ce qu\'il efface.</string>
+    <string name="lock_key_lost_reset">Vous pouvez réinitialiser le verrou et garder vos données.</string>
+    <string name="lock_key_still_lost">La clé est toujours inutilisable.</string>
+    <string name="lock_lost_fingerprint_changed">Une empreinte a été ajoutée ou supprimée sur ce téléphone, l\'empreinte ne peut donc pas non plus ouvrir le verrouillage.</string>
+    <string name="lock_lost_fingerprint_failed">Votre empreinte n\'a pas pu ouvrir le verrouillage. Rien n\'a été modifié. Réessayez, ou redémarrez d\'abord le téléphone.</string>
+    <string name="lock_no_answer">Le stockage sécurisé du téléphone n\'a pas répondu, votre code PIN n\'a donc pas pu être vérifié. Cela ne compte pas comme une erreur. Réessayez dans un instant. Si cela se reproduit, redémarrez le téléphone.</string>
+    <string name="lock_renew_intro">L\'empreinte a ouvert le verrouillage et rien n\'est perdu. Choisissez un code PIN d\'au moins %1$d chiffres ; le même qu\'avant convient.</string>
+    <string name="lock_renew_intro_reset">Choisissez un code PIN d\'au moins %1$d chiffres ; le même qu\'avant convient.</string>
+    <string name="lock_renew_title">Choisissez à nouveau votre code PIN</string>
+    <string name="lock_reset_keep">Réinitialiser le verrou, garder vos données</string>
+    <string name="lock_reset_keep_body">Vos serveurs, vos réglages et tout le reste de ce que ImmichCtrl garde restent sur ce téléphone. Perdu : la connexion enregistrée que le verrou protégeait ; ImmichCtrl vous demande de vous reconnecter. Vous choisissez d\'abord un nouveau code PIN ; rien ne change avant. Le verrouillage d\'écran de votre téléphone est demandé maintenant, pour que vous seul puissiez réinitialiser.</string>
+    <string name="lock_reset_keep_confirm">Réinitialiser</string>
+    <string name="lock_try_again">Réessayer</string>
+    <string name="lock_try_pin">Saisir quand même le code PIN</string>
+    <string name="signin_shut_title">Impossible d\'ouvrir votre connexion enregistrée</string>
+    <string name="signin_shut_busy">Vous n\'êtes pas déconnecté. La connexion à %1$s est toujours sur ce téléphone, mais le stockage sécurisé du téléphone ne répond pas pour le moment. Rien n\'a été supprimé et ImmichCtrl continue d\'essayer. Redémarrer le téléphone peut aussi aider.</string>
+    <string name="signin_shut_lost">La connexion à %1$s est toujours sur ce téléphone, mais le stockage sécurisé du téléphone n\'a plus la clé qui l\'ouvre. Cela peut arriver après une mise à jour du téléphone ou après la réinitialisation du verrou de l\'application. Tout le reste de ce que ImmichCtrl garde est toujours là. Reconnectez-vous pour continuer.</string>
+    <string name="signin_shut_again">Se reconnecter</string>
+    <string name="signin_shut_retry">Réessayer</string>
+    <string name="signin_shut_still">Elle ne peut toujours pas être ouverte. Rien n\'a été modifié.</string>
+    <string name="signin_shut_other">Ouvrir %1$s à la place</string>
+    <plurals name="offline_shut">
+        <item quantity="one">%1$d album hors ligne ne peut pas être ouvert pour le moment. Ses photos sont toujours sur ce téléphone ; ImmichCtrl récupère à nouveau sa liste sur le serveur.</item>
+        <item quantity="other">%1$d albums hors ligne ne peuvent pas être ouverts pour le moment. Leurs photos sont toujours sur ce téléphone ; ImmichCtrl récupère à nouveau leurs listes sur le serveur.</item>
+    </plurals>
 </resources>

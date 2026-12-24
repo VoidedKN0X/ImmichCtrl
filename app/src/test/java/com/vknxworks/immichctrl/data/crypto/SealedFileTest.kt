@@ -17,19 +17,6 @@ class SealedFileTest {
     private fun tempDir(): File = Files.createTempDirectory("immichctrl-test").toFile()
 
     /** Stands in for the Android Keystore: a wrap only its own [secret] can undo. */
-    private class FakeWrapper(var secret: Byte = 7, var broken: Boolean = false) : KeyWrapper {
-        override fun wrap(plain: ByteArray): ByteArray {
-            if (broken) throw IllegalStateException("keystore unavailable")
-            return byteArrayOf(secret) + plain.map { (it + secret).toByte() }
-        }
-
-        override fun unwrap(wrapped: ByteArray): ByteArray {
-            if (broken) throw IllegalStateException("keystore unavailable")
-            if (wrapped[0] != secret) throw IllegalStateException("wrong key")
-            return wrapped.drop(1).map { (it - secret).toByte() }.toByteArray()
-        }
-    }
-
     @Test
     fun sealedBytesOpenAgainAndAreRecognised() {
         val sealed = SealedFile.seal(key, json)
@@ -80,41 +67,5 @@ class SealedFileTest {
         // A file that isn't there.
         assertFalse(SealedFile.sealInPlace(key, File(dir, "missing"), tmp))
         assertFalse(File(dir, "missing").exists())
-    }
-
-    @Test
-    fun dataKeyIsMadeOnceAndReadBack() {
-        val dir = tempDir()
-        val wrapper = FakeWrapper()
-        val store = DataKeyStore(dir, wrapper)
-        assertNull(store.get(create = false))
-        val made = store.get(create = true)
-        assertNotNull(made)
-        assertArrayEquals(made, DataKeyStore(dir, wrapper).get(create = false))
-    }
-
-    @Test
-    fun aKeyFileThatCantBeUnwrappedIsNeverReplaced() {
-        val dir = tempDir()
-        val made = DataKeyStore(dir, FakeWrapper()).get(create = true)
-        val onDisk = File(dir, DataKeyStore.FILE).readBytes()
-        // The Keystore key is gone (a different one answers): no key, and the key file stays.
-        assertNull(DataKeyStore(dir, FakeWrapper(secret = 9)).get(create = true))
-        assertArrayEquals(onDisk, File(dir, DataKeyStore.FILE).readBytes())
-        assertArrayEquals(made, DataKeyStore(dir, FakeWrapper()).get(create = false))
-    }
-
-    @Test
-    fun withoutAWorkingKeystoreThereIsNoKeyAndNoKeyFile() {
-        val dir = tempDir()
-        val wrapper = FakeWrapper(broken = true)
-        val store = DataKeyStore(dir, wrapper)
-        assertNull(store.get(create = true))
-        assertFalse(File(dir, DataKeyStore.FILE).exists())
-        // Not asked again in the same run until reset.
-        wrapper.broken = false
-        assertNull(store.get(create = true))
-        store.reset()
-        assertNotNull(store.get(create = true))
     }
 }

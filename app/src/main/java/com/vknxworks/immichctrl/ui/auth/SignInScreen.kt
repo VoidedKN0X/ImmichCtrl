@@ -79,21 +79,22 @@ import androidx.compose.ui.res.stringResource
 import com.vknxworks.immichctrl.Strings
 import com.vknxworks.immichctrl.R
 
+/** [known]: signing in again to this one, so its address and name are filled in. */
 @Composable
-fun SignInScreen(onDone: () -> Unit, onCancel: (() -> Unit)?) {
+fun SignInScreen(onDone: () -> Unit, onCancel: (() -> Unit)?, known: com.vknxworks.immichctrl.data.auth.Account? = null) {
     // Passwords, API keys and proxy headers are typed here: never in screenshots, recordings or casting.
     com.vknxworks.immichctrl.data.security.SecureScreen()
     val context = LocalContext.current
     val c = context.container
     val scope = rememberCoroutineScope()
-    var address by rememberSaveable { mutableStateOf("") }
+    var address by rememberSaveable { mutableStateOf(known?.serverUrl.orEmpty()) }
     var probe by remember { mutableStateOf<ServerProbe?>(null) }
     var headerText by remember { mutableStateOf("") } // may hold proxy secrets: not kept in saved state
     var showAdvanced by rememberSaveable { mutableStateOf(false) }
-    var email by rememberSaveable { mutableStateOf("") }
+    var email by rememberSaveable { mutableStateOf(known?.email.orEmpty()) }
     var password by remember { mutableStateOf("") }
     var apiKey by remember { mutableStateOf("") }
-    var useApiKey by rememberSaveable { mutableStateOf(false) }
+    var useApiKey by rememberSaveable { mutableStateOf(known?.authType == com.vknxworks.immichctrl.data.api.AuthType.API_KEY) }
     var showPassword by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }

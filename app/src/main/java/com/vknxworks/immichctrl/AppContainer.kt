@@ -39,6 +39,8 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.distinctUntilChangedBy
@@ -137,16 +139,24 @@ class AppContainer(val context: Context) {
     suspend fun enableLock(pin: String) {
         withContext(Dispatchers.Default) { vault.setUp(pin) }
         settings.update { it.copy(appLock = true) }
-        sessions.reseal()
+        // The PIN counts from here on; what fails now is done at the next unlock.
+        runCatching { sessions.reseal() }
         appLock.unlocked()
     }
 
-    /** Turns the app lock off (after the PIN was confirmed): logins go back to Keystore-only encryption. */
+    /** Turns the app lock off (after the PIN was confirmed): logins go back to Keystore-only encryption. Throws, with the lock still on, when they can't now. */
     suspend fun disableLock() {
         sessions.unsealAll()
         settings.update { it.copy(appLock = false) }
         vault.disable()
     }
+
+    /**
+     * The key behind the PIN can't be used any more and the fingerprint doesn't open the lock either. Unlike "Forgot
+     * PIN?" everything stays but the saved logins: those were sealed with the lost lock, so ImmichCtrl asks you to sign in
+     * again ([SessionManager.shut]). The old lock stays until [pin] is saved, so cut off before that, this can be done again.
+     */
+    suspend fun replaceLostLock(pin: String): Unit = withContext(Dispatchers.Default) { vault.setUp(pin) }
 
     /**
      * "Forgot PIN?": the sealed logins can't be decrypted any more, so everything ImmichCtrl keeps goes and it starts over.
@@ -199,7 +209,7 @@ class AppContainer(val context: Context) {
         appScope.launch {
             settings.settings.map { Triple(it.backupEnabled, it.backupAccount, it.adminAlerts) }
                 .distinctUntilChanged()
-                .collect { sessions.reseal() }
+                .collect { runCatching { sessions.reseal() } }
         }
         // Share and upload copies of photos never stay in the app's cache for long.
         appScope.launch(Dispatchers.IO) { runCatching { com.vknxworks.immichctrl.data.share.Exporter.cleanUp(context) } }
@@ -271,6 +281,17 @@ class AppContainer(val context: Context) {
                 if (s == null) return@collect
                 runCatching { s.client.serverFeatures() }.onSuccess { _features.value = it }
                 runCatching { s.client.serverConfig() }.onSuccess { _serverConfig.value = it }
+            }
+        }
+        // Offline albums whose list can't be opened: asked again, and with the key lost, their lists are fetched again.
+        appScope.launch(Dispatchers.IO) {
+            offline.shut.map { it.isNotEmpty() }.distinctUntilChanged().collectLatest { some ->
+                if (!some) return@collectLatest
+                for (pause in listOf(1_000L, 4_000L, 15_000L, 60_000L)) {
+                    delay(pause)
+                    offline.tryAgain()
+                }
+                offline.fetchLists()
             }
         }
         // A new login for the same account (signed in again) gets its own sync session on the server too.

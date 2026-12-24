@@ -61,6 +61,9 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import com.vknxworks.immichctrl.container
+import androidx.compose.runtime.saveable.rememberSaveable
+import com.vknxworks.immichctrl.data.auth.ShutSignIn
+import com.vknxworks.immichctrl.ui.auth.SavedSignInShut
 import com.vknxworks.immichctrl.ui.auth.SignInScreen
 import com.vknxworks.immichctrl.ui.backup.BackupScreen
 import com.vknxworks.immichctrl.ui.components.LoadingView
@@ -121,6 +124,7 @@ fun AppRoot() {
     val c = LocalContext.current.container
     val ready by c.sessions.ready.collectAsStateWithLifecycle()
     val active by c.sessions.active.collectAsStateWithLifecycle()
+    val shut by c.sessions.shut.collectAsStateWithLifecycle()
     // Keeps each account's screens (back stack, scroll positions) while the app is locked.
     val screens = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
     Surface(Modifier.fillMaxSize().pulseBackground(), color = androidx.compose.ui.graphics.Color.Transparent, contentColor = androidx.compose.material3.MaterialTheme.colorScheme.onBackground) {
@@ -141,6 +145,7 @@ fun AppRoot() {
             // The lock comes before everything else: with the login sealed there may be no session yet.
             showLock -> Unit
             legacy -> Unit
+            active == null && shut != null -> SavedSignIn(shut!!)
             active == null && settings.phoneOnly -> PhoneScaffold()
             active == null -> {
                 SignInScreen(onDone = {}, onCancel = null)
@@ -209,6 +214,26 @@ private val topDestinations: List<TopDest> get() = listOf(
     TopDest(SearchRoute, TabItem(Strings.str(R.string.search), Icons.Outlined.Search, Icons.Outlined.Search)),
     TopDest(LibraryRoute, TabItem(Strings.str(R.string.library), Icons.Outlined.PhotoLibrary, Icons.Outlined.PhotoLibrary)),
 )
+
+/** You were signed in, and the saved sign-in can't be opened: what happened, or signing in again. */
+@Composable
+private fun SavedSignIn(shut: ShutSignIn) {
+    val c = LocalContext.current.container
+    val accounts by c.sessions.accounts.collectAsStateWithLifecycle()
+    var again by rememberSaveable(shut.account.key) { mutableStateOf(false) }
+    if (again) {
+        SignInScreen(onDone = {}, onCancel = { again = false }, known = shut.account)
+        return
+    }
+    SavedSignInShut(
+        server = shut.account.serverName,
+        busy = shut.busy,
+        others = accounts.filter { it.key != shut.account.key }.map { it.key to "${it.name.ifBlank { it.email }} (${it.serverName})" },
+        onRetry = { c.sessions.retry() },
+        onOpen = { c.sessions.switchTo(it) },
+        onSignIn = { again = true },
+    )
+}
 
 @Composable
 private fun MainScaffold() {

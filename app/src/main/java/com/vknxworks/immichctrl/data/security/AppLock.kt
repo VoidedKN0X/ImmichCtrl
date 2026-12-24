@@ -5,6 +5,7 @@ import android.app.KeyguardManager
 import android.content.Context
 import com.vknxworks.immichctrl.R
 import com.vknxworks.immichctrl.data.lock.LockVault
+import com.vknxworks.immichctrl.data.lock.keystoreIsBusy
 import android.os.CancellationSignal
 import android.os.SystemClock
 import androidx.biometric.BiometricManager
@@ -81,6 +82,17 @@ class AppLock(private val context: Context, private val settings: SettingsReposi
     /** A PIN screen shown on top of the app: turning the lock on or off, or changing the PIN. */
     var request by mutableStateOf<PinRequest?>(null)
 
+    /** The way back in after the PIN's key was lost: a PIN has to be chosen before the app shows anything. */
+    enum class Renew {
+        /** Opened with the fingerprint: nothing is lost. */
+        FINGERPRINT,
+
+        /** The phone's owner confirmed a reset of the lock: the app's own data stays. */
+        RESET,
+    }
+
+    var renewing by mutableStateOf<Renew?>(null)
+
     /** Goes up every time the app locks, so the lock screen offers the fingerprint once per lock. */
     var lockCount by mutableIntStateOf(0)
         private set
@@ -151,6 +163,8 @@ class AppLock(private val context: Context, private val settings: SettingsReposi
         val now = SystemClock.elapsedRealtime()
         backgroundedAt = now
         promptTrip = prompting
+        // Left without choosing a PIN: closed again, and the same way opens it next time as well.
+        if (renewing != null) lock()
         if (promptTrip) {
             // The system prompt can open the phone's screen-lock page, which counts like a trip the app
             // started: no lock right away, but staying away long still locks when you come back.
@@ -172,6 +186,7 @@ class AppLock(private val context: Context, private val settings: SettingsReposi
         val wasLocked = _locked.value
         _locked.value = true
         request = null
+        renewing = null
         // Already showing the lock screen (e.g. at start-up): don't ask for the fingerprint twice.
         if (!wasLocked) lockCount++
         vault.close()
@@ -184,6 +199,7 @@ class AppLock(private val context: Context, private val settings: SettingsReposi
         backgroundedAt = null
         runCatching { onUnlocking() }
         _locked.value = false
+        renewing = null
     }
 
     /**
@@ -373,8 +389,9 @@ class AppLock(private val context: Context, private val settings: SettingsReposi
         val cipher = try {
             BiometricPinCrypto.decryptCipher()
         } catch (e: Exception) {
-            // New fingerprints were added or the screen lock was removed: the key is gone for good.
-            forgetPin(account)
+            // New fingerprints were added or the screen lock was removed: the key is gone for good. Not when the phone's
+            // secure storage only doesn't answer now.
+            if (!keystoreIsBusy(e)) forgetPin(account)
             return null
         }
         val unlocked = suspendCancellableCoroutine<javax.crypto.Cipher?> { cont ->

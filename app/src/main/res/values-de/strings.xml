@@ -1063,4 +1063,31 @@
     <string name="mini_map">Karte in den Fotodetails</string>
     <string name="mini_map_sub">Eine kleine Karte des Aufnahmeorts, geladen, sobald du die Details öffnest. Der Kartenanbieter sieht dann deine IP-Adresse und diesen Ort</string>
     <string name="in_the_servers_trash">%1$s im Papierkorb des Servers (nicht gesichert: dort wiederherstellen)</string>
+    <string name="lock_key_lost">Deine PIN ist nicht falsch: Dieses Smartphone kann den sicheren Schlüssel dahinter nicht mehr verwenden. Das kann nach einem Update des Smartphones passieren. Es wurde nichts gelöscht.</string>
+    <string name="lock_key_lost_fingerprint">Entsperre mit deinem Fingerabdruck und wähle dann erneut eine PIN. Es darf dieselbe sein.</string>
+    <string name="lock_key_lost_forgot">Ein späteres Telefon-Update kann den Schlüssel zurückbringen. Ohne ihn hilft nur \"PIN vergessen?\"; dort steht zuerst, was gelöscht wird.</string>
+    <string name="lock_key_lost_reset">Du kannst die Sperre zurücksetzen und deine Daten behalten.</string>
+    <string name="lock_key_still_lost">Der Schlüssel ist weiterhin nicht verwendbar.</string>
+    <string name="lock_lost_fingerprint_changed">Auf diesem Smartphone wurde ein Fingerabdruck hinzugefügt oder entfernt, deshalb kann auch der Fingerabdruck die Sperre nicht öffnen.</string>
+    <string name="lock_lost_fingerprint_failed">Dein Fingerabdruck konnte die Sperre nicht öffnen. Es wurde nichts geändert. Versuche es erneut oder starte zuerst das Smartphone neu.</string>
+    <string name="lock_no_answer">Der sichere Speicher des Smartphones hat nicht geantwortet, deshalb konnte deine PIN nicht geprüft werden. Das zählt nicht als Fehlversuch. Versuche es gleich noch einmal. Passiert das immer wieder, starte das Smartphone neu.</string>
+    <string name="lock_renew_intro">Der Fingerabdruck hat die Sperre geöffnet, und nichts ging verloren. Wähle eine PIN mit mindestens %1$d Ziffern; dieselbe wie bisher ist in Ordnung.</string>
+    <string name="lock_renew_intro_reset">Wähle eine PIN mit mindestens %1$d Ziffern; dieselbe wie zuvor ist in Ordnung.</string>
+    <string name="lock_renew_title">Wähle deine PIN erneut</string>
+    <string name="lock_reset_keep">Sperre zurücksetzen, Daten behalten</string>
+    <string name="lock_reset_keep_body">Deine Server, Einstellungen und alles andere, was ImmichCtrl speichert, bleiben auf diesem Telefon. Verloren: die gespeicherte Anmeldung, die die Sperre geschützt hat; ImmichCtrl bittet dich, dich neu anzumelden. Zuerst wählst du eine neue PIN; bis das fertig ist, ändert sich nichts. Jetzt wird die Displaysperre deines Telefons abgefragt, damit nur du zurücksetzen kannst.</string>
+    <string name="lock_reset_keep_confirm">Zurücksetzen</string>
+    <string name="lock_try_again">Erneut versuchen</string>
+    <string name="lock_try_pin">Trotzdem die PIN eingeben</string>
+    <string name="signin_shut_title">Deine gespeicherte Anmeldung lässt sich nicht öffnen</string>
+    <string name="signin_shut_busy">Du bist nicht abgemeldet. Die Anmeldung für %1$s ist noch auf diesem Telefon, aber der sichere Speicher des Telefons antwortet gerade nicht. Es wurde nichts gelöscht, und ImmichCtrl versucht es weiter. Ein Neustart des Telefons kann auch helfen.</string>
+    <string name="signin_shut_lost">Die Anmeldung für %1$s ist noch auf diesem Telefon, aber der sichere Speicher des Telefons hat den Schlüssel dafür nicht mehr. Das kann nach einem Telefon-Update passieren oder nachdem die App-Sperre zurückgesetzt wurde. Alles andere, was ImmichCtrl speichert, ist noch da. Melde dich neu an, um weiterzumachen.</string>
+    <string name="signin_shut_again">Neu anmelden</string>
+    <string name="signin_shut_retry">Erneut versuchen</string>
+    <string name="signin_shut_still">Sie lässt sich immer noch nicht öffnen. Es wurde nichts geändert.</string>
+    <string name="signin_shut_other">Stattdessen %1$s öffnen</string>
+    <plurals name="offline_shut">
+        <item quantity="one">%1$d Offline-Album lässt sich gerade nicht öffnen. Seine Fotos sind noch auf diesem Telefon; ImmichCtrl holt die Liste noch einmal vom Server.</item>
+        <item quantity="other">%1$d Offline-Alben lassen sich gerade nicht öffnen. Ihre Fotos sind noch auf diesem Telefon; ImmichCtrl holt die Listen noch einmal vom Server.</item>
+    </plurals>
 </resources>
