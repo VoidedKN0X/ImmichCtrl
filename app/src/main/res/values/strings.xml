@@ -1106,4 +1106,5 @@
         <item quantity="one">%1$d offline album can\'t be opened right now. Its photos are still on this phone; ImmichCtrl gets its list from the server again.</item>
         <item quantity="other">%1$d offline albums can\'t be opened right now. Their photos are still on this phone; ImmichCtrl gets their lists from the server again.</item>
     </plurals>
+    <string name="storage_no_save">The phone\'s secure storage didn\'t answer, so this couldn\'t be saved. Try again in a moment. If this keeps happening, restart the phone.</string>
 </resources>

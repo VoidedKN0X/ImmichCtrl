@@ -1090,4 +1090,5 @@
         <item quantity="one">%1$d Offline-Album lässt sich gerade nicht öffnen. Seine Fotos sind noch auf diesem Telefon; ImmichCtrl holt die Liste noch einmal vom Server.</item>
         <item quantity="other">%1$d Offline-Alben lassen sich gerade nicht öffnen. Ihre Fotos sind noch auf diesem Telefon; ImmichCtrl holt die Listen noch einmal vom Server.</item>
     </plurals>
+    <string name="storage_no_save">Der sichere Speicher des Telefons hat nicht geantwortet, deshalb konnte das nicht gespeichert werden. Versuche es gleich noch einmal. Passiert das weiterhin, starte das Telefon neu.</string>
 </resources>

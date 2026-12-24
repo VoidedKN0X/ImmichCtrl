@@ -1106,4 +1106,5 @@
         <item quantity="one">%1$d offline album kan nu niet geopend worden. De foto\'s staan nog op deze telefoon; ImmichCtrl haalt de lijst opnieuw van de server.</item>
         <item quantity="other">%1$d offline albums kunnen nu niet geopend worden. De foto\'s staan nog op deze telefoon; ImmichCtrl haalt de lijsten opnieuw van de server.</item>
     </plurals>
+    <string name="storage_no_save">De beveiligde opslag van de telefoon gaf geen antwoord, dus dit kon niet worden bewaard. Probeer het zo meteen opnieuw. Blijft dit gebeuren, herstart dan de telefoon.</string>
 </resources>

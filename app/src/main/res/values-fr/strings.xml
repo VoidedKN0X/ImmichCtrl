@@ -1090,4 +1090,5 @@
         <item quantity="one">%1$d album hors ligne ne peut pas être ouvert pour le moment. Ses photos sont toujours sur ce téléphone ; ImmichCtrl récupère à nouveau sa liste sur le serveur.</item>
         <item quantity="other">%1$d albums hors ligne ne peuvent pas être ouverts pour le moment. Leurs photos sont toujours sur ce téléphone ; ImmichCtrl récupère à nouveau leurs listes sur le serveur.</item>
     </plurals>
+    <string name="storage_no_save">Le stockage sécurisé du téléphone n\'a pas répondu, donc rien n\'a pu être enregistré. Réessayez dans un instant. Si cela continue, redémarrez le téléphone.</string>
 </resources>
