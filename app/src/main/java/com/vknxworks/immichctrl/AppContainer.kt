@@ -35,6 +35,7 @@ import com.vknxworks.immichctrl.data.timeline.Sources
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.catch
@@ -148,9 +149,18 @@ class AppContainer(val context: Context) {
 
     /** Turns the app lock off (after the PIN was confirmed): logins go back to Keystore-only encryption. Throws, with the lock still on, when they can't now. */
     suspend fun disableLock() {
-        sessions.unsealAll()
-        settings.update { it.copy(appLock = false) }
-        vault.disable()
+        try {
+            sessions.unsealAll()
+            settings.update { it.copy(appLock = false) }
+            vault.disable()
+        } catch (e: Exception) {
+            // Still on: sealed again at once. What can't be saved now either is sealed at the next unlock.
+            withContext(NonCancellable) {
+                runCatching { settings.update { it.copy(appLock = true) } }
+                runCatching { sessions.reseal() }
+            }
+            throw e
+        }
     }
 
     /**
