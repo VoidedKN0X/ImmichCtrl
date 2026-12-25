@@ -265,6 +265,9 @@ class SettingsRepository(private val context: Context, scope: CoroutineScope) {
     /** The stored settings, read fresh (for background work started before [settings] has loaded), or the careful ones while they can't be read. */
     suspend fun current(): AppSettings = safe.dataOrCautious.first().toSettings()
 
+    /** The saved settings for a settings file; null while they can't be read. See [SafePrefs.own]. */
+    suspend fun ownOrNull(): AppSettings? = safe.own()?.toSettings()
+
     /** Signed out of the last one: settings that were set aside may still hold a sign-in, so they go. Throws when they don't. */
     fun dropAsides() {
         val left = java.io.File(context.filesDir, "datastore").listFiles().orEmpty().filter { ".unreadable-" in it.name }.filterNot { it.delete() }
