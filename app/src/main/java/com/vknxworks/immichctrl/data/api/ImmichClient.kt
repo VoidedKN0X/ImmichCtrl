@@ -37,8 +37,11 @@ const val NEWEST_MAJOR = 4
 /** For [ImmichClient.raw]: change something that exists. Up to Immich 3 that is a PUT, from 4 on a PATCH ([updateMethod]). */
 internal const val UPDATE = "UPDATE"
 
+/** The last Immich that changes something with a PUT. */
+internal const val LAST_WITH_PUT = 3
+
 /** Only for the routes marked [UPDATE]; the other PUTs are the same in every version. */
-internal fun updateMethod(serverMajor: Int): String = if (serverMajor >= 4) "PATCH" else "PUT"
+internal fun updateMethod(serverMajor: Int): String = if (serverMajor > LAST_WITH_PUT) "PATCH" else "PUT"
 
 /** [body] was made for the other way: an emptied name or description is null from Immich 4 on, and "" before ([textOrNull]). */
 internal fun emptiedFor(body: JsonElement?, serverMajor: Int): JsonElement? {
@@ -162,7 +165,7 @@ class ImmichClient(
             if (!e.noSuchRoute) throw e
             val told = majorNow()?.also { serverMajor = it }
             // A server that doesn't tell its version did say which way it isn't. That guess isn't kept.
-            val major = told ?: if (first == updateMethod(NEWEST_MAJOR)) NEWEST_MAJOR - 1 else NEWEST_MAJOR
+            val major = told ?: if (first == updateMethod(NEWEST_MAJOR)) LAST_WITH_PUT else NEWEST_MAJOR
             val second = updateMethod(major)
             if (second == first) throw e
             send(second, path, emptiedFor(body, major), *query)
