@@ -97,6 +97,10 @@ class ImmichClient(
     /** Like [execute], for a call the caller keeps so it can cancel it (a long stream it reads itself). */
     suspend fun execute(call: Call): Response {
         val resp = call.await()
+        if (turnedIntoARead(resp, call.request().method)) {
+            resp.close()
+            throw ApiException(Strings.str(R.string.error_change_redirected, resp.request.url.host))
+        }
         if (!resp.isSuccessful) {
             // Reading a body reads from the network: never on the main thread (NetworkOnMainThreadException).
             val body = withContext(Dispatchers.IO) { resp.body?.string().orEmpty() }

@@ -1119,4 +1119,5 @@
     <string name="no_answer_outcome_unknown">The server didn\'t answer, so it isn\'t known whether this was carried out. Check first before you do it again.</string>
     <string name="save_failed_storage">This couldn\'t be saved. Check whether the phone\'s storage is full.</string>
     <string name="page_answered">A web page answered instead of Immich, so this was probably not done.</string>
+    <string name="error_change_redirected">The server sent this change on to another address (%1$s), so it wasn\'t carried out. Check the server address in ImmichCtrl.</string>
 </resources>

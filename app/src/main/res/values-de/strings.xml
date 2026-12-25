@@ -1103,4 +1103,5 @@
     <string name="no_answer_outcome_unknown">Der Server hat nicht geantwortet, daher ist nicht sicher, ob das ausgeführt wurde. Sieh erst nach, bevor du es noch einmal machst.</string>
     <string name="save_failed_storage">Das konnte nicht gespeichert werden. Prüfe, ob der Speicher des Handys voll ist.</string>
     <string name="page_answered">Statt Immich hat eine Webseite geantwortet, das wurde also vermutlich nicht ausgeführt.</string>
+    <string name="error_change_redirected">Der Server hat diese Änderung an eine andere Adresse weitergeleitet (%1$s), sie wurde also nicht ausgeführt. Prüfe die Serveradresse in ImmichCtrl.</string>
 </resources>
