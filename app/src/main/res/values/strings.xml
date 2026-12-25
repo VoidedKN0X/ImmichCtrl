@@ -1107,4 +1107,15 @@
         <item quantity="other">%1$d offline albums can\'t be opened right now. Their photos are still on this phone; ImmichCtrl gets their lists from the server again.</item>
     </plurals>
     <string name="storage_no_save">The phone\'s secure storage didn\'t answer, so this couldn\'t be saved. Try again in a moment. If this keeps happening, restart the phone.</string>
+    <string name="stays_title">Stayed on this phone</string>
+    <string name="stays_changed">Changed since the backup, or another photo by now: %1$d</string>
+    <string name="stays_not_on_server">Not on the server: %1$d</string>
+    <string name="stays_server_trash">In the server\'s trash: %1$d</string>
+    <string name="stays_unreadable">Couldn\'t be read: %1$d</string>
+    <string name="stays_not_as_shown">No longer the photo that was on screen: %1$d</string>
+    <string name="stays_locked">The locked folder has the server\'s copy, but these copies on this phone can still be seen in other apps:</string>
+    <string name="stays_no_answer">Nothing more was removed from this phone, because the server couldn\'t be asked. %1$s</string>
+    <string name="trim_kept_on_phone">It couldn\'t be uploaded, so it is saved on this phone in Movies/ImmichCtrl. %1$s</string>
+    <string name="no_answer_outcome_unknown">The server didn\'t answer, so it isn\'t known whether this was carried out. Check first before you do it again.</string>
+    <string name="save_failed_storage">This couldn\'t be saved. Check whether the phone\'s storage is full.</string>
 </resources>

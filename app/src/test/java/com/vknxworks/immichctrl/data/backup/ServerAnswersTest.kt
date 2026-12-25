@@ -68,6 +68,10 @@ class ServerAnswersTest {
         val src = File("src/main/java/com/vknxworks/immichctrl/data/backup/DeviceActions.kt").readText()
         val plan = src.substringAfter("suspend fun plan(")
         assertTrue(plan.contains("db.isDone(done, item)"))
-        assertTrue(plan.contains("ServerAnswers.ofCheck(it) == ServerCopy.SAFE"))
+        assertTrue(plan.contains("PhoneCopies.check("))
+        // No photo is handed to Android's trash by its number alone: every call gets what the check let through.
+        val calls = File("src/main/java").walk().filter { it.extension == "kt" }.flatMap { Regex("""device\.(?:trash|delete)\([^\n]*""").findAll(it.readText()).map { m -> m.value } }.toList()
+        assertEquals(4, calls.size)
+        assertTrue(calls.toString(), calls.all { it.startsWith("device.trash(check.safe.map") || it.startsWith("device.trash(same.map") })
     }
 }

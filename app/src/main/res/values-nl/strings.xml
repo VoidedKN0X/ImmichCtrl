@@ -1107,4 +1107,15 @@
         <item quantity="other">%1$d offline albums kunnen nu niet geopend worden. De foto\'s staan nog op deze telefoon; ImmichCtrl haalt de lijsten opnieuw van de server.</item>
     </plurals>
     <string name="storage_no_save">De beveiligde opslag van de telefoon gaf geen antwoord, dus dit kon niet worden bewaard. Probeer het zo meteen opnieuw. Blijft dit gebeuren, herstart dan de telefoon.</string>
+    <string name="stays_title">Op deze telefoon gebleven</string>
+    <string name="stays_changed">Gewijzigd sinds de back-up, of nu een andere foto: %1$d</string>
+    <string name="stays_not_on_server">Niet op de server: %1$d</string>
+    <string name="stays_server_trash">In de prullenbak van de server: %1$d</string>
+    <string name="stays_unreadable">Kon niet gelezen worden: %1$d</string>
+    <string name="stays_not_as_shown">Niet meer de foto die op het scherm stond: %1$d</string>
+    <string name="stays_locked">De vergrendelde map heeft de kopie van de server, maar deze kopieën op deze telefoon zijn nog te zien in andere apps:</string>
+    <string name="stays_no_answer">Er is verder niets van deze telefoon verwijderd, want de server kon niet gevraagd worden. %1$s</string>
+    <string name="trim_kept_on_phone">Uploaden lukte niet, dus het is op deze telefoon bewaard in Movies/ImmichCtrl. %1$s</string>
+    <string name="no_answer_outcome_unknown">De server antwoordde niet, dus het is niet zeker of dit is uitgevoerd. Kijk het eerst na voor je het opnieuw doet.</string>
+    <string name="save_failed_storage">Dit kon niet worden bewaard. Kijk of de opslag van de telefoon vol is.</string>
 </resources>

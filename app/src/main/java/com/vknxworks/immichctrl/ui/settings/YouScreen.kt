@@ -383,7 +383,7 @@ fun YouScreen() {
         ) {
             confirmSignOut = false
             // App-wide: signing out of the account on screen replaces this screen, which would stop the clean-up halfway.
-            c.appScope.launch { c.sessions.signOut(acc.key) }
+            c.runTask { c.sessions.signOut(acc.key) }
         }
     }
     if (changingPassword) {

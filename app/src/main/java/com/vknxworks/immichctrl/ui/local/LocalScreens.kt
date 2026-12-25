@@ -53,6 +53,8 @@ import com.vknxworks.immichctrl.container
 import com.vknxworks.immichctrl.data.backup.FreeUpOptions
 import com.vknxworks.immichctrl.data.backup.FreeUpPlan
 import com.vknxworks.immichctrl.data.backup.FreeUpSpace
+import com.vknxworks.immichctrl.data.backup.PhoneCopies
+import com.vknxworks.immichctrl.data.backup.Stays
 import com.vknxworks.immichctrl.data.backup.LocalMedia
 import com.vknxworks.immichctrl.data.timeline.Sources
 import com.vknxworks.immichctrl.ui.components.ConfirmDialog
@@ -275,6 +277,13 @@ fun FreeUpSpaceScreen() {
                             )
                         }
                     }
+                    if (p != null && p.stays.isNotEmpty() && progress == null) {
+                        Text(
+                            stringResource(R.string.stays_title) + "\n" + PhoneCopies.describe(p.stays),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                     if (p != null && p.items.isNotEmpty() && progress == null) {
                         PillButton(stringResource(R.string.remove_from_this_phone), onClick = { confirm = true }, modifier = Modifier.fillMaxWidth())
                     } else if (progress == null) {
@@ -297,16 +306,32 @@ fun FreeUpSpaceScreen() {
             confirm = false
             scope.launch {
                 var removed = 0
+                var bytes = 0L
+                val stays = ArrayList<Stays>()
                 // Android's confirmation can't take thousands at once; go in batches.
-                for (batch in p.items.chunked(500)) {
-                    if (!c.device.trash(batch.map { it.uri })) break
-                    removed += batch.size
+                val client = c.sessions.active.value?.client ?: return@launch
+                for (batch in p.copies.chunked(500)) {
+                    // The review may be a while ago: asked again just before they go.
+                    val check = try {
+                        PhoneCopies.still(context, client, batch)
+                    } catch (e: kotlinx.coroutines.CancellationException) {
+                        throw e
+                    } catch (e: Throwable) {
+                        c.device.notice.value = Strings.str(R.string.stays_no_answer, e.friendlyMessage())
+                        break
+                    }
+                    stays += check.stays
+                    if (check.safe.isEmpty()) continue
+                    if (!c.device.trash(check.safe.map { it.item.uri })) break
+                    removed += check.safe.size
+                    bytes += check.safe.sumOf { it.item.size }
                 }
+                if (stays.isNotEmpty()) c.device.notice.value = PhoneCopies.describe(stays)
                 c.local.changed()
                 Sources.refreshAll()
                 plan = null
                 if (removed > 0) {
-                    android.widget.Toast.makeText(context, Strings.str(R.string.removed, countLabel(removed, R.plurals.count_items), formatBytes(p.items.take(removed).sumOf { it.size })), android.widget.Toast.LENGTH_LONG).show()
+                    android.widget.Toast.makeText(context, Strings.str(R.string.removed, countLabel(removed, R.plurals.count_items), formatBytes(bytes)), android.widget.Toast.LENGTH_LONG).show()
                     nav.back()
                 }
             }

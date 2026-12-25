@@ -330,7 +330,16 @@ private suspend fun trimAndSave(
         if (toServer) {
             report(Strings.str(R.string.trim_uploading), -1f)
             val sha1 = withContext(Dispatchers.IO) { sha1Of(out) }
-            val result = c.api.uploadFile(out, outName, "video/mp4", takenMs, lengthMs, sha1)
+            val result = try {
+                c.api.uploadFile(out, outName, "video/mp4", takenMs, lengthMs, sha1)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // The cut piece exists only here: keep it on the phone instead of throwing it away.
+                withContext(Dispatchers.IO) { saveToMovies(context, out, outName, takenMs) }
+                c.local.changed()
+                return Strings.str(R.string.trim_kept_on_phone, e.friendlyMessage())
+            }
             // The new file's own header says "made just now"; put it next to the original in the timeline,
             // and at the same place when the original has one.
             runCatching {

@@ -65,12 +65,14 @@ class LocalLibrary(
         if (!LocalMedia.hasPermission(context)) return@withContext LocalSnapshot()
         val s = settings.current()
         val remote = db.remoteIds(account)
-        val onDevice = remote.entries.associate { (local, rem) -> rem to local }
+        val done = db.uploaded(account)
+        val all = LocalMedia.items(context, null, emptySet(), true)
+        // Only a photo that is still as it was backed up counts: an edited one isn't on the server.
+        val onDevice = all.filter { db.isDone(done, it) }.mapNotNull { item -> remote[item.id]?.let { it to item.id } }.toMap()
         if (!s.showLocal) return@withContext LocalSnapshot(onDevice = onDevice)
         // Nothing chosen for backup yet: show the camera roll, which is what people expect to see.
         val buckets = backupAlbums(s)?.ifEmpty { cameraBuckets() }
-        val done = db.uploaded(account)
-        val items = LocalMedia.items(context, buckets, s.excludedAlbums, true).filterNot { db.isDone(done, it) }
+        val items = all.filter { it.bucketId !in s.excludedAlbums && (buckets == null || it.bucketId in buckets) }.filterNot { db.isDone(done, it) }
         val byMonth = items.map { it.toAsset() }
             .sortedByDescending { it.takenAtMs }
             .groupBy { YearMonth.from(it.localDate) }

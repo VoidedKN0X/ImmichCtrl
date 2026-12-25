@@ -5,9 +5,9 @@ import android.content.IntentSender
 import android.net.Uri
 import android.provider.MediaStore
 import com.vknxworks.immichctrl.data.api.ImmichClient
-import com.vknxworks.immichctrl.data.api.uploadCheck
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.withContext
@@ -26,6 +26,9 @@ class DeviceActions(private val context: Context) {
 
     private val _requests = MutableSharedFlow<Request>(extraBufferCapacity = 4)
     val requests: SharedFlow<Request> = _requests.asSharedFlow()
+
+    /** What stayed on the phone and why, shown until it's read (a toast is too short for it). */
+    val notice = MutableStateFlow<String?>(null)
 
     /** Moves photos to the phone's own trash (recoverable there for about 30 days). */
     suspend fun trash(uris: List<Uri>): Boolean = ask { MediaStore.createTrashRequest(context.contentResolver, uris, true).intentSender }
@@ -51,7 +54,11 @@ data class FreeUpOptions(
     val keepVideos: Boolean = false,
 )
 
-data class FreeUpPlan(val items: List<LocalItem>, val bytes: Long)
+/** [stays]: photos the backup record lists that stay after all, and why. */
+class FreeUpPlan(val copies: List<CheckedCopy>, val stays: List<Stays>) {
+    val items: List<LocalItem> = copies.map { it.item }
+    val bytes: Long = items.sumOf { it.size }
+}
 
 /** Finds phone copies that are safely on the server, so they can be removed from the phone. */
 object FreeUpSpace {
@@ -75,17 +82,10 @@ object FreeUpSpace {
                 !(options.keepPhotos && !item.isVideo) &&
                 !(options.keepVideos && item.isVideo)
         }
-        val safe = ArrayList<LocalItem>()
-        candidates.chunked(100).forEachIndexed { i, batch ->
-            onProgress(Strings.str(R.string.checking_of_with_the_server, minOf((i + 1) * 100, candidates.size), candidates.size))
-            val hashes = batch.associateWith { item -> db.cachedHash(item) ?: LocalMedia.sha1(context, item.uri)?.also { db.saveHash(item, it) } }
-            val check = client.uploadCheck(hashes.mapNotNull { (item, sha) -> sha?.let { item.id.toString() to it } })
-            val onServer = check.results
-                .filter { ServerAnswers.ofCheck(it) == ServerCopy.SAFE }
-                .mapTo(HashSet()) { it.id }
-            safe += batch.filter { it.id.toString() in onServer }
+        val check = PhoneCopies.check(context, db, client, account, candidates.associate { it.id to null }) { n, total ->
+            onProgress(Strings.str(R.string.checking_of_with_the_server, n, total))
         }
-        FreeUpPlan(safe, safe.sumOf { it.size })
+        FreeUpPlan(check.safe, check.stays)
     }
 
     fun cutoff(days: Int?): Long? = days?.let { Instant.now().minusSeconds(it * 86_400L).toEpochMilli() }

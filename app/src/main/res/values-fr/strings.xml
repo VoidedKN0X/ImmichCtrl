@@ -1091,4 +1091,15 @@
         <item quantity="other">%1$d albums hors ligne ne peuvent pas être ouverts pour le moment. Leurs photos sont toujours sur ce téléphone ; ImmichCtrl récupère à nouveau leurs listes sur le serveur.</item>
     </plurals>
     <string name="storage_no_save">Le stockage sécurisé du téléphone n\'a pas répondu, donc rien n\'a pu être enregistré. Réessayez dans un instant. Si cela continue, redémarrez le téléphone.</string>
+    <string name="stays_title">Resté sur ce téléphone</string>
+    <string name="stays_changed">Modifié depuis la sauvegarde, ou devenu une autre photo : %1$d</string>
+    <string name="stays_not_on_server">Absent du serveur : %1$d</string>
+    <string name="stays_server_trash">Dans la corbeille du serveur : %1$d</string>
+    <string name="stays_unreadable">Impossible à lire : %1$d</string>
+    <string name="stays_not_as_shown">Ce n\'est plus la photo affichée : %1$d</string>
+    <string name="stays_locked">Le dossier verrouillé contient la copie du serveur, mais ces copies sur ce téléphone restent visibles dans d\'autres applications :</string>
+    <string name="stays_no_answer">Rien de plus n\'a été supprimé de ce téléphone, car le serveur n\'a pas pu être interrogé. %1$s</string>
+    <string name="trim_kept_on_phone">L\'envoi a échoué, la vidéo est donc enregistrée sur ce téléphone dans Movies/ImmichCtrl. %1$s</string>
+    <string name="no_answer_outcome_unknown">Le serveur n\'a pas répondu, on ne sait donc pas si cela a été fait. Vérifiez avant de recommencer.</string>
+    <string name="save_failed_storage">Impossible d\'enregistrer. Vérifiez si le stockage du téléphone est plein.</string>
 </resources>

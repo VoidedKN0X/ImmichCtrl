@@ -1,5 +1,7 @@
 package com.vknxworks.immichctrl.ui.settings
 
+import com.vknxworks.immichctrl.ui.components.runTask
+import com.vknxworks.immichctrl.ui.components.friendlyMessage
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import com.vknxworks.immichctrl.ui.components.ctrlFieldColors
 import com.vknxworks.immichctrl.ui.theme.CtrlShapes
@@ -82,7 +84,7 @@ fun NetworkingScreen() {
         Column(Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding()) {
             fun pick(home: Boolean) {
                 if (home == usingLocal) return
-                scope.launch {
+                c.runTask {
                     c.useAddress(home)
                     c.toast(if (home) Strings.str(R.string.using_the_home_address) else Strings.str(R.string.using_the_public_address))
                 }
@@ -158,8 +160,17 @@ fun NetworkingScreen() {
             fun save() {
                 val parsed = parseHeaders(headers)
                 scope.launch {
-                    c.sessions.updateNetworking(acc.key, localUrl, parsed, cert)
-                    c.toast(Strings.str(R.string.saved))
+                    // A refused save (full storage, secure storage busy) is said; what was typed stays.
+                    try {
+                        c.sessions.updateNetworking(acc.key, localUrl, parsed, cert)
+                        c.toast(Strings.str(R.string.saved))
+                    } catch (e: kotlinx.coroutines.CancellationException) {
+                        throw e
+                    } catch (e: java.io.IOException) {
+                        c.toast(Strings.str(R.string.save_failed_storage))
+                    } catch (e: Exception) {
+                        c.toast(e.friendlyMessage())
+                    }
                 }
             }
             PillButton(

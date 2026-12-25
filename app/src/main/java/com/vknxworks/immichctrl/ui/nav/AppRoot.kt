@@ -1,4 +1,5 @@
 package com.vknxworks.immichctrl.ui.nav
+import com.vknxworks.immichctrl.ui.components.runTask
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.displayCutout
@@ -168,6 +169,17 @@ fun AppRoot() {
             ready && request != null -> com.vknxworks.immichctrl.ui.lock.PinRequestScreen(request)
         }
 
+        // Photos that stayed on the phone after "remove from this phone", and why.
+        val stayed by c.device.notice.collectAsStateWithLifecycle()
+        stayed?.takeIf { ready && !showLock && !legacy }?.let { text ->
+            com.vknxworks.immichctrl.ui.components.CtrlAlertDialog(
+                onDismissRequest = { c.device.notice.value = null },
+                title = { androidx.compose.material3.Text(stringResource(R.string.stays_title)) },
+                text = { androidx.compose.material3.Text(text) },
+                confirmButton = { androidx.compose.material3.TextButton(onClick = { c.device.notice.value = null }) { androidx.compose.material3.Text(stringResource(android.R.string.ok)) } },
+            )
+        }
+
         // Photos another app shared to ImmichCtrl are only uploaded once the user says so.
         val pending by c.pendingUploads.collectAsStateWithLifecycle()
         val context = LocalContext.current
@@ -230,7 +242,7 @@ private fun SavedSignIn(shut: ShutSignIn) {
         busy = shut.busy,
         others = accounts.filter { it.key != shut.account.key }.map { it.key to "${it.name.ifBlank { it.email }} (${it.serverName})" },
         onRetry = { c.sessions.retry() },
-        onOpen = { c.sessions.switchTo(it) },
+        onOpen = { key -> c.runTask { c.sessions.switchTo(key) } },
         onSignIn = { again = true },
     )
 }

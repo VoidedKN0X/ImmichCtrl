@@ -120,8 +120,15 @@ class ImmichClient(
             method == "GET" || method == "HEAD" -> null
             else -> "".toRequestBody(JsonType)
         }
-        val req = request(url(path, *query)).method(method, rb).build()
-        return executeText(req)
+        // A change goes out once: OkHttp would repeat it by itself when the connection ends before the answer.
+        val once = if (method == "GET" || method == "HEAD" || onlyAsks(path)) null else Once(rb ?: "".toRequestBody(JsonType))
+        val req = request(url(path, *query)).method(method, once ?: rb).build()
+        return try {
+            executeText(req)
+        } catch (e: IOException) {
+            if (once?.sent == true && !path.startsWith("/auth/") && !path.startsWith("/oauth/")) throw IOException(Strings.str(R.string.no_answer_outcome_unknown), e)
+            throw e
+        }
     }
 
     suspend fun <T> call(
@@ -134,6 +141,9 @@ class ImmichClient(
         val text = raw(method, path, body, *query)
         return ApiJson.decodeFromString(de, text.ifBlank { "{}" })
     }
+
+    /** These are a POST, but only ask for something. */
+    private fun onlyAsks(path: String) = path.startsWith("/search/") || path == "/assets/bulk-upload-check"
 
     private fun errorMessage(code: Int, body: String): String {
         val parsed = runCatching { ApiJson.parseToJsonElement(body) as? JsonObject }.getOrNull()

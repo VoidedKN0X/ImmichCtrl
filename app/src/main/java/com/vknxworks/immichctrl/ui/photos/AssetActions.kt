@@ -80,6 +80,8 @@ import com.vknxworks.immichctrl.data.api.tags
 import com.vknxworks.immichctrl.data.api.updateAssets
 import com.vknxworks.immichctrl.data.backup.LocalLibrary
 import com.vknxworks.immichctrl.data.backup.LocalMedia
+import com.vknxworks.immichctrl.data.backup.PhoneCopies
+import com.vknxworks.immichctrl.data.backup.Stays
 import com.vknxworks.immichctrl.data.settings.ShareSize
 import com.vknxworks.immichctrl.data.share.Exporter
 import com.vknxworks.immichctrl.data.timeline.Sources
@@ -90,6 +92,9 @@ import com.vknxworks.immichctrl.ui.components.RemoteImage
 import com.vknxworks.immichctrl.ui.components.SheetTitle
 import com.vknxworks.immichctrl.ui.components.TextInputDialog
 import com.vknxworks.immichctrl.ui.components.countLabel
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
+import com.vknxworks.immichctrl.ui.components.friendlyMessage
 import com.vknxworks.immichctrl.ui.components.glass
 import com.vknxworks.immichctrl.ui.components.rememberLoader
 import com.vknxworks.immichctrl.ui.components.runTask
@@ -135,13 +140,18 @@ fun AppContainer.setFavorite(assets: Collection<Asset>, favorite: Boolean) {
 /** visibility: timeline, archive, locked. Moving to the locked folder also removes the phone's copies. */
 fun AppContainer.setVisibility(assets: Collection<Asset>, visibility: String, done: String) {
     val ids = own(assets).ifEmpty { return }
-    val onPhone = if (visibility == "locked") phoneUris(assets.filter { it.id in ids && it.onDevice }) else emptyList()
     runTask(done) {
+        val account = sessions.active.value?.account?.key
+        // Every phone photo noted as a copy of these, also one that was edited since: it stays, and that is said.
+        val copies = if (visibility != "locked" || account == null) emptyMap() else withContext(Dispatchers.IO) { backupDb.remoteIds(account).filterValues { it in ids } }
+        // Before the move, so without an answer from the server nothing has changed yet.
+        val check = if (copies.isEmpty() || account == null) null else PhoneCopies.check(context, backupDb, api, account, copies)
         api.updateAssets(ids, "visibility" to visibility)
         Sources.removeEverywhere(ids)
         Sources.refreshAll()
-        // The phone's trash, not a permanent delete: the phone copy may have been edited since it was backed up.
-        if (onPhone.isNotEmpty() && device.trash(onPhone)) local.changed()
+        if (check == null) return@runTask
+        if (check.safe.isNotEmpty() && device.trash(check.safe.map { it.item.uri })) local.changed()
+        if (check.stays.isNotEmpty()) device.notice.value = Strings.str(R.string.stays_locked) + "\n\n" + PhoneCopies.describe(check.stays)
     }
 }
 
@@ -157,11 +167,20 @@ fun AppContainer.trash(assets: Collection<Asset>, permanently: Boolean) {
             toast(if (permanently) Strings.str(R.string.deleted, countLabel(ids.size, R.plurals.count_items)) else Strings.str(R.string.moved_to_the_trash, countLabel(ids.size, R.plurals.count_items)))
         }
         if (localOnly.isNotEmpty()) {
-            val uris = phoneUris(localOnly)
+            // The number alone doesn't say it's still this photo: only what matches the screen goes.
+            val now = withContext(Dispatchers.IO) { LocalMedia.itemsByIds(context, localOnly.mapNotNull { LocalLibrary.localIdOf(it) }) }.associateBy { it.id }
+            val here = localOnly.filter { LocalLibrary.localIdOf(it) in now }
+            val (same, other) = here.partition { a ->
+                val i = now.getValue(LocalLibrary.localIdOf(a)!!)
+                PhoneCopies.sameAsShown(i.name, i.size, i.takenMs, a.fileName, a.fileSize, a.takenAtMs)
+            }
             // Not backed up: always the phone's trash, even from "Delete permanently" (which is about the server).
-            val ok = device.trash(uris)
-            if (ok) {
-                Sources.removeEverywhere(localOnly.mapTo(HashSet()) { it.id })
+            if (same.isNotEmpty() && device.trash(same.map { now.getValue(LocalLibrary.localIdOf(it)!!).uri })) {
+                Sources.removeEverywhere(same.mapTo(HashSet()) { it.id })
+                local.changed()
+            }
+            if (other.isNotEmpty()) {
+                device.notice.value = PhoneCopies.describe(other.map { Stays.NOT_AS_SHOWN })
                 local.changed()
             }
         }
@@ -176,11 +195,21 @@ fun AppContainer.deleteFromPhone(assets: Collection<Asset>) {
         return
     }
     runTask {
-        if (device.trash(phoneUris(backedUp))) {
-            toast(Strings.str(R.string.removed_from_this_phone, countLabel(backedUp.size, R.plurals.count_items)))
-            local.changed()
-            Sources.refreshAll()
+        val account = sessions.active.value?.account?.key ?: return@runTask
+        val check = try {
+            PhoneCopies.check(context, backupDb, api, account, backedUp.associate { it.localId!! to it.id })
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            device.notice.value = Strings.str(R.string.stays_no_answer, e.friendlyMessage())
+            return@runTask
         }
+        if (check.safe.isNotEmpty() && device.trash(check.safe.map { it.item.uri })) {
+            toast(Strings.str(R.string.removed_from_this_phone, countLabel(check.safe.size, R.plurals.count_items)))
+        }
+        if (check.stays.isNotEmpty()) device.notice.value = PhoneCopies.describe(check.stays)
+        local.changed()
+        Sources.refreshAll()
     }
 }
 
@@ -346,7 +375,7 @@ fun SelectionBar(
     val anyOnPhone = assets.any { it.onDevice }
     fun done() = selection.clear()
     fun askDelete() {
-        if (c.settings.settings.value.confirmDelete || (anyLocal && !anyRemote)) confirmDelete = false
+        if (c.settings.settings.value.confirmDelete || anyLocal) confirmDelete = false
         else {
             c.trash(assets, false)
             done()

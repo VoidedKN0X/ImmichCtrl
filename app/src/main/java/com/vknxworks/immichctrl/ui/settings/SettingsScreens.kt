@@ -1,5 +1,6 @@
 package com.vknxworks.immichctrl.ui.settings
 
+import com.vknxworks.immichctrl.ui.components.runTask
 import androidx.compose.material.icons.outlined.Place
 import com.vknxworks.immichctrl.ui.theme.PulseAccent
 import androidx.compose.foundation.layout.Column
@@ -305,7 +306,7 @@ fun AccountsScreen() {
                     GroupRow(
                         a.name.ifBlank { a.email },
                         listOfNotNull(a.serverName, a.serverVersion, if (a.isEncrypted) null else "HTTP").joinToString(Strings.str(R.string.list_separator_wide)),
-                        onClick = { if (!isActive) scope.launch { c.sessions.switchTo(a.key) } },
+                        onClick = { if (!isActive) c.runTask { c.sessions.switchTo(a.key) } },
                         trailing = {
                             if (isActive) Icon(Icons.Filled.Check, stringResource(R.string.active), tint = MaterialTheme.colorScheme.primary)
                             else androidx.compose.material3.IconButton(onClick = { removing = a.key }) { Icon(Icons.Outlined.DeleteOutline, stringResource(R.string.sign_out)) }
@@ -319,7 +320,7 @@ fun AccountsScreen() {
     removing?.let { key ->
         ConfirmDialog(stringResource(R.string.sign_out_of_this_account), stringResource(R.string.you_can_add_it_again_later), stringResource(R.string.sign_out), onDismiss = { removing = null }) {
             removing = null
-            c.appScope.launch { c.sessions.signOut(key) }
+            c.runTask { c.sessions.signOut(key) }
         }
     }
 }
