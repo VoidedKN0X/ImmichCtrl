@@ -232,6 +232,8 @@ class AppContainer(val context: Context) {
                 // Each step on its own, so one failing doesn't leave the rest behind.
                 runCatching { offline.deleteAccount(acc.key) }
                 runCatching { backupDb.reset(acc.key) }
+                // Shared by all accounts, so it goes with the last one.
+                if (sessions.accounts.value.isEmpty()) runCatching { backupDb.forgetHashes() }
                 runCatching { appLock.forgetPin(acc.key) }
                 // Automatic backup was for this account: it stops, and doesn't quietly resume if the
                 // account (or someone else with the same server address and user id) is added again.

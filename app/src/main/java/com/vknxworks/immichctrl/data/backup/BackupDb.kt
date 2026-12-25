@@ -92,4 +92,10 @@ class BackupDb(context: Context) : SQLiteOpenHelper(context, "backup.db", null, 
     fun reset(account: String) {
         writableDatabase.delete("uploaded", "account = ?", arrayOf(account))
     }
+
+    /** Forget the checksums too. They only save reading files again; without them every file is read and asked about anew. */
+    @Synchronized
+    fun forgetHashes() {
+        writableDatabase.delete("hashes", null, null)
+    }
 }
