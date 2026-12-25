@@ -107,11 +107,15 @@ class BackupTally {
     }
 
     /**
-     * What the notification is about. A connection that comes and goes is no news, and neither is waiting for Wi-Fi;
+     * What is worth a notification by itself. A connection that comes and goes is no news, and neither is waiting for Wi-Fi;
      * a run that waits for you to do something is.
      */
     @get:Synchronized
     val news: Map<Why, Int> get() = counts.filterKeys { if (it.whole) it == Why.SIGNED_OUT || it == Why.WEB_PAGE else it != Why.WAITS_FOR_WIFI }
+
+    /** Everything that kept files back: with any of it the backup isn't "finished". */
+    @get:Synchronized
+    val kept: Map<Why, Int> get() = counts.filterKeys { it != Why.WAITS_FOR_WIFI }
 
     @Synchronized
     fun report(at: Long) = BackupReport(at, LinkedHashMap(counts))

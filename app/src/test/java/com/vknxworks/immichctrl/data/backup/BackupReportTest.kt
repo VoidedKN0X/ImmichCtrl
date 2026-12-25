@@ -81,6 +81,16 @@ class BackupReportTest {
         assertEquals(mapOf(Why.SERVER_ERROR to 3), tally.news)
     }
 
+    /** Five of many sent, then the connection went: told because five were sent, and as not complete. */
+    @Test fun aRunThatLostTheConnectionIsNotComplete() {
+        val tally = BackupTally()
+        tally.afterUploads(lost = Why.NO_CONNECTION, check = null, unsure = 0)
+        assertEquals(setOf(Why.NO_CONNECTION), tally.kept.keys)
+        for (why in Why.entries) assertEquals(why.name, why != Why.WAITS_FOR_WIFI, BackupTally().apply { add(why) }.kept.isNotEmpty())
+        val src = File("src/main/java/com/vknxworks/immichctrl/data/backup/BackupWorker.kt").readText()
+        assertTrue(src.contains("if (kept.isEmpty()) R.string.backup_finished else R.string.backup_not_complete"))
+    }
+
     @Test fun aRoundThatWentWellGoesOn() {
         val tally = BackupTally()
         assertNull(tally.afterUploads(lost = null, check = null, unsure = 0))

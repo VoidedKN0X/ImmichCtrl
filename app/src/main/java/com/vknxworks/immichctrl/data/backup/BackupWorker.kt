@@ -378,15 +378,16 @@ class BackupWorker(context: Context, params: WorkerParameters) : CoroutineWorker
     private suspend fun finish(uploaded: Int, skipped: Int, tally: BackupTally) {
         val failed = tally.failed
         val inTrash = tally.inTrash
-        val why = tally.news
+        val news = tally.news
+        val kept = tally.kept
         val c = applicationContext.container
         c.local.changed()
         if (uploaded > 0) withContext(Dispatchers.Main) { Sources.refreshAll() }
         val nm = applicationContext.getSystemService(NotificationManager::class.java)
         nm.cancel(NOTIFICATION_ID)
-        if (uploaded == 0 && why.isEmpty()) return
+        if (uploaded == 0 && news.isEmpty()) return
         // The same files that can't be backed up are reported once, not after every automatic run.
-        val problems = BackupReport(0, why).encode()
+        val problems = BackupReport(0, news).encode()
         if (uploaded == 0 && recheckPrefs().getString("last_problems", null) == problems) return
         recheckPrefs().edit().putString("last_problems", problems).apply()
         val text = buildList {
@@ -394,13 +395,13 @@ class BackupWorker(context: Context, params: WorkerParameters) : CoroutineWorker
             if (skipped > 0) add(Strings.str(R.string.already_on_the_server, skipped))
             if (failed > 0) add(Strings.str(R.string.couldn_t_be_uploaded, failed))
             if (inTrash > 0) add(Strings.str(R.string.in_the_servers_trash, inTrash))
-        }.joinToString(", ") + why.keys.filter { it != Why.IN_TRASH }.joinToString("") { "\n" + Strings.str(it.text) }
+        }.joinToString(", ") + kept.keys.filter { it != Why.IN_TRASH }.joinToString("") { "\n" + Strings.str(it.text) }
         nm.notify(
             DONE_ID,
             NotificationCompat.Builder(applicationContext, CHANNEL)
                 .setSmallIcon(R.drawable.ic_notification)
                 .setColor(androidx.core.content.ContextCompat.getColor(applicationContext, R.color.accent_text))
-                .setContentTitle(Strings.str(if (why.isEmpty()) R.string.backup_finished else R.string.backup_not_complete))
+                .setContentTitle(Strings.str(if (kept.isEmpty()) R.string.backup_finished else R.string.backup_not_complete))
                 .setContentText(text.trim())
                 .setStyle(NotificationCompat.BigTextStyle().bigText(text.trim()))
                 .setAutoCancel(true)
