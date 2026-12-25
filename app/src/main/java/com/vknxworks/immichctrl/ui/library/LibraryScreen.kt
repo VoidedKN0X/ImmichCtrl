@@ -230,7 +230,7 @@ fun LibraryScreen() {
                         Text(stringResource(R.string.albums), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
                         albums.value?.let { Text("${it.size}", style = CtrlType.Mono, color = CtrlColors.Muted, modifier = Modifier.padding(end = 4.dp)) }
                         IconButton(onClick = { sorting = true }) { Icon(Icons.AutoMirrored.Outlined.Sort, stringResource(R.string.sort)) }
-                        IconButton(onClick = { scope.launch { c.settings.update { it.copy(albumGrid = !it.albumGrid) } } }) {
+                        IconButton(onClick = { c.runTask { c.settings.update { it.copy(albumGrid = !it.albumGrid) } } }) {
                             Icon(if (settings.albumGrid) Icons.AutoMirrored.Outlined.ViewList else Icons.Outlined.GridView, if (settings.albumGrid) stringResource(R.string.list) else stringResource(R.string.grid))
                         }
                         if (!settings.readOnly) IconButton(onClick = { creating = true }) { Icon(Icons.Filled.Add, stringResource(R.string.new_album)) }
@@ -289,7 +289,7 @@ fun LibraryScreen() {
             onDismiss = { sorting = false },
         ) { v ->
             sorting = false
-            scope.launch { c.settings.update { it.copy(albumSort = v) } }
+            c.runTask { c.settings.update { it.copy(albumSort = v) } }
         }
     }
 }

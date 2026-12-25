@@ -240,7 +240,8 @@ class OfflineStore(private val context: Context, private val keys: DataKeyStore)
 class OfflineWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
         val c = applicationContext.container
-        c.sessions.ready.first { it }
+        // The settings can't be read, and the accounts with them: nothing is known of them now.
+        if (!c.sessions.loadedOrNot()) return Result.retry()
         // Locked, or the saved sign-in can't be opened now: later again.
         val client = c.sessions.active.value?.client ?: return if (c.sessions.accounts.value.isEmpty()) Result.success() else Result.retry()
         val albumId = inputData.getString(KEY_ALBUM) ?: return Result.success()

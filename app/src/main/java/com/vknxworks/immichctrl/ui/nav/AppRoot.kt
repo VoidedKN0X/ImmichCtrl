@@ -134,7 +134,8 @@ fun AppRoot() {
         val lockOn = settings.appLock || c.vault.enabled
         // Updated from the old app lock (the phone's screen lock): no PIN chosen yet.
         val legacy = settings.appLock && !c.vault.enabled
-        val showLock = ready && lockOn && locked
+        val unreadable by c.settings.safe.unreadable.collectAsStateWithLifecycle()
+        val showLock = (ready || unreadable) && lockOn && locked
         val request = c.appLock.request
         // "Forgot PIN?" was confirmed: the servers are told, then the app starts again.
         if (c.vault.unfinishedReset != null) {
@@ -142,6 +143,8 @@ fun AppRoot() {
             return@Surface
         }
         when {
+            // Without the accounts there is nothing to go on with: this stays until they can be read, or you start over.
+            unreadable && !showLock -> com.vknxworks.immichctrl.ui.components.SettingsNotice({}, c.settings.safe::tryAgain) { c.settings.safe.startOver() }
             !ready -> LoadingView()
             // The lock comes before everything else: with the login sealed there may be no session yet.
             showLock -> Unit

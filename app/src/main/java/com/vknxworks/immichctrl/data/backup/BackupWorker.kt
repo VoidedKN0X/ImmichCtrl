@@ -59,7 +59,8 @@ class BackupWorker(context: Context, params: WorkerParameters) : CoroutineWorker
 
     override suspend fun doWork(): Result {
         val c = applicationContext.container
-        c.sessions.ready.first { it }
+        // The settings can't be read, and the accounts with them: nothing is known of them now.
+        if (!c.sessions.loadedOrNot()) return Result.retry()
         // The saved sign-in can't be opened (now): the backup waits for it.
         val session = c.sessions.active.value ?: return if (c.sessions.shut.value != null) Result.retry() else Result.success()
         val mode = inputData.getString(KEY_MODE) ?: MODE_AUTO

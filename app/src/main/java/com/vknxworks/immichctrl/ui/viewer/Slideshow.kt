@@ -1,4 +1,5 @@
 package com.vknxworks.immichctrl.ui.viewer
+import com.vknxworks.immichctrl.ui.components.runTask
 import com.vknxworks.immichctrl.ui.theme.EggKind
 import com.vknxworks.immichctrl.ui.theme.rememberEgg
 
@@ -197,10 +198,10 @@ fun SlideshowScreen(sourceKey: String, startIndex: Int) {
                     }
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         listOf(3, 5, 10, 20).forEach { s ->
-                            FilterChip(settings.slideSeconds == s, onClick = { scope.launch { c.settings.update { it.copy(slideSeconds = s) } } }, label = { Text(stringResource(R.string.seconds_short, s)) })
+                            FilterChip(settings.slideSeconds == s, onClick = { c.runTask { c.settings.update { it.copy(slideSeconds = s) } } }, label = { Text(stringResource(R.string.seconds_short, s)) })
                         }
-                        FilterChip(settings.slideShuffle, onClick = { scope.launch { c.settings.update { it.copy(slideShuffle = !it.slideShuffle) } } }, label = { Text(stringResource(R.string.shuffle)) }, leadingIcon = { Icon(Icons.Outlined.Shuffle, null) })
-                        FilterChip(settings.slideLoop, onClick = { scope.launch { c.settings.update { it.copy(slideLoop = !it.slideLoop) } } }, label = { Text(stringResource(R.string.loop)) }, leadingIcon = { Icon(Icons.Outlined.Repeat, null) })
+                        FilterChip(settings.slideShuffle, onClick = { c.runTask { c.settings.update { it.copy(slideShuffle = !it.slideShuffle) } } }, label = { Text(stringResource(R.string.shuffle)) }, leadingIcon = { Icon(Icons.Outlined.Shuffle, null) })
+                        FilterChip(settings.slideLoop, onClick = { c.runTask { c.settings.update { it.copy(slideLoop = !it.slideLoop) } } }, label = { Text(stringResource(R.string.loop)) }, leadingIcon = { Icon(Icons.Outlined.Repeat, null) })
                     }
                     Text(stringResource(R.string.of, pos + 1, order.size), style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(top = 4.dp))
                 }

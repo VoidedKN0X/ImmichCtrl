@@ -3,18 +3,19 @@ package com.vknxworks.immichctrl.data.settings
 import android.content.Context
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
-import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
+import com.vknxworks.immichctrl.data.NotSavedException
 import com.vknxworks.immichctrl.data.appDataStore
+import com.vknxworks.immichctrl.data.auth.LastList
+import com.vknxworks.immichctrl.data.auth.savedAccounts
+import com.vknxworks.immichctrl.data.save
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import com.vknxworks.immichctrl.Strings
 import com.vknxworks.immichctrl.R
@@ -179,17 +180,39 @@ class SettingsRepository(private val context: Context, scope: CoroutineScope) {
         val legacy = listOf(booleanPreferencesKey("usage_stats"), booleanPreferencesKey("usage_stats_asked"))
     }
 
-    val settings: StateFlow<AppSettings> = context.appDataStore.data
-        .map { it.toSettings() }
-        .stateIn(scope, SharingStarted.Eagerly, AppSettings())
+    /** The copy of the list of accounts. */
+    internal val lastAccounts = LastList(java.io.File(context.noBackupFilesDir, "accounts.copy"))
+
+    /**
+     * The settings and the accounts. While they can't be read, the settings are the defaults with everything that hides or
+     * protects something on, nothing runs by itself, and the accounts aren't known: that is never "signed out". Nobody else
+     * reads or writes the file.
+     */
+    val safe = SafePrefs(
+        context.appDataStore,
+        java.io.File(context.filesDir, "datastore/immichctrl.preferences_pb"),
+        usable = { p -> lastAccounts.usable(p[stringPreferencesKey("accounts")], ::savedAccounts) },
+    ) {
+        it[K.hideScreenshots] = true
+        it[K.hideRecents] = true
+        it[K.readOnly] = true
+        it[K.showMaps] = false
+        it[K.adminAlerts] = false
+    }
+
+    private val now = RealSettings(safe, scope) { it.toSettings() }
+    val settings: StateFlow<AppSettings> = now.settings
+
+    /** False while [settings] are only the careful ones. The accounts are read after this, and without them nothing is sent. */
+    val real: StateFlow<Boolean> = now.real
 
     init {
         // Delete what the removed optional stats stored, so nothing of them stays on the phone.
-        scope.launch { context.appDataStore.edit { p -> K.legacy.forEach { p.remove(it) } } }
+        scope.launch { runCatching { safe.save { p -> K.legacy.forEach { p.remove(it) } } } }
     }
 
-    /** The stored settings as they're read and changed, without [settings]' placeholder defaults at start-up. */
-    val stored: Flow<AppSettings> = context.appDataStore.data.map { it.toSettings() }
+    /** The stored settings as they're read and changed, without [settings]' placeholder defaults at start-up. Waits while they can't be read. */
+    val stored: Flow<AppSettings> = safe.data.map { it.toSettings() }
 
     private fun Preferences.toSettings() = AppSettings(
         theme = enumOr(this[K.theme], ThemeChoice.SYSTEM),
@@ -239,11 +262,17 @@ class SettingsRepository(private val context: Context, scope: CoroutineScope) {
         albumSync = this[K.albumSync] ?: false,
     )
 
-    /** The stored settings, read fresh (for background work started before [settings] has loaded). */
-    suspend fun current(): AppSettings = context.appDataStore.data.first().toSettings()
+    /** The stored settings, read fresh (for background work started before [settings] has loaded), or the careful ones while they can't be read. */
+    suspend fun current(): AppSettings = safe.dataOrCautious.first().toSettings()
+
+    /** Signed out of the last one: settings that were set aside may still hold a sign-in, so they go. Throws when they don't. */
+    fun dropAsides() {
+        val left = java.io.File(context.filesDir, "datastore").listFiles().orEmpty().filter { ".unreadable-" in it.name }.filterNot { it.delete() }
+        if (left.isNotEmpty()) throw NotSavedException(java.io.IOException("can't delete ${left.first().name}"))
+    }
 
     suspend fun update(transform: (AppSettings) -> AppSettings) {
-        context.appDataStore.edit { p ->
+        safe.save { p ->
             val s = transform(p.toSettings())
             p[K.theme] = s.theme.name
             p[K.dynamic] = s.dynamicColor

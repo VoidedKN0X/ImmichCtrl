@@ -1,5 +1,6 @@
 package com.vknxworks.immichctrl.ui.photos
 
+import com.vknxworks.immichctrl.ui.components.runTask
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Spacer
@@ -208,7 +209,7 @@ private fun ReadOnlyDialog(on: Boolean, onDismiss: () -> Unit) {
     val context = LocalContext.current
     val c = context.container
     val scope = rememberCoroutineScope()
-    fun set(v: Boolean) = scope.launch { c.settings.update { it.copy(readOnly = v) } }
+    fun set(v: Boolean) = c.runTask { c.settings.update { it.copy(readOnly = v) } }
     ConfirmDialog(
         if (on) stringResource(R.string.leave_read_only_mode) else stringResource(R.string.turn_on_read_only_mode),
         if (on) stringResource(R.string.everything_can_be_changed_and) else stringResource(R.string.only_photos_can_be_browsed_and),

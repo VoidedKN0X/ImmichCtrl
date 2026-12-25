@@ -85,7 +85,7 @@ fun SettingsScreen() {
     val c = LocalContext.current.container
     val scope = rememberCoroutineScope()
     val s by c.settings.settings.collectAsStateWithLifecycle()
-    fun update(t: (AppSettings) -> AppSettings) { scope.launch { c.settings.update(t) } }
+    fun update(t: (AppSettings) -> AppSettings) { c.runTask { c.settings.update(t) } }
     val context = LocalContext.current
     val nav = LocalNavigator.current
     val session by c.sessions.active.collectAsStateWithLifecycle()

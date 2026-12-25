@@ -1,5 +1,6 @@
 package com.vknxworks.immichctrl.ui.backup
 
+import com.vknxworks.immichctrl.ui.components.runTask
 import androidx.compose.ui.text.style.TextOverflow
 import com.vknxworks.immichctrl.ui.components.CtrlProgress
 import android.Manifest
@@ -117,7 +118,7 @@ fun BackupScreen() {
             ),
         )
     }
-    fun update(t: (AppSettings) -> AppSettings) { scope.launch { c.settings.update(t) } }
+    fun update(t: (AppSettings) -> AppSettings) { c.runTask { c.settings.update(t) } }
 
     val albums = rememberLoader("local-albums:$permissionTick") { withContext(Dispatchers.IO) { if (hasAccess) LocalMedia.albums(context) else emptyList() } }
     val running = work.firstOrNull { it.state == WorkInfo.State.RUNNING }

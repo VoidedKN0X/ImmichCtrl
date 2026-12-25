@@ -337,7 +337,7 @@ class ShareFlow {
         val list = pending ?: return
         ShareSizeDialog(onDismiss = { pending = null }) { large, keep ->
             pending = null
-            if (keep) c.appScope.launch { c.settings.update { it.copy(shareSize = if (large) ShareSize.LARGE else ShareSize.ORIGINAL) } }
+            if (keep) c.runTask { c.settings.update { it.copy(shareSize = if (large) ShareSize.LARGE else ShareSize.ORIGINAL) } }
             c.share(list, large)
             onDone()
         }

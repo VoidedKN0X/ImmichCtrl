@@ -1,4 +1,5 @@
 package com.vknxworks.immichctrl.ui.auth
+import com.vknxworks.immichctrl.ui.components.runTask
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDataType
 import androidx.compose.ui.autofill.ContentDataType
@@ -274,7 +275,7 @@ fun SignInScreen(onDone: () -> Unit, onCancel: (() -> Unit)?, known: com.vknxwor
                     // No server: the photos and videos on this phone, as a gallery. A server can be added later.
                     val photoAccess = androidx.activity.compose.rememberLauncherForActivityResult(
                         androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions(),
-                    ) { c.appScope.launch { c.settings.update { it.copy(phoneOnly = true) } } }
+                    ) { c.runTask { c.settings.update { it.copy(phoneOnly = true) } } }
                     Spacer(Modifier.height(8.dp))
                     OutlinedButton(
                         onClick = {

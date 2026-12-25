@@ -1121,4 +1121,13 @@
     <string name="save_failed_storage">Dit kon niet worden bewaard. Kijk of de opslag van de telefoon vol is.</string>
     <string name="page_answered">Er antwoordde een webpagina in plaats van Immich, dus dit is waarschijnlijk niet gebeurd.</string>
     <string name="error_change_redirected">Niet uitgevoerd: de server stuurde deze wijziging door naar een ander adres (%1$s). Controleer het serveradres in ImmichCtrl.</string>
+    <string name="settings_unreadable">Je instellingen kunnen niet gelezen worden</string>
+    <string name="settings_unreadable_body">Het bestand met je instellingen is beschadigd of leeg. Er is niets gewijzigd. Zolang het niet gelezen kan worden, gelden de standaardinstellingen, met alles wat iets verbergt of beschermt ingeschakeld, en worden wijzigingen van instellingen niet bewaard. Je servers en hun aanmelding staan ook in dit bestand, dus tot dan kan ImmichCtrl geen verbinding maken.</string>
+    <string name="settings_unreadable_try_again">Opnieuw proberen</string>
+    <string name="settings_unreadable_start_over">Opnieuw beginnen</string>
+    <string name="settings_unreadable_still">De instellingen kunnen nog steeds niet gelezen worden.</string>
+    <string name="settings_unreadable_sure">Opnieuw beginnen met de standaardinstellingen?</string>
+    <string name="settings_unreadable_sure_body">Je moet je eigen instellingen opnieuw maken. Opties zoals \"Verbergen in screenshots\" staan dan uit. Het beschadigde bestand wordt bewaard tot je je van je laatste account afmeldt; \"Pincode vergeten?\" verwijdert het ook. Je servers en aanmeldingen komen terug uit een kopie als die er is; anders voeg je ze opnieuw toe. De automatische back-up staat daarna uit, tot je hem weer aanzet.</string>
+    <string name="settings_unreadable_back">Terug</string>
+    <string name="settings_unreadable_failed">Dat is niet gelukt.</string>
 </resources>

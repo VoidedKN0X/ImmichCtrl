@@ -21,6 +21,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -52,7 +53,11 @@ class BackupManager(
             settings.settings
                 .map { Triple(it.backupEnabled, it.backupWifiOnly, it.backupChargingOnly) }
                 .distinctUntilChanged()
-                .collect { reschedule(settings.current()) }
+                .collect {
+                    // While they can't be read the schedule stays as it is.
+                    settings.real.first { it }
+                    reschedule(settings.current())
+                }
         }
     }
 

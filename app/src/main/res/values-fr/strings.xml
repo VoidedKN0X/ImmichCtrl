@@ -1105,4 +1105,13 @@
     <string name="save_failed_storage">Impossible d\'enregistrer. Vérifiez si le stockage du téléphone est plein.</string>
     <string name="page_answered">Une page web a répondu à la place de Immich : cela n\'a probablement pas été fait.</string>
     <string name="error_change_redirected">Non effectué : le serveur a renvoyé cette modification vers une autre adresse (%1$s). Vérifiez l\'adresse du serveur dans ImmichCtrl.</string>
+    <string name="settings_unreadable">Vos réglages ne peuvent pas être lus</string>
+    <string name="settings_unreadable_body">Le fichier de vos réglages est endommagé ou vide. Rien n\'a été modifié. Tant qu\'il ne peut pas être lu, les réglages par défaut s\'appliquent, avec tout ce qui masque ou protège activé, et les changements de réglages ne sont pas enregistrés. Vos serveurs et leur connexion sont aussi dans ce fichier : ImmichCtrl ne peut donc pas se connecter d\'ici là.</string>
+    <string name="settings_unreadable_try_again">Réessayer</string>
+    <string name="settings_unreadable_start_over">Recommencer</string>
+    <string name="settings_unreadable_still">Les réglages ne peuvent toujours pas être lus.</string>
+    <string name="settings_unreadable_sure">Recommencer avec les réglages par défaut ?</string>
+    <string name="settings_unreadable_sure_body">Vous devrez refaire vos propres réglages. Les options comme « Masquer dans les captures d\'écran » seront désactivées. Le fichier endommagé est conservé jusqu\'à ce que vous vous déconnectiez de votre dernier compte ; « Code PIN oublié ? » le supprime aussi. Vos serveurs et connexions reviennent à partir d\'une copie s\'il y en a une ; sinon, vous les ajouterez de nouveau. La sauvegarde automatique est ensuite désactivée, jusqu\'à ce que vous la réactiviez.</string>
+    <string name="settings_unreadable_back">Retour</string>
+    <string name="settings_unreadable_failed">Cela n\'a pas fonctionné.</string>
 </resources>

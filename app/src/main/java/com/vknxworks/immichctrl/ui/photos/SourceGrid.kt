@@ -1,5 +1,6 @@
 package com.vknxworks.immichctrl.ui.photos
 
+import com.vknxworks.immichctrl.ui.components.runTask
 import androidx.compose.runtime.CompositionLocalProvider
 import com.vknxworks.immichctrl.ui.components.LocalHazeState
 import dev.chrisbanes.haze.rememberHazeState
@@ -115,7 +116,7 @@ fun SourceGrid(
                 source = source,
                 selection = selection,
                 columns = settings.columns,
-                onColumnsChange = { n -> scope.launch { c.settings.update { it.copy(columns = n) } } },
+                onColumnsChange = { n -> c.runTask { c.settings.update { it.copy(columns = n) } } },
                 onOpen = { i, a -> nav.viewer(source.key, i, a.id) },
                 groupBy = groupBy ?: settings.groupBy,
                 state = state,

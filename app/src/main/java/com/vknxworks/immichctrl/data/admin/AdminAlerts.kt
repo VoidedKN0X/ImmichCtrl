@@ -22,7 +22,6 @@ import com.vknxworks.immichctrl.data.api.queues
 import com.vknxworks.immichctrl.data.api.serverStorage
 import com.vknxworks.immichctrl.data.api.serverVersion
 import com.vknxworks.immichctrl.data.api.versionCheck
-import com.vknxworks.immichctrl.data.appDataStore
 import kotlinx.coroutines.flow.first
 import java.util.concurrent.TimeUnit
 import com.vknxworks.immichctrl.Strings
@@ -34,12 +33,13 @@ import com.vknxworks.immichctrl.Strings
 class AdminAlertsWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
         val c = applicationContext.container
-        c.sessions.ready.first { it }
+        // The settings can't be read, and the accounts with them: nothing is known of them now.
+        if (!c.sessions.loadedOrNot()) return Result.retry()
         val s = c.sessions.active.value ?: return Result.success()
         val settings = c.settings.current()
         if (!s.account.isAdmin || !settings.adminAlerts) return Result.success()
         val key = s.account.key
-        val prefs = applicationContext.appDataStore
+        val prefs = c.settings.safe
         val stored = prefs.data.first()
         val nm = applicationContext.getSystemService(NotificationManager::class.java)
 

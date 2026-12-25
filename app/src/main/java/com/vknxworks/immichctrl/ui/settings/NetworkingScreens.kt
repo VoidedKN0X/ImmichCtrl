@@ -166,8 +166,6 @@ fun NetworkingScreen() {
                         c.toast(Strings.str(R.string.saved))
                     } catch (e: kotlinx.coroutines.CancellationException) {
                         throw e
-                    } catch (e: java.io.IOException) {
-                        c.toast(Strings.str(R.string.save_failed_storage))
                     } catch (e: Exception) {
                         c.toast(e.friendlyMessage())
                     }

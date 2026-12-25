@@ -111,7 +111,7 @@ class AppContainer(val context: Context) {
 
     /** The app lock's PIN, fingerprint key and the key that seals logins while the app is locked. */
     val vault = LockVault(context, "immichctrl")
-    val sessions = SessionManager(context, http, appScope, vault)
+    val sessions = SessionManager(context, settings, http, appScope, vault)
     val backupDb = BackupDb(context)
     val backup = BackupManager(context, settings, sessions, backupDb, appScope)
     val local = LocalLibrary(context, backupDb, sessions, settings)
@@ -221,7 +221,11 @@ class AppContainer(val context: Context) {
         appScope.launch {
             settings.settings.map { Triple(it.backupEnabled, it.backupAccount, it.adminAlerts) }
                 .distinctUntilChanged()
-                .collect { runCatching { sessions.reseal() } }
+                .collect {
+                    // Not for the careful ones: they know no backup account, and its login would be sealed.
+                    settings.real.first { it }
+                    runCatching { sessions.reseal() }
+                }
         }
         // Share and upload copies of photos never stay in the app's cache for long.
         appScope.launch(Dispatchers.IO) { runCatching { com.vknxworks.immichctrl.data.share.Exporter.cleanUp(context) } }
