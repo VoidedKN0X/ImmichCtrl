@@ -118,7 +118,13 @@ class BackupWorker(context: Context, params: WorkerParameters) : CoroutineWorker
         // What this run ends in is kept for the Backup page. Photos picked by hand are only told in the notification.
         val ofTheAlbums = mode in OF_THE_ALBUMS
         val tally = BackupTally()
-        fun keepReport() { if (ofTheAlbums) c.backupReports.save(accountKey, tally.report(System.currentTimeMillis())) }
+        fun keepReport() {
+            if (!ofTheAlbums) return
+            val report = tally.report(System.currentTimeMillis())
+            c.backupReports.save(accountKey, report)
+            // Nothing stayed behind: when the same problem comes back later, it is news again.
+            if (report.why.isEmpty()) recheckPrefs().edit().remove("last_problems").apply()
+        }
         if (!LocalMedia.hasPermission(applicationContext)) {
             tally.add(Why.NO_PHOTO_ACCESS)
             keepReport()
@@ -159,12 +165,14 @@ class BackupWorker(context: Context, params: WorkerParameters) : CoroutineWorker
         try {
             return backup(client, accountKey, settings, todo, tally, recheck, all = todo.size == pending.size, done)
         } catch (e: kotlinx.coroutines.CancellationException) {
-            tally.add(if (c.backup.stoppedByYou) Why.STOPPED else Why.CUT_OFF)
+            tally.add(whyStopped())
             throw e
         } finally {
             keepReport()
         }
     }
+
+    private fun whyStopped() = if (applicationContext.container.backup.stoppedByYou) Why.STOPPED else Why.CUT_OFF
 
     /** Sends [todo] and counts in [tally] what stays behind. [all]: nothing was left out of [todo] to wait for Wi-Fi. */
     private suspend fun backup(
@@ -195,15 +203,19 @@ class BackupWorker(context: Context, params: WorkerParameters) : CoroutineWorker
         val lost = AtomicBoolean(false)
         /** The run ends here because of [why]: later again by itself, except when only you can do something about it. */
         suspend fun end(why: Why): Result {
-            tally.add(why, if (why.whole) 1 else todo.size - processed.get())
             if (settings.albumSync) syncAlbums(client, accountKey, synced)
             finish(uploaded, skipped, tally)
             return if (why == Why.NO_CONNECTION || why == Why.WEB_PAGE || why == Why.SERVER_ERROR) Result.retry() else Result.success()
         }
+        /** The server couldn't be asked about the files, so none of the ones left is sent. */
+        suspend fun endUnasked(why: Why): Result {
+            tally.add(why, if (why.whole) 1 else todo.size - processed.get())
+            return end(why)
+        }
         val gate = Semaphore(parallel)
         for (batch in todo.chunked(BATCH)) {
             if (isStopped) {
-                tally.add(Why.CUT_OFF)
+                tally.add(whyStopped())
                 break
             }
             val hashes = withContext(Dispatchers.IO) {
@@ -213,12 +225,12 @@ class BackupWorker(context: Context, params: WorkerParameters) : CoroutineWorker
             val check = try {
                 client.uploadCheck(known.map { (item, sha) -> item.id.toString() to sha!! })
             } catch (e: IOException) {
-                return end(Why.of(e))
+                return endUnasked(Why.of(e))
             } catch (e: ApiException) {
-                return end(Why.of(e))
+                return endUnasked(Why.of(e))
             } catch (e: IllegalArgumentException) {
                 // An answer that isn't Immich's.
-                return end(Why.SERVER_ERROR)
+                return endUnasked(Why.SERVER_ERROR)
             }
             val results = check.results.associateBy { it.id }
             val toUpload = ArrayList<Pair<LocalItem, String>>()
@@ -278,21 +290,25 @@ class BackupWorker(context: Context, params: WorkerParameters) : CoroutineWorker
             }
             // "The server has this already" doesn't say whether that copy is in its trash: ask before noting anything.
             val unsure = outcomes.filterIsInstance<Outcome.Done>().filter { it.copy == ServerCopy.ASK }
+            var unanswered: Why? = null
             val asked = if (unsure.isEmpty()) emptyMap() else try {
                 client.uploadCheck(unsure.map { it.item.id.toString() to it.sha }).results.associateBy { it.id }
             } catch (e: IOException) {
+                unanswered = Why.of(e)
                 null
             } catch (e: ApiException) {
+                unanswered = Why.of(e)
                 null
             } catch (e: IllegalArgumentException) {
+                unanswered = Why.SERVER_ERROR
                 null
             }
-            if (asked == null) tally.add(Why.NO_CONNECTION)
+            val ends = tally.afterUploads(outcomes.firstNotNullOfOrNull { (it as? Outcome.Lost)?.why }, unanswered, unsure.size)
             for (o in outcomes) {
                 when (o) {
                     is Outcome.Done -> when (o.copy) {
                         ServerCopy.ASK -> {
-                            // No answer (connection lost): nothing is noted; the next run asks again.
+                            // No answer: nothing is noted; the next run asks again.
                             val r = asked?.get(o.item.id.toString())
                             if (asked != null) record(o.item, if (r == null) ServerCopy.REFUSED else ServerAnswers.ofCheck(r), r?.assetId, fresh = false)
                         }
@@ -302,7 +318,7 @@ class BackupWorker(context: Context, params: WorkerParameters) : CoroutineWorker
                     is Outcome.Lost, Outcome.NotTried -> Unit
                 }
             }
-            if (lost.get()) return end(outcomes.firstNotNullOfOrNull { (it as? Outcome.Lost)?.why } ?: Why.NO_CONNECTION)
+            if (ends != null) return end(ends)
         }
         // Everything was asked about (nothing skipped for Wi-Fi, not stopped half-way): the one-time check is done.
         if (recheck && !isStopped && all) markRecheckDone(accountKey)
@@ -362,16 +378,14 @@ class BackupWorker(context: Context, params: WorkerParameters) : CoroutineWorker
     private suspend fun finish(uploaded: Int, skipped: Int, tally: BackupTally) {
         val failed = tally.failed
         val inTrash = tally.inTrash
-        // A connection that comes and goes is no news; a run that waits for you to do something is.
-        val stuck = tally.ended?.takeIf { it == Why.SIGNED_OUT || it == Why.WEB_PAGE }
+        val why = tally.news
         val c = applicationContext.container
         c.local.changed()
         if (uploaded > 0) withContext(Dispatchers.Main) { Sources.refreshAll() }
         val nm = applicationContext.getSystemService(NotificationManager::class.java)
         nm.cancel(NOTIFICATION_ID)
-        if (uploaded == 0 && failed == 0 && inTrash == 0 && stuck == null) return
+        if (uploaded == 0 && why.isEmpty()) return
         // The same files that can't be backed up are reported once, not after every automatic run.
-        val why = tally.report(0).why.filterKeys { it != Why.WAITS_FOR_WIFI && (!it.whole || it == stuck) }
         val problems = BackupReport(0, why).encode()
         if (uploaded == 0 && recheckPrefs().getString("last_problems", null) == problems) return
         recheckPrefs().edit().putString("last_problems", problems).apply()

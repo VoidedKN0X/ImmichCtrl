@@ -58,6 +58,43 @@ class BackupReportTest {
         assertEquals(setOf(Why.SIGNED_OUT), tally.report(0).why.keys)
     }
 
+    /** The uploads get a 401 halfway, and the question about the others after them does too. */
+    @Test fun aSignInThatEndsHalfwayIsSaidAsThat() {
+        val signedOut = Why.of(ApiException("Invalid user token", 401))
+        for (check in listOf(signedOut, Why.NO_CONNECTION, null)) {
+            val tally = BackupTally()
+            assertEquals(Why.SIGNED_OUT, tally.afterUploads(lost = signedOut, check = check, unsure = 1))
+            assertEquals(Why.SIGNED_OUT, tally.ended)
+            assertEquals(setOf(Why.SIGNED_OUT), tally.report(0).why.keys)
+            assertEquals(setOf(Why.SIGNED_OUT), tally.news.keys)
+        }
+        // Only the question gets the 401.
+        val tally = BackupTally()
+        assertEquals(Why.SIGNED_OUT, tally.afterUploads(lost = null, check = signedOut, unsure = 3))
+        assertEquals(setOf(Why.SIGNED_OUT), tally.news.keys)
+    }
+
+    @Test fun aServerErrorOnTheQuestionIsNoLostConnection() {
+        val tally = BackupTally()
+        assertEquals(Why.SERVER_ERROR, tally.afterUploads(lost = null, check = Why.of(ApiException("Bad gateway", 502)), unsure = 3))
+        assertEquals(mapOf(Why.SERVER_ERROR to 3), tally.report(0).why)
+        assertEquals(mapOf(Why.SERVER_ERROR to 3), tally.news)
+    }
+
+    @Test fun aRoundThatWentWellGoesOn() {
+        val tally = BackupTally()
+        assertNull(tally.afterUploads(lost = null, check = null, unsure = 0))
+        assertTrue(tally.report(0).why.isEmpty())
+    }
+
+    @Test fun aLostConnectionIsNoNews() {
+        val tally = BackupTally()
+        tally.afterUploads(lost = Why.NO_CONNECTION, check = Why.NO_CONNECTION, unsure = 2)
+        tally.add(Why.WAITS_FOR_WIFI, 4)
+        assertTrue(tally.news.isEmpty())
+        assertEquals(setOf(Why.NO_CONNECTION, Why.WAITS_FOR_WIFI), tally.report(0).why.keys)
+    }
+
     @Test fun waitingAndTheServersTrashAreNoFailures() {
         val tally = BackupTally()
         tally.add(Why.WAITS_FOR_WIFI, 5)

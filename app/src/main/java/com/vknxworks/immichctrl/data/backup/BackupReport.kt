@@ -95,6 +95,24 @@ class BackupTally {
         counts[why] = (counts[why] ?: 0) + n
     }
 
+    /**
+     * After a round of uploads: [lost] ended the uploads, [check] is what asking the server about [unsure] files
+     * afterwards ended in. The uploads' own reason goes first: a sign-in that ended also fails the question after it.
+     * Returns what ends the run here, if anything does.
+     */
+    fun afterUploads(lost: Why?, check: Why?, unsure: Int): Why? {
+        lost?.let { add(it) }
+        check?.let { add(it, if (it.whole) 1 else unsure) }
+        return lost ?: check
+    }
+
+    /**
+     * What the notification is about. A connection that comes and goes is no news, and neither is waiting for Wi-Fi;
+     * a run that waits for you to do something is.
+     */
+    @get:Synchronized
+    val news: Map<Why, Int> get() = counts.filterKeys { if (it.whole) it == Why.SIGNED_OUT || it == Why.WEB_PAGE else it != Why.WAITS_FOR_WIFI }
+
     @Synchronized
     fun report(at: Long) = BackupReport(at, LinkedHashMap(counts))
 
