@@ -295,7 +295,9 @@ private fun AlbumContent(a: AlbumDto, onChanged: () -> Unit, onGone: () -> Unit)
         ConfirmDialog(stringResource(R.string.leave_2, a.albumName), stringResource(R.string.you_ll_no_longer_see_this_album), stringResource(R.string.leave), onDismiss = { confirmLeave = false }) {
             confirmLeave = false
             c.runTask(Strings.str(R.string.left_the_album)) {
-                c.sessions.active.value?.account?.let { me -> c.api.removeAlbumUser(a.id, me.userId); onGone() }
+                val me = checkNotNull(c.sessions.active.value) { Strings.str(R.string.something_went_wrong) }.account
+                c.api.removeAlbumUser(a.id, me.userId)
+                onGone()
             }
         }
     }
