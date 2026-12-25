@@ -1130,4 +1130,22 @@
     <string name="settings_unreadable_sure_body">Your own settings have to be made again. Options such as \"Hide in screenshots\" will be off. The damaged file is kept until you sign out of your last account; \"Forgot PIN?\" also deletes it. Your servers and sign-ins come back from a copy if there is one; otherwise you add them again. Automatic backup is off after that, until you turn it on again.</string>
     <string name="settings_unreadable_back">Back</string>
     <string name="settings_unreadable_failed">That didn\'t work.</string>
+    <string name="backup_not_complete">Backup not complete</string>
+    <string name="last_backup_kept_back">Last backup, %1$s: not everything was backed up.</string>
+    <string name="count_and_why">%1$s: %2$s</string>
+    <string name="why_refused">the server didn\'t take them.</string>
+    <string name="why_too_large">too large for the server.</string>
+    <string name="why_server_full">the server has no room left for your account.</string>
+    <string name="why_not_allowed">your account isn\'t allowed to upload.</string>
+    <string name="why_redirected">the server sent the upload on to another address. Check the server address in ImmichCtrl.</string>
+    <string name="why_server_error">the server had an error.</string>
+    <string name="why_unreadable">couldn\'t be read on this phone.</string>
+    <string name="why_in_trash">in the server\'s trash. Restore them there.</string>
+    <string name="why_waits_for_wifi">waiting for Wi-Fi.</string>
+    <string name="why_no_connection">The connection to the server was lost. ImmichCtrl tries again by itself.</string>
+    <string name="why_web_page">A web page answered instead of Immich, such as the sign-in page of a proxy.</string>
+    <string name="why_signed_out">The server no longer accepts your sign-in. Sign in again.</string>
+    <string name="why_stopped">You stopped it.</string>
+    <string name="why_cut_off">It was cut off before it was done.</string>
+    <string name="why_other">Something went wrong on this phone.</string>
 </resources>

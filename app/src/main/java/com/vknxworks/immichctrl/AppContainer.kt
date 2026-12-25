@@ -113,7 +113,8 @@ class AppContainer(val context: Context) {
     val vault = LockVault(context, "immichctrl")
     val sessions = SessionManager(context, settings, http, appScope, vault)
     val backupDb = BackupDb(context)
-    val backup = BackupManager(context, settings, sessions, backupDb, appScope)
+    val backupReports = com.vknxworks.immichctrl.data.backup.BackupReports(context)
+    val backup = BackupManager(context, settings, sessions, backupDb, backupReports, appScope)
     val local = LocalLibrary(context, backupDb, sessions, settings)
     val device = DeviceActions(context)
     /**
@@ -246,6 +247,7 @@ class AppContainer(val context: Context) {
                 // Each step on its own, so one failing doesn't leave the rest behind.
                 runCatching { offline.deleteAccount(acc.key) }
                 runCatching { backupDb.reset(acc.key) }
+                runCatching { backupReports.forget(acc.key) }
                 // Shared by all accounts, so it goes with the last one.
                 if (sessions.accounts.value.isEmpty()) runCatching { backupDb.forgetHashes() }
                 runCatching { appLock.forgetPin(acc.key) }

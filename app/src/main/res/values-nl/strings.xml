@@ -1130,4 +1130,22 @@
     <string name="settings_unreadable_sure_body">Je moet je eigen instellingen opnieuw maken. Opties zoals \"Verbergen in screenshots\" staan dan uit. Het beschadigde bestand wordt bewaard tot je je van je laatste account afmeldt; \"Pincode vergeten?\" verwijdert het ook. Je servers en aanmeldingen komen terug uit een kopie als die er is; anders voeg je ze opnieuw toe. De automatische back-up staat daarna uit, tot je hem weer aanzet.</string>
     <string name="settings_unreadable_back">Terug</string>
     <string name="settings_unreadable_failed">Dat is niet gelukt.</string>
+    <string name="backup_not_complete">Back-up niet volledig</string>
+    <string name="last_backup_kept_back">Laatste back-up, %1$s: niet alles is geback-upt.</string>
+    <string name="count_and_why">%1$s: %2$s</string>
+    <string name="why_refused">de server nam ze niet aan.</string>
+    <string name="why_too_large">te groot voor de server.</string>
+    <string name="why_server_full">de server heeft geen ruimte meer voor je account.</string>
+    <string name="why_not_allowed">je account mag niet uploaden.</string>
+    <string name="why_redirected">de server stuurde de upload door naar een ander adres. Controleer het serveradres in ImmichCtrl.</string>
+    <string name="why_server_error">de server gaf een fout.</string>
+    <string name="why_unreadable">konden op deze telefoon niet worden gelezen.</string>
+    <string name="why_in_trash">in de prullenbak van de server. Zet ze daar terug.</string>
+    <string name="why_waits_for_wifi">wachten op wifi.</string>
+    <string name="why_no_connection">De verbinding met de server viel weg. ImmichCtrl probeert het vanzelf opnieuw.</string>
+    <string name="why_web_page">Er antwoordde een webpagina in plaats van Immich, bijvoorbeeld de inlogpagina van een proxy.</string>
+    <string name="why_signed_out">De server aanvaardt je aanmelding niet meer. Meld je opnieuw aan.</string>
+    <string name="why_stopped">Je hebt hem gestopt.</string>
+    <string name="why_cut_off">Hij werd afgebroken voor hij klaar was.</string>
+    <string name="why_other">Er ging iets mis op deze telefoon.</string>
 </resources>

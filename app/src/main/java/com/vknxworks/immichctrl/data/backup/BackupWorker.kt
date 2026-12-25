@@ -9,6 +9,7 @@ import androidx.core.app.NotificationCompat
 import androidx.exifinterface.media.ExifInterface
 import androidx.work.CoroutineWorker
 import androidx.work.ForegroundInfo
+import androidx.work.WorkInfo
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import com.vknxworks.immichctrl.R
@@ -85,6 +86,13 @@ class BackupWorker(context: Context, params: WorkerParameters) : CoroutineWorker
                     }
                     else -> backup(session.client, session.account.key, mode)
                 }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // Never Result.failure(): WorkManager then also drops the run that waits behind this one, the one for new
+                // photos, and automatic backup would stop without a word.
+                if (mode in OF_THE_ALBUMS) c.backupReports.save(session.account.key, BackupReport(System.currentTimeMillis(), mapOf(Why.of(e) to 1)))
+                Result.success()
             } finally {
                 if (mode == MODE_TRIGGER) c.backup.scheduleTrigger()
             }
@@ -108,7 +116,15 @@ class BackupWorker(context: Context, params: WorkerParameters) : CoroutineWorker
                 return Result.success()
             }
         }
-        if (!LocalMedia.hasPermission(applicationContext)) return Result.failure(workDataOf(KEY_ERROR to Strings.str(R.string.photo_access_is_off)))
+        // What this run ends in is kept for the Backup page. Photos picked by hand are only told in the notification.
+        val ofTheAlbums = mode in OF_THE_ALBUMS
+        val tally = BackupTally()
+        fun keepReport() { if (ofTheAlbums) c.backupReports.save(accountKey, tally.report(System.currentTimeMillis())) }
+        if (!LocalMedia.hasPermission(applicationContext)) {
+            tally.add(Why.NO_PHOTO_ACCESS)
+            keepReport()
+            return Result.success()
+        }
 
         // The backup rules (video size, "taken since", videos on Wi-Fi only) don't apply to photos picked by hand.
         val rules = BackupRules.of(settings)
@@ -133,15 +149,35 @@ class BackupWorker(context: Context, params: WorkerParameters) : CoroutineWorker
         val pending = if (recheck) items else items.filterNot { c.backupDb.isDone(done, it) }
         // Videos that have to wait for Wi-Fi stay pending; the next run on Wi-Fi sends them.
         val todo = if (mode == MODE_ITEMS) pending else pending.filter { rules.allowedNow(it.isVideo, metered) }
-        if (todo.isEmpty()) return Result.success(workDataOf(KEY_UPLOADED to 0))
+        tally.add(Why.WAITS_FOR_WIFI, pending.size - todo.size)
+        if (todo.isEmpty()) {
+            keepReport()
+            return Result.success(workDataOf(KEY_UPLOADED to 0))
+        }
+        // If Android ends the app half-way, nothing below is reached: until then the last run counts as cut off.
+        if (ofTheAlbums) c.backupReports.save(accountKey, BackupReport(System.currentTimeMillis(), mapOf(Why.CUT_OFF to todo.size)))
+        try {
+            return backup(client, accountKey, settings, todo, tally, recheck, all = todo.size == pending.size, done)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            tally.add(if (stopReason == WorkInfo.STOP_REASON_CANCELLED_BY_APP) Why.STOPPED else if (stopReason == WorkInfo.STOP_REASON_CONSTRAINT_CONNECTIVITY) Why.NO_CONNECTION else Why.CUT_OFF)
+            throw e
+        } finally {
+            keepReport()
+        }
+    }
+
+    /** Sends [todo] and counts in [tally] what stays behind. [all]: nothing was left out of [todo] to wait for Wi-Fi. */
+    private suspend fun backup(
+        client: ImmichClient, accountKey: String, settings: com.vknxworks.immichctrl.data.settings.AppSettings, todo: List<LocalItem>,
+        tally: BackupTally, recheck: Boolean, all: Boolean, done: Map<Long, Pair<Long, Long>>,
+    ): Result {
+        val c = applicationContext.container
 
         startForeground(0, todo.size, null)
         val parallel = settings.backupParallel.coerceIn(1, BackupRules.MAX_PARALLEL)
         val synced = HashMap<String, MutableList<String>>() // phone album name -> server ids, for album sync
         var uploaded = 0
         var skipped = 0
-        var failed = 0
-        var inTrash = 0
         /** Notes [item] as backed up only when the server has it safely; says what it was otherwise. */
         fun record(item: LocalItem, copy: ServerCopy, assetId: String?, fresh: Boolean) {
             when (copy) {
@@ -150,16 +186,26 @@ class BackupWorker(context: Context, params: WorkerParameters) : CoroutineWorker
                     assetId?.let { synced.getOrPut(item.bucketName) { ArrayList() } += it }
                     if (fresh) uploaded++ else if (!c.backupDb.isDone(done, item)) skipped++
                 }
-                ServerCopy.IN_TRASH -> { c.backupDb.forget(accountKey, listOf(item.id)); inTrash++ }
-                else -> { c.backupDb.forget(accountKey, listOf(item.id)); failed++ }
+                ServerCopy.IN_TRASH -> { c.backupDb.forget(accountKey, listOf(item.id)); tally.add(Why.IN_TRASH) }
+                else -> { c.backupDb.forget(accountKey, listOf(item.id)); tally.add(Why.REFUSED) }
             }
         }
         val processed = AtomicInteger(0)
-        // Set by the first upload that loses the connection, so the ones still waiting don't each time out too.
+        // Set by the first upload that loses the connection or the sign-in, so the ones still waiting don't each try too.
         val lost = AtomicBoolean(false)
+        /** The run ends here because of [why]: later again by itself, except when only you can do something about it. */
+        suspend fun end(why: Why): Result {
+            tally.add(why, if (why.whole) 1 else todo.size - processed.get())
+            if (settings.albumSync) syncAlbums(client, accountKey, synced)
+            finish(uploaded, skipped, tally)
+            return if (why == Why.NO_CONNECTION || why == Why.WEB_PAGE || why == Why.SERVER_ERROR) Result.retry() else Result.success()
+        }
         val gate = Semaphore(parallel)
         for (batch in todo.chunked(BATCH)) {
-            if (isStopped) break
+            if (isStopped) {
+                tally.add(Why.CUT_OFF)
+                break
+            }
             val hashes = withContext(Dispatchers.IO) {
                 batch.associateWith { item -> c.backupDb.cachedHash(item) ?: LocalMedia.sha1(applicationContext, item.uri)?.also { c.backupDb.saveHash(item, it) } }
             }
@@ -167,7 +213,12 @@ class BackupWorker(context: Context, params: WorkerParameters) : CoroutineWorker
             val check = try {
                 client.uploadCheck(known.map { (item, sha) -> item.id.toString() to sha!! })
             } catch (e: IOException) {
-                return Result.retry()
+                return end(Why.of(e))
+            } catch (e: ApiException) {
+                return end(Why.of(e))
+            } catch (e: IllegalArgumentException) {
+                // An answer that isn't Immich's.
+                return end(Why.SERVER_ERROR)
             }
             val results = check.results.associateBy { it.id }
             val toUpload = ArrayList<Pair<LocalItem, String>>()
@@ -175,7 +226,7 @@ class BackupWorker(context: Context, params: WorkerParameters) : CoroutineWorker
                 val sha = hashes[item]
                 if (sha == null) {
                     processed.incrementAndGet()
-                    failed++
+                    tally.add(Why.UNREADABLE)
                     continue
                 }
                 val r = results[item.id.toString()]
@@ -205,16 +256,20 @@ class BackupWorker(context: Context, params: WorkerParameters) : CoroutineWorker
                                         item.durationMs, sha, deviceAssetId = "${item.id}-${item.size}") { LocalMedia.open(applicationContext, item.uri) }
                                     Outcome.Done(item, result.id, sha, ServerAnswers.ofUpload(result))
                                 } catch (e: ApiException) {
-                                    Outcome.Failed
+                                    val why = Why.of(e)
+                                    if (why.whole) {
+                                        lost.set(true)
+                                        Outcome.Lost(why)
+                                    } else Outcome.Failed(why)
                                 } catch (e: IOException) {
                                     if (LocalReadException.isCause(e)) {
                                         // The file on the phone couldn't be read (deleted, moved, changed size):
                                         // this one fails, the rest of the backup goes on.
-                                        return@withPermit Outcome.Failed
+                                        return@withPermit Outcome.Failed(Why.UNREADABLE)
                                     }
                                     // Lost the connection: try again later, keeping what's done.
                                     lost.set(true)
-                                    Outcome.Lost
+                                    Outcome.Lost(Why.of(e))
                                 }
                             }
                         }
@@ -229,7 +284,10 @@ class BackupWorker(context: Context, params: WorkerParameters) : CoroutineWorker
                 null
             } catch (e: ApiException) {
                 null
+            } catch (e: IllegalArgumentException) {
+                null
             }
+            if (asked == null) tally.add(Why.NO_CONNECTION)
             for (o in outcomes) {
                 when (o) {
                     is Outcome.Done -> when (o.copy) {
@@ -240,28 +298,24 @@ class BackupWorker(context: Context, params: WorkerParameters) : CoroutineWorker
                         }
                         else -> record(o.item, o.copy, o.id, fresh = true)
                     }
-                    Outcome.Failed -> failed++
-                    Outcome.Lost, Outcome.NotTried -> Unit
+                    is Outcome.Failed -> tally.add(o.why)
+                    is Outcome.Lost, Outcome.NotTried -> Unit
                 }
             }
-            if (lost.get()) {
-                if (settings.albumSync) syncAlbums(client, accountKey, synced)
-                finish(uploaded, skipped, failed, inTrash)
-                return Result.retry()
-            }
+            if (lost.get()) return end(outcomes.firstNotNullOfOrNull { (it as? Outcome.Lost)?.why } ?: Why.NO_CONNECTION)
         }
         // Everything was asked about (nothing skipped for Wi-Fi, not stopped half-way): the one-time check is done.
-        if (recheck && !isStopped && todo.size == pending.size) markRecheckDone(accountKey)
+        if (recheck && !isStopped && all) markRecheckDone(accountKey)
         if (settings.albumSync) syncAlbums(client, accountKey, synced)
-        finish(uploaded, skipped, failed, inTrash)
-        return Result.success(workDataOf(KEY_UPLOADED to uploaded, KEY_FAILED to failed))
+        finish(uploaded, skipped, tally)
+        return Result.success(workDataOf(KEY_UPLOADED to uploaded, KEY_FAILED to tally.failed))
     }
 
     /** How one upload ended. */
     private sealed interface Outcome {
         data class Done(val item: LocalItem, val id: String, val sha: String, val copy: ServerCopy) : Outcome
-        data object Failed : Outcome
-        data object Lost : Outcome
+        data class Failed(val why: Why) : Outcome
+        data class Lost(val why: Why) : Outcome
         data object NotTried : Outcome
     }
 
@@ -305,15 +359,20 @@ class BackupWorker(context: Context, params: WorkerParameters) : CoroutineWorker
     private fun recheckDone(account: String): Boolean = recheckPrefs().getBoolean("rechecked_v1_$account", false)
     private fun markRecheckDone(account: String) = recheckPrefs().edit().putBoolean("rechecked_v1_$account", true).apply()
 
-    private suspend fun finish(uploaded: Int, skipped: Int, failed: Int, inTrash: Int = 0) {
+    private suspend fun finish(uploaded: Int, skipped: Int, tally: BackupTally) {
+        val failed = tally.failed
+        val inTrash = tally.inTrash
+        // A connection that comes and goes is no news; a run that waits for you to do something is.
+        val stuck = tally.ended?.takeIf { it == Why.SIGNED_OUT || it == Why.WEB_PAGE }
         val c = applicationContext.container
         c.local.changed()
         if (uploaded > 0) withContext(Dispatchers.Main) { Sources.refreshAll() }
         val nm = applicationContext.getSystemService(NotificationManager::class.java)
         nm.cancel(NOTIFICATION_ID)
-        if (uploaded == 0 && failed == 0 && inTrash == 0) return
+        if (uploaded == 0 && failed == 0 && inTrash == 0 && stuck == null) return
         // The same files that can't be backed up are reported once, not after every automatic run.
-        val problems = "$failed/$inTrash"
+        val why = tally.report(0).why.filterKeys { it != Why.WAITS_FOR_WIFI && (!it.whole || it == stuck) }
+        val problems = BackupReport(0, why).encode()
         if (uploaded == 0 && recheckPrefs().getString("last_problems", null) == problems) return
         recheckPrefs().edit().putString("last_problems", problems).apply()
         val text = buildList {
@@ -321,14 +380,15 @@ class BackupWorker(context: Context, params: WorkerParameters) : CoroutineWorker
             if (skipped > 0) add(Strings.str(R.string.already_on_the_server, skipped))
             if (failed > 0) add(Strings.str(R.string.couldn_t_be_uploaded, failed))
             if (inTrash > 0) add(Strings.str(R.string.in_the_servers_trash, inTrash))
-        }.joinToString(", ")
+        }.joinToString(", ") + why.keys.filter { it != Why.IN_TRASH }.joinToString("") { "\n" + Strings.str(it.text) }
         nm.notify(
             DONE_ID,
             NotificationCompat.Builder(applicationContext, CHANNEL)
                 .setSmallIcon(R.drawable.ic_notification)
                 .setColor(androidx.core.content.ContextCompat.getColor(applicationContext, R.color.accent_text))
-                .setContentTitle(Strings.str(R.string.backup_finished))
-                .setContentText(text)
+                .setContentTitle(Strings.str(if (why.isEmpty()) R.string.backup_finished else R.string.backup_not_complete))
+                .setContentText(text.trim())
+                .setStyle(NotificationCompat.BigTextStyle().bigText(text.trim()))
                 .setAutoCancel(true)
                 .build(),
         )
@@ -353,7 +413,7 @@ class BackupWorker(context: Context, params: WorkerParameters) : CoroutineWorker
         if (paths.isEmpty()) return Result.success()
         startForeground(0, paths.size, null)
         val ids = ArrayList<String>()
-        var failed = 0
+        val tally = BackupTally()
         val incoming = File(applicationContext.cacheDir, "incoming").canonicalFile
         paths.forEachIndexed { i, path ->
             val f = File(path)
@@ -373,17 +433,17 @@ class BackupWorker(context: Context, params: WorkerParameters) : CoroutineWorker
                 // Won't be retried: don't leave the copy of the photo behind in the app's cache.
                 f.delete()
                 f.parentFile?.takeIf { it.listFiles().isNullOrEmpty() }?.delete()
-                failed++
+                tally.add(Why.of(e))
             } catch (e: IOException) {
                 if (!LocalReadException.isCause(e)) return Result.retry()
                 // The copy can't be read: retrying won't help, so it counts as failed and is removed.
                 f.delete()
                 f.parentFile?.takeIf { it.listFiles().isNullOrEmpty() }?.delete()
-                failed++
+                tally.add(Why.UNREADABLE)
             }
         }
         if (albumId != null && ids.isNotEmpty()) runCatching { client.addToAlbum(albumId, ids) }
-        finish(ids.size, 0, failed)
+        finish(ids.size, 0, tally)
         return Result.success(workDataOf(KEY_UPLOADED to ids.size))
     }
 
@@ -424,7 +484,13 @@ class BackupWorker(context: Context, params: WorkerParameters) : CoroutineWorker
             .post(form.build())
             .build()
         val text = client.executeText(req)
-        return ApiJson.decodeFromString(UploadResultDto.serializer(), text)
+        if (text.trimStart().startsWith("<")) throw com.vknxworks.immichctrl.data.api.WebPageException(Strings.str(R.string.page_answered))
+        return try {
+            ApiJson.decodeFromString(UploadResultDto.serializer(), text)
+        } catch (e: IllegalArgumentException) {
+            // An answer that isn't Immich's: this file isn't known to be there.
+            throw ApiException(Strings.str(R.string.server_error_2), 500)
+        }
     }
 
     @SuppressLint("HardwareIds")
@@ -487,7 +553,6 @@ class BackupWorker(context: Context, params: WorkerParameters) : CoroutineWorker
         const val KEY_CURRENT = "current"
         const val KEY_UPLOADED = "uploaded"
         const val KEY_FAILED = "failed"
-        const val KEY_ERROR = "error"
 
         const val MODE_AUTO = "auto"
         const val MODE_TRIGGER = "trigger"
@@ -496,6 +561,9 @@ class BackupWorker(context: Context, params: WorkerParameters) : CoroutineWorker
         const val MODE_ITEMS = "items"
         const val MODE_SYNC_ALBUMS = "sync-albums"
         const val KEY_IDS = "ids"
+
+        /** The runs over the chosen albums: what the Backup page is about. */
+        private val OF_THE_ALBUMS = setOf(MODE_AUTO, MODE_TRIGGER, MODE_MANUAL)
 
         /** One backup at a time, whichever way it was started. */
         private val lock = Mutex()

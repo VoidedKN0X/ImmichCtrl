@@ -1114,4 +1114,22 @@
     <string name="settings_unreadable_sure_body">Deine eigenen Einstellungen musst du neu vornehmen. Optionen wie „In Screenshots verbergen“ sind dann aus. Die beschädigte Datei wird aufbewahrt, bis du dich vom letzten Konto abmeldest; „PIN vergessen?“ löscht sie auch. Deine Server und Anmeldungen kommen aus einer Kopie zurück, wenn es eine gibt; sonst fügst du sie neu hinzu. Die automatische Sicherung ist danach aus, bis du sie wieder einschaltest.</string>
     <string name="settings_unreadable_back">Zurück</string>
     <string name="settings_unreadable_failed">Das hat nicht geklappt.</string>
+    <string name="backup_not_complete">Sicherung nicht vollständig</string>
+    <string name="last_backup_kept_back">Letzte Sicherung, %1$s: Nicht alles wurde gesichert.</string>
+    <string name="count_and_why">%1$s: %2$s</string>
+    <string name="why_refused">vom Server nicht angenommen.</string>
+    <string name="why_too_large">zu groß für den Server.</string>
+    <string name="why_server_full">Der Server hat keinen Platz mehr für dein Konto.</string>
+    <string name="why_not_allowed">Dein Konto darf nichts hochladen.</string>
+    <string name="why_redirected">Der Server hat den Upload an eine andere Adresse weitergeleitet. Prüfe die Serveradresse in ImmichCtrl.</string>
+    <string name="why_server_error">Der Server hatte einen Fehler.</string>
+    <string name="why_unreadable">auf diesem Telefon nicht lesbar.</string>
+    <string name="why_in_trash">im Papierkorb des Servers. Dort wiederherstellen.</string>
+    <string name="why_waits_for_wifi">Wartet auf WLAN.</string>
+    <string name="why_no_connection">Die Verbindung zum Server ist abgebrochen. ImmichCtrl versucht es von selbst erneut.</string>
+    <string name="why_web_page">Statt Immich hat eine Webseite geantwortet, zum Beispiel die Anmeldeseite eines Proxys.</string>
+    <string name="why_signed_out">Der Server akzeptiert deine Anmeldung nicht mehr. Melde dich erneut an.</string>
+    <string name="why_stopped">Du hast sie gestoppt.</string>
+    <string name="why_cut_off">Sie wurde vor dem Ende abgebrochen.</string>
+    <string name="why_other">Auf diesem Telefon ist etwas schiefgegangen.</string>
 </resources>

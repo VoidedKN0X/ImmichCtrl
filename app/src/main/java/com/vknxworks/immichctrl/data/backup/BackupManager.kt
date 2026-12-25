@@ -30,7 +30,7 @@ import java.time.Duration
 import java.util.UUID
 import java.util.concurrent.TimeUnit
 
-data class BackupCounts(val total: Int, val done: Int) {
+data class BackupCounts(val total: Int, val done: Int, val last: BackupReport? = null) {
     val remaining: Int get() = (total - done).coerceAtLeast(0)
 }
 
@@ -40,7 +40,8 @@ class BackupManager(
     private val settings: SettingsRepository,
     private val sessions: SessionManager,
     private val db: BackupDb,
-    scope: CoroutineScope,
+    private val reports: BackupReports,
+    private val scope: CoroutineScope,
 ) {
     private val wm get() = WorkManager.getInstance(context)
 
@@ -73,14 +74,17 @@ class BackupManager(
             wm.cancelUniqueWork(TRIGGER)
             return
         }
-        val periodic = PeriodicWorkRequestBuilder<BackupWorker>(6, TimeUnit.HOURS)
-            .setConstraints(constraints(s))
-            .setInputData(workDataOf(BackupWorker.KEY_MODE to BackupWorker.MODE_AUTO))
-            .addTag(TAG)
-            .build()
-        wm.enqueueUniquePeriodicWork(PERIODIC, ExistingPeriodicWorkPolicy.UPDATE, periodic)
+        wm.enqueueUniquePeriodicWork(PERIODIC, ExistingPeriodicWorkPolicy.UPDATE, periodic(s))
         enqueueTrigger(s, ExistingWorkPolicy.REPLACE)
     }
+
+    /** The regular check. [later]: the first one after six hours instead of at once. */
+    private fun periodic(s: AppSettings, later: Boolean = false) = PeriodicWorkRequestBuilder<BackupWorker>(6, TimeUnit.HOURS)
+        .setConstraints(constraints(s))
+        .setInputData(workDataOf(BackupWorker.KEY_MODE to BackupWorker.MODE_AUTO))
+        .addTag(TAG)
+        .apply { if (later) setInitialDelay(6, TimeUnit.HOURS) }
+        .build()
 
     /** Runs a backup soon after new photos appear (re-armed after each run). */
     suspend fun scheduleTrigger() {
@@ -116,7 +120,11 @@ class BackupManager(
             .setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
             .addTag(TAG)
             .build()
-        wm.enqueueUniqueWork(MANUAL, ExistingWorkPolicy.KEEP, req)
+        scope.launch {
+            // A run that waits for its next try, which can take hours, makes way for this one; only a running one stays.
+            val running = wm.getWorkInfosForUniqueWorkFlow(MANUAL).first().any { it.state == WorkInfo.State.RUNNING }
+            wm.enqueueUniqueWork(MANUAL, if (running) ExistingWorkPolicy.KEEP else ExistingWorkPolicy.REPLACE, req)
+        }
     }
 
     /** Uploads specific photos from this phone (picked in the app), whatever the backup settings. */
@@ -157,9 +165,20 @@ class BackupManager(
      */
     private fun activeKey(): String? = sessions.active.value?.account?.key
 
+    /** "Stop": ends the run that is going on. Automatic backup stays on, for the next new photos and the next regular check. */
     fun cancel() {
         wm.cancelUniqueWork(MANUAL)
-        wm.cancelUniqueWork(TRIGGER)
+        scope.launch {
+            val s = settings.current()
+            if (!s.backupEnabled) {
+                wm.cancelUniqueWork(TRIGGER)
+                return@launch
+            }
+            enqueueTrigger(s, ExistingWorkPolicy.REPLACE)
+            if (wm.getWorkInfosForUniqueWorkFlow(PERIODIC).first().any { it.state == WorkInfo.State.RUNNING }) {
+                wm.enqueueUniquePeriodicWork(PERIODIC, ExistingPeriodicWorkPolicy.CANCEL_AND_REENQUEUE, periodic(s, later = true))
+            }
+        }
     }
 
     /**
@@ -215,7 +234,7 @@ class BackupManager(
         val items = LocalMedia.items(context, if (s.backupEverything) null else s.backupAlbums, s.excludedAlbums, s.backupVideos)
             .filter { rules.wants(it.isVideo, it.size, it.takenMs) }
         val done = db.uploaded(account)
-        BackupCounts(items.size, items.count { db.isDone(done, it) })
+        BackupCounts(items.size, items.count { db.isDone(done, it) }, reports.last(account))
     }
 
     suspend fun resetRecord() = withContext(Dispatchers.IO) {

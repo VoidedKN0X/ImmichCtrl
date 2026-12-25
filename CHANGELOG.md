@@ -14,7 +14,9 @@ To publish a new version: bump `versionCode` and `versionName` in `app/build.gra
 - When the phone's storage is full, a change to the settings or accounts is refused with a message, and everything stays as it was saved.
 - Network errors no longer show technical text with the server's address.
 - The regular check for admin alerts no longer stops and starts again each time ImmichCtrl starts.
-- No settings file is saved while your settings can't be read, and ImmichCtrl says so. It would have held the standard settings.
+- **The Backup page says why photos stayed behind.** It showed how many still had to go, but not that the last backup had failed. It now shows when that was, how many photos stayed behind and why: the server sent them on to another address, refused them or is full, your sign-in no longer counts, the connection was lost, or a file couldn't be read. This stays there after a restart, until a backup goes through. The notification no longer says "Backup finished" when photos stayed behind.
+- **Automatic backup no longer stops without a word.** When the server refused a whole backup, for example because the sign-in had ended, or when you tapped "Stop", new photos no longer started a backup until ImmichCtrl was opened again.
+- "Back up now" starts right away when an earlier try is waiting for its next turn. Before, it did nothing then.
 
 ### Security
 - **The app lock only goes off once that is saved.** On a phone with full storage, turning it off could delete its keys although "off" wasn't saved, and at the next start no PIN opened the lock any more. Now the lock stays on, your PIN keeps working, and ImmichCtrl says so.

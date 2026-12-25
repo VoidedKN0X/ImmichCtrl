@@ -1114,4 +1114,22 @@
     <string name="settings_unreadable_sure_body">Vous devrez refaire vos propres réglages. Les options comme « Masquer dans les captures d\'écran » seront désactivées. Le fichier endommagé est conservé jusqu\'à ce que vous vous déconnectiez de votre dernier compte ; « Code PIN oublié ? » le supprime aussi. Vos serveurs et connexions reviennent à partir d\'une copie s\'il y en a une ; sinon, vous les ajouterez de nouveau. La sauvegarde automatique est ensuite désactivée, jusqu\'à ce que vous la réactiviez.</string>
     <string name="settings_unreadable_back">Retour</string>
     <string name="settings_unreadable_failed">Cela n\'a pas fonctionné.</string>
+    <string name="backup_not_complete">Sauvegarde incomplète</string>
+    <string name="last_backup_kept_back">Dernière sauvegarde, %1$s : tout n\'a pas été sauvegardé.</string>
+    <string name="count_and_why">%1$s : %2$s</string>
+    <string name="why_refused">refusés par le serveur.</string>
+    <string name="why_too_large">trop volumineux pour le serveur.</string>
+    <string name="why_server_full">le serveur n\'a plus de place pour votre compte.</string>
+    <string name="why_not_allowed">votre compte n\'est pas autorisé à envoyer.</string>
+    <string name="why_redirected">le serveur a renvoyé l\'envoi vers une autre adresse. Vérifiez l\'adresse du serveur dans ImmichCtrl.</string>
+    <string name="why_server_error">erreur du serveur.</string>
+    <string name="why_unreadable">illisibles sur ce téléphone.</string>
+    <string name="why_in_trash">dans la corbeille du serveur. Restaurez-les là-bas.</string>
+    <string name="why_waits_for_wifi">en attente du Wi-Fi.</string>
+    <string name="why_no_connection">La connexion au serveur a été perdue. ImmichCtrl réessaie tout seul.</string>
+    <string name="why_web_page">Une page web a répondu à la place d\'Immich, par exemple la page de connexion d\'un proxy.</string>
+    <string name="why_signed_out">Le serveur n\'accepte plus votre connexion. Reconnectez-vous.</string>
+    <string name="why_stopped">Vous l\'avez arrêtée.</string>
+    <string name="why_cut_off">Elle a été interrompue avant la fin.</string>
+    <string name="why_other">Une erreur s\'est produite sur ce téléphone.</string>
 </resources>

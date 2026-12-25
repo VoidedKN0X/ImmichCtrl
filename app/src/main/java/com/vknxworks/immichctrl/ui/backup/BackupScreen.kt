@@ -59,8 +59,10 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.work.WorkInfo
 import com.vknxworks.immichctrl.container
+import com.vknxworks.immichctrl.data.backup.BackupReport
 import com.vknxworks.immichctrl.data.backup.BackupWorker
 import com.vknxworks.immichctrl.data.backup.LocalMedia
+import com.vknxworks.immichctrl.data.backup.Why
 import com.vknxworks.immichctrl.data.settings.AppSettings
 import com.vknxworks.immichctrl.ui.components.ConfirmDialog
 import com.vknxworks.immichctrl.ui.components.Group
@@ -85,6 +87,26 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.res.stringResource
 import com.vknxworks.immichctrl.Strings
 import com.vknxworks.immichctrl.R
+
+/** Why photos stayed behind at the last backup; nothing when that one kept nothing back. */
+@Composable
+private fun LastTry(last: BackupReport) {
+    if (last.why.isEmpty()) return
+    val at = android.text.format.DateUtils.formatDateTime(
+        LocalContext.current, last.at,
+        android.text.format.DateUtils.FORMAT_SHOW_DATE or android.text.format.DateUtils.FORMAT_SHOW_TIME or android.text.format.DateUtils.FORMAT_ABBREV_ALL,
+    )
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(stringResource(R.string.last_backup_kept_back, at), style = MaterialTheme.typography.bodyMedium)
+        last.why.forEach { (why, n) ->
+            Text(
+                if (why.whole) stringResource(why.text) else stringResource(R.string.count_and_why, countLabel(n, R.plurals.count_items), stringResource(why.text)),
+                style = MaterialTheme.typography.bodyMedium,
+                color = if (why == Why.WAITS_FOR_WIFI) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error,
+            )
+        }
+    }
+}
 
 @Composable
 fun BackupScreen() {
@@ -125,7 +147,7 @@ fun BackupScreen() {
     val counts = rememberLoader("backup-counts:$permissionTick:${settings.backupAlbums.hashCode()}:${settings.backupVideos}:${settings.backupEverything}:${settings.backupMaxVideoMb}:${settings.backupSince}") { c.backup.counts() }
     val nav = LocalNavigator.current
     // Refresh the counts when a run finishes.
-    LaunchedEffect(running != null) { if (running == null) counts.reload(silent = true) }
+    LaunchedEffect(work.map { Triple(it.id, it.state, it.runAttemptCount) }) { if (running == null) counts.reload(silent = true) }
 
     Column(Modifier.fillMaxSize()) {
         ScreenTopBar(stringResource(R.string.backup))
@@ -189,6 +211,7 @@ fun BackupScreen() {
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                             if (cnt.total > 0) CtrlProgress(progress = { cnt.done.toFloat() / cnt.total }, modifier = Modifier.fillMaxWidth())
+                            if (cnt.remaining > 0) cnt.last?.let { LastTry(it) }
                         }
                         PillButton(
                             stringResource(R.string.back_up_now),

@@ -1,0 +1,88 @@
+package com.vknxworks.immichctrl.data.backup
+
+import com.vknxworks.immichctrl.data.api.ApiException
+import com.vknxworks.immichctrl.data.api.WebPageException
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.EOFException
+import java.io.File
+import java.io.IOException
+
+/** A backup that left photos behind says so afterwards, with the reason, also after a restart. */
+class BackupReportTest {
+    @Test fun everyEndHasItsReason() {
+        assertEquals(Why.REDIRECTED, Why.of(ApiException("sent on", redirected = true)))
+        assertEquals(Why.SIGNED_OUT, Why.of(ApiException("Invalid user token", 401)))
+        assertEquals(Why.NOT_ALLOWED, Why.of(ApiException("Missing required permission: asset.upload", 403)))
+        assertEquals(Why.TOO_LARGE, Why.of(ApiException("", 413)))
+        assertEquals(Why.SERVER_FULL, Why.of(ApiException("Quota has been exceeded!", 400)))
+        assertEquals(Why.SERVER_FULL, Why.of(ApiException("ENOSPC: no space left on device, write", 500)))
+        assertEquals(Why.SERVER_ERROR, Why.of(ApiException("Internal server error", 500)))
+        assertEquals(Why.REFUSED, Why.of(ApiException("Unsupported file type", 400)))
+        assertEquals(Why.WEB_PAGE, Why.of(WebPageException("page")))
+        assertEquals(Why.NO_CONNECTION, Why.of(EOFException()))
+        // The file on the phone, not the connection, also when OkHttp wrapped it.
+        assertEquals(Why.UNREADABLE, Why.of(IOException("wrapped", LocalReadException("can't open a.jpg"))))
+        assertEquals(Why.OTHER, Why.of(IllegalStateException()))
+    }
+
+    @Test fun theReportComesBackAsItWas() {
+        val tally = BackupTally()
+        tally.add(Why.REDIRECTED, 3)
+        tally.add(Why.REDIRECTED)
+        tally.add(Why.IN_TRASH)
+        tally.add(Why.NO_CONNECTION)
+        val report = tally.report(1_766_700_000_000)
+        assertEquals(mapOf(Why.REDIRECTED to 4, Why.IN_TRASH to 1, Why.NO_CONNECTION to 1), report.why)
+        assertEquals(report, BackupReport.decode(report.encode()))
+        val none = BackupReport(5, emptyMap())
+        assertEquals(none, BackupReport.decode(none.encode()))
+    }
+
+    @Test fun aDamagedOrNewerReportDoesNoHarm() {
+        assertNull(BackupReport.decode(null))
+        assertNull(BackupReport.decode(""))
+        assertNull(BackupReport.decode("x;REFUSED=1"))
+        assertEquals(mapOf(Why.REFUSED to 2), BackupReport.decode("7;SOMETHING_NEW=1,REFUSED=2,TOO_LARGE=x,UNREADABLE=-1")!!.why)
+    }
+
+    @Test fun theFirstReasonThatEndedTheRunCounts() {
+        val tally = BackupTally()
+        assertNull(tally.ended)
+        tally.add(Why.SIGNED_OUT)
+        tally.add(Why.CUT_OFF)
+        assertEquals(Why.SIGNED_OUT, tally.ended)
+        assertEquals(setOf(Why.SIGNED_OUT), tally.report(0).why.keys)
+    }
+
+    @Test fun waitingAndTheServersTrashAreNoFailures() {
+        val tally = BackupTally()
+        tally.add(Why.WAITS_FOR_WIFI, 5)
+        tally.add(Why.IN_TRASH, 2)
+        tally.add(Why.REFUSED, 0)
+        assertEquals(0, tally.failed)
+        assertEquals(2, tally.inTrash)
+        tally.add(Why.TOO_LARGE)
+        tally.add(Why.UNREADABLE)
+        assertEquals(2, tally.failed)
+    }
+
+    /** A failed run would take the one waiting behind it, for new photos, down with it. */
+    @Test fun aRunNeverFailsForWorkManager() {
+        val src = File("src/main/java/com/vknxworks/immichctrl/data/backup/BackupWorker.kt").readText()
+        assertFalse(Regex("""return Result\.failure\(""").containsMatchIn(src))
+        assertTrue(src.contains("Why.CUT_OFF to todo.size"))
+    }
+
+    @Test fun everyReasonIsThereInEveryLanguage() {
+        val names = Regex("""R\.string\.(\w+)""").findAll(File("src/main/java/com/vknxworks/immichctrl/data/backup/BackupReport.kt").readText()).map { it.groupValues[1] }.toSet()
+        assertTrue(names.size >= Why.entries.size)
+        listOf("values", "values-nl", "values-de", "values-fr").forEach { dir ->
+            val xml = File("src/main/res/$dir/strings.xml").readText()
+            names.forEach { assertTrue("$it in $dir", xml.contains("name=\"$it\"")) }
+        }
+    }
+}

@@ -28,7 +28,10 @@ import com.vknxworks.immichctrl.Strings
 import com.vknxworks.immichctrl.R
 
 /** A real answer from the server that says no (wrong password, not found, not allowed). */
-class ApiException(message: String, val code: Int = 0) : Exception(message)
+class ApiException(message: String, val code: Int = 0, val redirected: Boolean = false) : Exception(message)
+
+/** A web page answered instead of Immich, for example the sign-in page of a proxy. */
+class WebPageException(message: String) : IOException(message)
 
 val ApiJson = Json {
     ignoreUnknownKeys = true
@@ -99,7 +102,7 @@ class ImmichClient(
         val resp = call.await()
         if (turnedIntoARead(resp, call.request().method)) {
             resp.close()
-            throw ApiException(Strings.str(R.string.error_change_redirected, resp.request.url.host))
+            throw ApiException(Strings.str(R.string.error_change_redirected, resp.request.url.host), redirected = true)
         }
         if (!resp.isSuccessful) {
             // Reading a body reads from the network: never on the main thread (NetworkOnMainThreadException).
@@ -134,7 +137,7 @@ class ImmichClient(
             throw e
         }
         // A page from something in between (a proxy's sign-in) isn't the server's answer, also with "200 OK".
-        if (once != null && text.trimStart().startsWith("<")) throw IOException(Strings.str(R.string.page_answered))
+        if (once != null && text.trimStart().startsWith("<")) throw WebPageException(Strings.str(R.string.page_answered))
         return text
     }
 
