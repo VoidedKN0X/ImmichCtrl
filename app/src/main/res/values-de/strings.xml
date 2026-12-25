@@ -843,8 +843,9 @@
     <string name="address_in_use_footer">Die App verwendet immer die hier gewählte Adresse und wechselt nie von selbst. Wähle die öffentliche Adresse, bevor du dein Heimnetz verlässt.</string>
     <string name="home_address_footer">Die Adresse deines Servers in deinem Heimnetz, z. B. IP und Port: schneller, und sie funktioniert auch ohne Internet. Speichere sie und wähle sie dann unter Verwendete Adresse. Leer lassen zum Entfernen.</string>
     <string name="http_home_address_body">Diese Adresse verwendet einfaches HTTP. Solange du sie nutzt, sendet die App deine Anmeldung und Fotos unverschlüsselt dorthin, sodass jeder in diesem Netzwerk sie lesen kann. Die App prüft nicht, in welchem Netzwerk du bist: In einem anderen Netzwerk könnte ein anderes Gerät unter derselben Adresse sein. Nutze sie nur in einem Heimnetz, dem du vertraust, und wähle die öffentliche Adresse, bevor du gehst.</string>
-    <string name="server_too_new">Dieser Server läuft mit Immich %1$s. ImmichCtrl ist für Immich 2.x und 3.x gebaut, daher funktioniert manches vielleicht nicht. Suche nach einem App-Update.</string>
-    <string name="server_too_old">Dieser Server läuft mit Immich %1$s. ImmichCtrl ist für Immich 2.x und 3.x gebaut, daher funktioniert manches vielleicht nicht. Aktualisiere den Server, wenn möglich.</string>
+    <string name="server_too_new">Dieser Server läuft mit Immich %1$s. Das ist neuer als die Versionen, mit denen ImmichCtrl getestet wurde. Das meiste sollte weiter funktionieren. Falls etwas nicht geht, suche nach einem App-Update.</string>
+    <string name="server_newer">Neuere Immich-Version</string>
+    <string name="server_too_old">Dieser Server läuft mit Immich %1$s. ImmichCtrl ist für Immich 2.x, 3.x und 4.x gebaut, daher funktioniert manches vielleicht nicht. Aktualisiere den Server, wenn möglich.</string>
     <string name="disk_percent_full">%1$d%% voll</string>
     <plurals name="count_items">
         <item quantity="one">%1$s Element</item>

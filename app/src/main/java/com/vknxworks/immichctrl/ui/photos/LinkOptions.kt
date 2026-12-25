@@ -1,6 +1,7 @@
 package com.vknxworks.immichctrl.ui.photos
 
 import com.vknxworks.immichctrl.data.api.Null
+import com.vknxworks.immichctrl.data.api.textOrNull
 import java.time.Instant
 
 /** Options for a new (or existing) shared link. */
@@ -27,8 +28,8 @@ data class LinkOptions(
             if (serverMajor < 3) add("changeExpiryTime" to true)
             add("expiresAt" to (expiresAt(now) ?: Null))
         }
-        add("description" to description)
-        add("password" to password)
+        add("description" to textOrNull(description, serverMajor))
+        add("password" to textOrNull(password, serverMajor))
         add("allowDownload" to allowDownload)
         add("allowUpload" to allowUpload)
         add("showMetadata" to showMetadata)

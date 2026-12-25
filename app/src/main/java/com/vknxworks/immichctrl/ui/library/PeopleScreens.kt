@@ -68,6 +68,7 @@ import com.vknxworks.immichctrl.data.api.Null
 import com.vknxworks.immichctrl.data.api.PersonDto
 import com.vknxworks.immichctrl.data.api.TimelineQuery
 import com.vknxworks.immichctrl.data.api.mergePeople
+import com.vknxworks.immichctrl.data.api.textOrNull
 import com.vknxworks.immichctrl.data.api.people
 import com.vknxworks.immichctrl.data.api.person
 import com.vknxworks.immichctrl.data.api.personStats
@@ -374,7 +375,7 @@ fun PersonScreen(id: String) {
     if (naming && p != null) {
         TextInputDialog(stringResource(R.string.name), stringResource(R.string.name), stringResource(R.string.save), initial = p.name, allowEmpty = true, onDismiss = { naming = false }) { name ->
             naming = false
-            c.runTask { c.api.updatePerson(p.id, "name" to name); changed() }
+            c.runTask { c.api.updatePerson(p.id, "name" to textOrNull(name, c.api.serverMajor)); changed() }
         }
     }
     if (birthday && p != null) {

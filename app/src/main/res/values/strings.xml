@@ -846,8 +846,9 @@
     <string name="address_in_use_footer">The app always uses the address you pick here and never switches by itself. Pick the public address before you leave your home network.</string>
     <string name="home_address_footer">Your server\'s address on your home network, e.g. its IP and port: faster, and it works even if the internet is down. Save it, then pick it under Address in use. Leave empty to remove it.</string>
     <string name="http_home_address_body">This address uses plain HTTP. While you use it, the app sends your sign-in and photos to it unencrypted, so anyone on that network can read them. The app doesn\'t check which network you\'re on: on another network, a different device could be at the same address. Only use it on a home network you trust, and pick the public address before you leave.</string>
-    <string name="server_too_new">This server runs Immich %1$s. ImmichCtrl is built for Immich 2.x and 3.x, so some things may not work. Check for an app update.</string>
-    <string name="server_too_old">This server runs Immich %1$s. ImmichCtrl is built for Immich 2.x and 3.x, so some things may not work. Update the server if you can.</string>
+    <string name="server_too_new">This server runs Immich %1$s, which is newer than ImmichCtrl has been tested with. Most things should keep working. If something doesn\'t, look for an app update.</string>
+    <string name="server_newer">Newer Immich version</string>
+    <string name="server_too_old">This server runs Immich %1$s. ImmichCtrl is built for Immich 2.x, 3.x and 4.x, so some things may not work. Update the server if you can.</string>
     <string name="disk_percent_full">%1$d%% full</string>
     <plurals name="count_items">
         <item quantity="one">%1$s item</item>

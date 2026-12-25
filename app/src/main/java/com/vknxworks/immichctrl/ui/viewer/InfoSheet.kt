@@ -141,7 +141,7 @@ private fun InfoContent(
 
     fun saveDescription() {
         if (description == original) return
-        c.runTask(Strings.str(R.string.description_saved)) { c.api.updateAsset(d.id, "description" to description) }
+        c.runTask(Strings.str(R.string.description_saved)) { c.api.updateAsset(d.id, "description" to com.vknxworks.immichctrl.data.api.textOrNull(description, c.api.serverMajor)) }
     }
     Column(Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 16.dp)) {
         SheetTitle(stringResource(R.string.details), if (!mine) d.owner?.name?.let { Strings.str(R.string.shared_by, it) } else null)

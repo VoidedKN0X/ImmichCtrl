@@ -471,7 +471,7 @@ class SessionManager(
     }
 
     private suspend fun add(account: Account, client: ImmichClient) = mutex.withLock {
-        client.serverMajor = majorVersion(account.serverVersion) ?: 3
+        client.serverMajor = majorVersion(account.serverVersion) ?: com.vknxworks.immichctrl.data.api.NEWEST_MAJOR
         persist(_accounts.value.filterNot { it.key == account.key } + account, account.key)
         _active.value = ActiveSession(_accounts.value.last(), client)
         _shut.value = null
@@ -554,7 +554,7 @@ class SessionManager(
         // Reconnects always use the saved address and scheme; never switch an https account to http.
         CleartextPolicy.allowServer(acc.serverUrl)
         return ImmichClient(acc.serverUrl, secret, acc.authType, http).also {
-            it.serverMajor = majorVersion(acc.serverVersion) ?: 3
+            it.serverMajor = majorVersion(acc.serverVersion) ?: com.vknxworks.immichctrl.data.api.NEWEST_MAJOR
         }
     }
 

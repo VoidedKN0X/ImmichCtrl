@@ -846,8 +846,9 @@
     <string name="address_in_use_footer">De app gebruikt altijd het adres dat je hier kiest en schakelt nooit vanzelf over. Kies het publieke adres voor je je thuisnetwerk verlaat.</string>
     <string name="home_address_footer">Het adres van je server op je thuisnetwerk, bv. het IP-adres en de poort: sneller, en het werkt ook als het internet uitvalt. Sla het op en kies het daarna bij Adres in gebruik. Laat leeg om het te verwijderen.</string>
     <string name="http_home_address_body">Dit adres gebruikt gewone HTTP. Zolang je het gebruikt, stuurt de app je aanmelding en foto\'s er onversleuteld naartoe, zodat iedereen op dat netwerk ze kan lezen. De app controleert niet op welk netwerk je zit: op een ander netwerk kan een ander toestel op hetzelfde adres zitten. Gebruik het alleen op een thuisnetwerk dat je vertrouwt, en kies het publieke adres voor je vertrekt.</string>
-    <string name="server_too_new">Deze server draait Immich %1$s. ImmichCtrl is gemaakt voor Immich 2.x en 3.x, dus sommige dingen werken misschien niet. Kijk of er een update van de app is.</string>
-    <string name="server_too_old">Deze server draait Immich %1$s. ImmichCtrl is gemaakt voor Immich 2.x en 3.x, dus sommige dingen werken misschien niet. Werk de server bij als dat kan.</string>
+    <string name="server_too_new">Deze server draait Immich %1$s. Die is nieuwer dan de versies waarmee ImmichCtrl is getest. Het meeste zou moeten blijven werken. Werkt er iets niet, kijk dan of er een update van de app is.</string>
+    <string name="server_newer">Nieuwere versie van Immich</string>
+    <string name="server_too_old">Deze server draait Immich %1$s. ImmichCtrl is gemaakt voor Immich 2.x, 3.x en 4.x, dus sommige dingen werken misschien niet. Werk de server bij als dat kan.</string>
     <string name="disk_percent_full">%1$d%% vol is</string>
     <plurals name="count_items">
         <item quantity="one">%1$s item</item>

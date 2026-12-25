@@ -2,7 +2,7 @@ package com.vknxworks.immichctrl.data.api
 
 /**
  * What an Immich API key can be allowed to do. The names are the server's own (the `Permission` list in
- * Immich's OpenAPI description, 3.4); "all" stands for everything. A server that doesn't know one of them
+ * Immich's OpenAPI description, the same in 3.4 and 4.0); "all" stands for everything. A server that doesn't know one of them
  * yet refuses the key with a message, which the screen shows.
  */
 object ApiPermissions {

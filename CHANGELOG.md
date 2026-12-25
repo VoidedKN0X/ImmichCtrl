@@ -6,6 +6,10 @@ To publish a new version: bump `versionCode` and `versionName` in `app/build.gra
 
 ## v0.21.5 (2026-12-25)
 
+### Added
+- **Works with Immich 4.** On a server with Immich 4, changes to photos (favourite, archive, date, place, description, rating), people, stacks, your name and API keys were refused, and leaving a shared album too. They are now sent the way your server's version wants. When the server was updated in the meantime, ImmichCtrl notices and sends the change the new way. Immich 2 and 3 keep working.
+- A server with a newer Immich than ImmichCtrl has been tested with gets a calm note on the You page instead of "not supported", and is treated like Immich 4.
+
 ### Fixed
 - **Damaged settings no longer count as none.** The accounts are in the same file as the settings. When it couldn't be read, ImmichCtrl could close at the start or look signed out with the standard settings. Now it says so, changes nothing, and lets you try again or start over. Until then "Hide in screenshots" and "Hide in recent apps" count as on, and automatic backup waits; its schedule stays. A file that is only unreadable for a moment is tried again by itself.
 - The last good list of accounts is also kept in a copy. When the settings file is damaged or cut off, they come back from it, with their sign-ins as encrypted as before.
@@ -15,7 +19,7 @@ To publish a new version: bump `versionCode` and `versionName` in `app/build.gra
 - Network errors no longer show technical text with the server's address.
 - The regular check for admin alerts no longer stops and starts again each time ImmichCtrl starts.
 - **The Backup page says why photos stayed behind.** It showed how many still had to go, but not that the last backup had failed. It now shows when that was, how many photos stayed behind and why: the server sent them on to another address, refused them or is full, your sign-in no longer counts, the connection was lost, or a file couldn't be read. This stays there after a restart, until a backup goes through. The notification no longer says "Backup finished" when photos stayed behind.
-- **Automatic backup no longer stops without a word.** When the server refused a whole backup, for example because the sign-in had ended, or when you tapped "Stop", new photos no longer started a backup until ImmichCtrl was opened again.
+- **Automatic backup no longer stops without a word.** When the server refused a whole backup, for example because the sign-in had ended, or when you tapped "Stop", new photos no longer started a backup until ImmichCtrl started again or its check every six hours came round.
 - "Back up now" starts right away when an earlier try is waiting for its next turn. Before, it did nothing then.
 
 ### Security

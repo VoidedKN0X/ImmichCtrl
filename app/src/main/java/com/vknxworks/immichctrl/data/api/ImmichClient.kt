@@ -28,7 +28,23 @@ import com.vknxworks.immichctrl.Strings
 import com.vknxworks.immichctrl.R
 
 /** A real answer from the server that says no (wrong password, not found, not allowed). */
-class ApiException(message: String, val code: Int = 0, val redirected: Boolean = false) : Exception(message)
+class ApiException(message: String, val code: Int = 0, val redirected: Boolean = false, val noSuchRoute: Boolean = false) : Exception(message)
+
+/** The newest Immich this app has been tested with. A newer or unknown one is spoken to like this one. */
+const val NEWEST_MAJOR = 4
+
+/** For [ImmichClient.raw]: change something that exists. Up to Immich 3 that is a PUT, from 4 on a PATCH ([updateMethod]). */
+internal const val UPDATE = "UPDATE"
+
+/** Only for the routes marked [UPDATE]; the other PUTs are the same in every version. */
+internal fun updateMethod(serverMajor: Int): String = if (serverMajor >= 4) "PATCH" else "PUT"
+
+/**
+ * True when Immich itself says that it has no such route or method: its "Cannot PUT /api/assets". Nothing was done then.
+ * A photo that isn't there gets another answer, and so does a page from something in between.
+ */
+internal fun saysNoSuchRoute(code: Int, message: String?, method: String): Boolean =
+    code == 405 || (code == 404 && message?.startsWith("Cannot $method /") == true)
 
 /** A web page answered instead of Immich, for example the sign-in page of a proxy. */
 class WebPageException(message: String) : IOException(message)
@@ -50,8 +66,8 @@ object NoAuth
 
 /**
  * Talks to one Immich server as one user. [secret] is an access token (password and OAuth sign-in)
- * or an API key. Works with Immich 2.x and 3.x: requests only use endpoints both versions have,
- * and the models accept either version's shape.
+ * or an API key. Works with Immich 2.x, 3.x and 4.x: requests use endpoints that all of them have, except the ones
+ * marked [UPDATE], and the models accept every version's shape.
  */
 class ImmichClient(
     baseUrl: String,
@@ -69,8 +85,8 @@ class ImmichClient(
     /** Headers for requests made before an account exists (signing in to a server behind a proxy). */
     var extraHeaders: Map<String, String> = emptyMap()
 
-    /** Set once the server version is known; some request fields changed between 2.x and 3.x. */
-    @Volatile var serverMajor: Int = 3
+    /** Set once the server version is known; some requests differ between versions. */
+    @Volatile var serverMajor: Int = NEWEST_MAJOR
 
     val authHeader: Pair<String, String>
         get() = if (authType == AuthType.API_KEY) "x-api-key" to secret else "Authorization" to "Bearer $secret"
@@ -108,7 +124,8 @@ class ImmichClient(
             // Reading a body reads from the network: never on the main thread (NetworkOnMainThreadException).
             val body = withContext(Dispatchers.IO) { resp.body?.string().orEmpty() }
             resp.close()
-            throw ApiException(errorMessage(resp.code, body), resp.code)
+            val noRoute = saysNoSuchRoute(resp.code, serverMessage(body), call.request().method)
+            throw ApiException(errorMessage(resp.code, body), resp.code, noSuchRoute = noRoute)
         }
         return resp
     }
@@ -122,6 +139,32 @@ class ImmichClient(
         execute(req).use { resp -> withContext(Dispatchers.IO) { resp.body?.string().orEmpty() } }
 
     suspend fun raw(method: String, path: String, body: JsonElement? = null, vararg query: Pair<String, Any?>): String {
+        if (method != UPDATE) return send(method, path, body, *query)
+        val first = updateMethod(serverMajor)
+        return try {
+            send(first, path, body, *query)
+        } catch (e: ApiException) {
+            // The server may have been updated since its version was asked. It didn't do anything with this request, so it
+            // may go out again, but only in the other way.
+            if (!e.noSuchRoute) throw e
+            serverMajor = majorNow() ?: throw e
+            val second = updateMethod(serverMajor)
+            if (second == first) throw e
+            send(second, path, body, *query)
+        }
+    }
+
+    private suspend fun majorNow(): Int? = try {
+        serverVersion().major.takeIf { it > 0 }
+    } catch (e: IOException) {
+        null
+    } catch (e: ApiException) {
+        null
+    } catch (e: IllegalArgumentException) {
+        null // Not Immich's answer.
+    }
+
+    private suspend fun send(method: String, path: String, body: JsonElement?, vararg query: Pair<String, Any?>): String {
         val rb: RequestBody? = when {
             body != null -> body.toString().toRequestBody(JsonType)
             method == "GET" || method == "HEAD" -> null
@@ -156,12 +199,7 @@ class ImmichClient(
     private fun onlyAsks(path: String) = path.startsWith("/search/") || path == "/assets/bulk-upload-check"
 
     private fun errorMessage(code: Int, body: String): String {
-        val parsed = runCatching { ApiJson.parseToJsonElement(body) as? JsonObject }.getOrNull()
-        val msg = when (val m = parsed?.get("message")) {
-            is JsonPrimitive -> m.contentOrNull
-            is JsonArray -> m.mapNotNull { (it as? JsonPrimitive)?.contentOrNull }.joinToString("; ")
-            else -> null
-        }
+        val msg = serverMessage(body)
         return when {
             code == 401 -> msg?.let { Strings.str(R.string.not_signed_in_2, it) } ?: Strings.str(R.string.your_session_has_expired_sign_in)
             code == 403 -> msg ?: Strings.str(R.string.you_don_t_have_permission_to_do_that)
@@ -185,6 +223,18 @@ class ImmichClient(
 
     fun profileImageUrl(userId: String, changedAt: String? = null): String =
         url("/users/$userId/profile-image", "c" to changedAt).toString()
+}
+
+/** What the server says in [body]. Immich 4 lists what is wrong with a request's fields apart, in "errors". */
+internal fun serverMessage(body: String): String? {
+    val parsed = runCatching { ApiJson.parseToJsonElement(body) as? JsonObject }.getOrNull() ?: return null
+    val msg = when (val m = parsed["message"]) {
+        is JsonPrimitive -> m.contentOrNull
+        is JsonArray -> m.mapNotNull { (it as? JsonPrimitive)?.contentOrNull }.joinToString("; ")
+        else -> null
+    }
+    val errors = (parsed["errors"] as? JsonArray)?.mapNotNull { ((it as? JsonObject)?.get("message") as? JsonPrimitive)?.contentOrNull }.orEmpty()
+    return listOfNotNull(msg?.ifBlank { null }, errors.joinToString("; ").ifBlank { null }).joinToString(": ").ifEmpty { null }
 }
 
 suspend fun Call.await(): Response = suspendCancellableCoroutine { cont ->

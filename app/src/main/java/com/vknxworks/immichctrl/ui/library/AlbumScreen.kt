@@ -73,6 +73,7 @@ import com.vknxworks.immichctrl.data.api.AlbumDto
 import com.vknxworks.immichctrl.data.api.TimelineQuery
 import com.vknxworks.immichctrl.data.api.activities
 import com.vknxworks.immichctrl.data.api.addActivity
+import com.vknxworks.immichctrl.data.api.textOrNull
 import com.vknxworks.immichctrl.data.api.addAlbumUsers
 import com.vknxworks.immichctrl.data.api.album
 import com.vknxworks.immichctrl.data.api.createSharedLink
@@ -276,7 +277,7 @@ private fun AlbumContent(a: AlbumDto, onChanged: () -> Unit, onGone: () -> Unit)
     if (describing) {
         TextInputDialog(stringResource(R.string.description), stringResource(R.string.description), stringResource(R.string.save), initial = a.description, allowEmpty = true, singleLine = false, onDismiss = { describing = false }) { text ->
             describing = false
-            c.runTask { c.api.updateAlbum(a.id, "description" to text); onChanged() }
+            c.runTask { c.api.updateAlbum(a.id, "description" to textOrNull(text, c.api.serverMajor)); onChanged() }
         }
     }
     if (confirmDelete) {
@@ -293,7 +294,9 @@ private fun AlbumContent(a: AlbumDto, onChanged: () -> Unit, onGone: () -> Unit)
     if (confirmLeave) {
         ConfirmDialog(stringResource(R.string.leave_2, a.albumName), stringResource(R.string.you_ll_no_longer_see_this_album), stringResource(R.string.leave), onDismiss = { confirmLeave = false }) {
             confirmLeave = false
-            c.runTask(Strings.str(R.string.left_the_album)) { c.api.removeAlbumUser(a.id, "me"); onGone() }
+            c.runTask(Strings.str(R.string.left_the_album)) {
+                c.sessions.active.value?.account?.let { me -> c.api.removeAlbumUser(a.id, me.userId); onGone() }
+            }
         }
     }
     if (linkOptions) {

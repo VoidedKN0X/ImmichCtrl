@@ -33,6 +33,9 @@ fun obj(vararg pairs: Pair<String, Any?>): JsonObject =
 /** Explicit JSON null, for fields that must be cleared. */
 val Null: JsonElement = JsonNull
 
+/** A text field that may be emptied: Immich 4 wants null for that and is dropping the empty text, before it wasn't always allowed. */
+fun textOrNull(text: String, serverMajor: Int): Any = if (text.isEmpty() && serverMajor >= 4) Null else text
+
 internal suspend inline fun <reified T> ImmichClient.get(path: String, vararg q: Pair<String, Any?>): T =
     call("GET", path, serializer<T>(), null, *q)
 
@@ -79,7 +82,7 @@ suspend fun ImmichClient.oauthCallback(url: String, state: String, verifier: Str
 
 suspend fun ImmichClient.me(): UserMeDto = get("/users/me")
 suspend fun ImmichClient.users(): List<UserDto> = get("/users")
-suspend fun ImmichClient.updateMe(name: String) = sendUnit("PUT", "/users/me", obj("name" to name))
+suspend fun ImmichClient.updateMe(name: String) = sendUnit(UPDATE, "/users/me", obj("name" to name))
 
 // ---------- Timeline ----------
 
@@ -95,7 +98,7 @@ data class TimelineQuery(
     val withPartners: Boolean? = null,
     val withStacked: Boolean? = null,
     val order: String? = null,
-    /** "createdAt" sorts by upload date (Immich 3.x only); null means date taken. */
+    /** "createdAt" sorts by upload date (Immich 3 and newer); null means date taken. */
     val orderBy: String? = null,
 ) {
     fun params(): Array<Pair<String, Any?>> = arrayOf(
@@ -124,10 +127,10 @@ suspend fun ImmichClient.asset(id: String): AssetDto = get("/assets/$id")
 
 /** Updates one asset. Fields: isFavorite, visibility, description, rating, dateTimeOriginal, latitude, longitude. */
 suspend fun ImmichClient.updateAsset(id: String, vararg fields: Pair<String, Any?>): AssetDto =
-    send("PUT", "/assets/$id", obj(*fields))
+    send(UPDATE, "/assets/$id", obj(*fields))
 
 suspend fun ImmichClient.updateAssets(ids: Collection<String>, vararg fields: Pair<String, Any?>) =
-    sendUnit("PUT", "/assets", obj("ids" to ids.toList(), *fields))
+    sendUnit(UPDATE, "/assets", obj("ids" to ids.toList(), *fields))
 
 /** Moves to the trash, or deletes permanently when [force] (or when the server's trash is off). */
 suspend fun ImmichClient.deleteAssets(ids: Collection<String>, force: Boolean = false) =
@@ -175,7 +178,7 @@ suspend fun ImmichClient.removeFromAlbum(id: String, assetIds: Collection<String
 suspend fun ImmichClient.addAlbumUsers(id: String, userIds: Collection<String>, role: String = "editor"): AlbumDto =
     send("PUT", "/albums/$id/users", obj("albumUsers" to userIds.map { mapOf("userId" to it, "role" to role) }))
 
-/** userId "me" leaves an album shared with you. */
+/** Your own [userId] leaves an album shared with you ("me" only worked until Immich 3). */
 suspend fun ImmichClient.removeAlbumUser(id: String, userId: String) = sendUnit("DELETE", "/albums/$id/user/$userId")
 
 suspend fun ImmichClient.setAlbumUserRole(id: String, userId: String, role: String) =
@@ -207,7 +210,7 @@ suspend fun ImmichClient.personStats(id: String): PersonStatsDto = get("/people/
 
 /** Fields: name, isHidden, isFavorite, birthDate, featureFaceAssetId */
 suspend fun ImmichClient.updatePerson(id: String, vararg fields: Pair<String, Any?>): PersonDto =
-    send("PUT", "/people/$id", obj(*fields))
+    send(UPDATE, "/people/$id", obj(*fields))
 
 /** Folds [ids] into [into]: their faces become that person's. */
 suspend fun ImmichClient.mergePeople(into: String, ids: Collection<String>): List<BulkIdResultDto> =
@@ -339,7 +342,7 @@ suspend fun ImmichClient.ocr(id: String): List<OcrDto> = get("/assets/$id/ocr")
 suspend fun ImmichClient.stack(id: String): StackDto = get("/stacks/$id")
 suspend fun ImmichClient.createStack(assetIds: List<String>): StackDto = send("POST", "/stacks", obj("assetIds" to assetIds))
 suspend fun ImmichClient.setStackPrimary(id: String, assetId: String): StackDto =
-    send("PUT", "/stacks/$id", obj("primaryAssetId" to assetId))
+    send(UPDATE, "/stacks/$id", obj("primaryAssetId" to assetId))
 suspend fun ImmichClient.deleteStack(id: String) = sendUnit("DELETE", "/stacks/$id")
 suspend fun ImmichClient.removeFromStack(id: String, assetId: String) = sendUnit("DELETE", "/stacks/$id/assets/$assetId")
 
@@ -443,7 +446,7 @@ suspend fun ImmichClient.createApiKey(name: String, permissions: Collection<Stri
 
 /** Changes the name, the permissions, or both; null leaves a field as it is. */
 suspend fun ImmichClient.updateApiKey(id: String, name: String? = null, permissions: Collection<String>? = null): ApiKeyDto =
-    send("PUT", "/api-keys/$id", obj("name" to name, "permissions" to permissions?.toList()))
+    send(UPDATE, "/api-keys/$id", obj("name" to name, "permissions" to permissions?.toList()))
 
 suspend fun ImmichClient.deleteApiKey(id: String) = sendUnit("DELETE", "/api-keys/$id")
 

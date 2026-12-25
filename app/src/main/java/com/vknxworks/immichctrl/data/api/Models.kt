@@ -379,16 +379,11 @@ data class AlbumDto(
 @Serializable
 data class SearchAssetsDto(
     val items: List<AssetDto> = emptyList(),
-    val total: Int = 0,
-    val count: Int = 0,
     val nextPage: String? = null,
 )
 
 @Serializable
-data class SearchAlbumsDto(val items: List<AlbumDto> = emptyList(), val total: Int = 0)
-
-@Serializable
-data class SearchResponseDto(val assets: SearchAssetsDto = SearchAssetsDto(), val albums: SearchAlbumsDto = SearchAlbumsDto())
+data class SearchResponseDto(val assets: SearchAssetsDto = SearchAssetsDto())
 
 @Serializable
 data class ExploreItemDto(val value: String, val data: AssetDto)

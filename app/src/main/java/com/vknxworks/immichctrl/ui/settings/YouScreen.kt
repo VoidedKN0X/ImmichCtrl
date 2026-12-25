@@ -22,6 +22,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material.icons.outlined.PhotoCamera
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Devices
@@ -30,6 +31,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.ui.draw.clip
 import com.vknxworks.immichctrl.data.api.deleteProfileImage
+import com.vknxworks.immichctrl.data.api.NEWEST_MAJOR
 import com.vknxworks.immichctrl.data.api.majorVersion
 import com.vknxworks.immichctrl.data.api.setProfileImage
 import kotlinx.coroutines.Dispatchers
@@ -221,15 +223,15 @@ fun YouScreen() {
                 }
             }
 
-            // Immich changes its API between major versions; warn if this server is outside what the app knows.
+            // Immich changes its API between major versions: say so when this server is outside what the app was tested with.
             val major = majorVersion(acc.serverVersion)
-            if (major != null && major !in 2..3) {
+            if (major != null && major !in 2..NEWEST_MAJOR) {
                 Group {
                     GroupRow(
-                        stringResource(R.string.server_version_not_supported),
-                        stringResource(if (major > 3) R.string.server_too_new else R.string.server_too_old, acc.serverVersion.orEmpty()),
-                        icon = Icons.Outlined.Warning,
-                        iconTint = MaterialTheme.colorScheme.error,
+                        stringResource(if (major > NEWEST_MAJOR) R.string.server_newer else R.string.server_version_not_supported),
+                        stringResource(if (major > NEWEST_MAJOR) R.string.server_too_new else R.string.server_too_old, acc.serverVersion.orEmpty()),
+                        icon = if (major > NEWEST_MAJOR) Icons.Outlined.Info else Icons.Outlined.Warning,
+                        iconTint = if (major > NEWEST_MAJOR) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error,
                     )
                 }
             }

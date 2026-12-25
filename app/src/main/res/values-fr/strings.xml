@@ -843,8 +843,9 @@
     <string name="address_in_use_footer">L\'app utilise toujours l\'adresse choisie ici et ne change jamais d\'elle-même. Choisissez l\'adresse publique avant de quitter votre réseau domestique.</string>
     <string name="home_address_footer">L\'adresse de votre serveur sur votre réseau domestique, p. ex. son IP et son port : plus rapide, et elle fonctionne même sans internet. Enregistrez-la, puis choisissez-la sous Adresse utilisée. Laissez vide pour la supprimer.</string>
     <string name="http_home_address_body">Cette adresse utilise le HTTP simple. Tant que vous l\'utilisez, l\'app y envoie votre connexion et vos photos sans chiffrement, donc n\'importe qui sur ce réseau peut les lire. L\'app ne vérifie pas sur quel réseau vous êtes : sur un autre réseau, un autre appareil pourrait se trouver à la même adresse. Ne l\'utilisez que sur un réseau domestique de confiance, et choisissez l\'adresse publique avant de partir.</string>
-    <string name="server_too_new">Ce serveur exécute Immich %1$s. ImmichCtrl est conçu pour Immich 2.x et 3.x, donc certaines choses peuvent ne pas fonctionner. Vérifiez s\'il existe une mise à jour de l\'app.</string>
-    <string name="server_too_old">Ce serveur exécute Immich %1$s. ImmichCtrl est conçu pour Immich 2.x et 3.x, donc certaines choses peuvent ne pas fonctionner. Mettez à jour le serveur si possible.</string>
+    <string name="server_too_new">Ce serveur exécute Immich %1$s, une version plus récente que celles testées avec ImmichCtrl. L\'essentiel devrait continuer à fonctionner. Si quelque chose ne marche pas, vérifiez s\'il existe une mise à jour de l\'app.</string>
+    <string name="server_newer">Version plus récente d\'Immich</string>
+    <string name="server_too_old">Ce serveur exécute Immich %1$s. ImmichCtrl est conçu pour Immich 2.x, 3.x et 4.x, donc certaines choses peuvent ne pas fonctionner. Mettez à jour le serveur si possible.</string>
     <string name="disk_percent_full">Plein à %1$d%%</string>
     <plurals name="count_items">
         <item quantity="one">%1$s élément</item>

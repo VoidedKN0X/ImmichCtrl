@@ -4,7 +4,7 @@
 
 [![Latest release](https://img.shields.io/github/v/release/VoidedKN0X/ImmichCtrl?label=download)](https://github.com/VoidedKN0X/ImmichCtrl/releases/latest) ![Android 15+](https://img.shields.io/badge/Android-15%2B-3DDC84?logo=android&logoColor=white) [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue)](LICENSE) ![Telemetry-free](https://img.shields.io/badge/telemetry-none-brightgreen) [![Sponsor](https://img.shields.io/badge/sponsor-GitHub-ea4aaa?logo=githubsponsors&logoColor=white)](https://github.com/sponsors/VoidedKN0X)
 
-ImmichCtrl is an Android app for self-hosted [Immich](https://immich.app/) photo servers. Browse your timeline, back up your phone, edit and organise your photos, and keep albums for offline viewing. Works with Immich 2.x and 3.x.
+ImmichCtrl is an Android app for self-hosted [Immich](https://immich.app/) photo servers. Browse your timeline, back up your phone, edit and organise your photos, and keep albums for offline viewing. Works with Immich 2.x, 3.x and 4.x.
 
 Part of the [Ctrl series](#the-ctrl-series) by VKNXWorks.
 
@@ -44,7 +44,7 @@ Part of the [Ctrl series](#the-ctrl-series) by VKNXWorks.
 - **Offline albums**: keep an album on the phone and view it without a connection. Each offline album's list (its name and which photos are in it) is encrypted on the phone; the offline photos and videos themselves are ordinary files in the app's private storage
 - **Duplicate review**: see the copies Immich found side by side and choose which to keep
 - **On this device**: your phone's albums, with what's backed up and what isn't
-- Favourites, archive, trash, recently added (by upload date on Immich 3), videos, tags and folders
+- Favourites, archive, trash, recently added (by upload date on Immich 3 and newer), videos, tags and folders
 - **Locked folder** with PIN or fingerprint; moving a photo there also removes the copy on the phone
 - **People** (including people shared with you): name, hide and merge them, one at a time or several at once; **places** and a **map** with date and favourite filters (maps follow your server's map setting, and you can turn them off)
 - **Partner sharing**: people who share with you appear at the top of Library; tap one to see only their photos, kept separate from yours
@@ -80,13 +80,13 @@ Part of the [Ctrl series](#the-ctrl-series) by VKNXWorks.
 - **Notifications inbox**: your server's messages (failed backups, album invitations, notes from the admin), with mark as read and delete
 - Sign in with email and password, OAuth or an API key; tablet and foldable layout
 - **Back up and restore settings** to a file you keep: preferences only, never sign-in details or the app lock, and a restore shows what it would change first
-- A warning when the server's Immich version isn't supported
+- A note when the server's Immich version is older or newer than ImmichCtrl has been tested with
 - **English, Dutch, French and German**, following the phone's language (no language setting in the app; Android's own per-app language setting works)
 
 ## Requirements
 
 - Android 15 or newer, on a 64-bit ARM phone (nearly every phone from the last several years)
-- An Immich server, version 2.x or 3.x, or none: **Use without a server** makes ImmichCtrl the gallery for the photos on the phone
+- An Immich server, version 2.x, 3.x or 4.x, or none: **Use without a server** makes ImmichCtrl the gallery for the photos on the phone
 - Access to your photos and videos, only if you back up or show this phone's photos in the timeline
 
 ## Install
