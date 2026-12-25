@@ -1117,9 +1117,9 @@
     <string name="stays_locked">De vergrendelde map heeft de kopie van de server, maar deze kopieën op deze telefoon zijn nog te zien in andere apps:</string>
     <string name="stays_no_answer">Er is verder niets van deze telefoon verwijderd, want de server kon niet gevraagd worden. %1$s</string>
     <string name="trim_kept_on_phone">Uploaden lukte niet, dus het is op deze telefoon bewaard in Movies/ImmichCtrl. %1$s</string>
-    <string name="no_answer_outcome_unknown">De server antwoordde niet, dus het is niet zeker of dit is uitgevoerd. Kijk het eerst na voor je het opnieuw doet.</string>
+    <string name="no_answer_outcome_unknown">Het is niet zeker of dit is uitgevoerd: de server antwoordde niet. Kijk het eerst na voor je het opnieuw doet.</string>
     <string name="save_failed_storage">Dit kon niet worden bewaard. Kijk of de opslag van de telefoon vol is.</string>
-    <string name="page_answered">Er antwoordde een webpagina in plaats van Immich, dus dit is waarschijnlijk niet gebeurd.</string>
+    <string name="page_answered">Dit is waarschijnlijk niet gebeurd: er antwoordde een webpagina in plaats van Immich.</string>
     <string name="error_change_redirected">Niet uitgevoerd: de server stuurde deze wijziging door naar een ander adres (%1$s). Controleer het serveradres in ImmichCtrl.</string>
     <string name="settings_unreadable">Je instellingen kunnen niet gelezen worden</string>
     <string name="settings_unreadable_body">Het bestand met je instellingen is beschadigd of leeg. Er is niets gewijzigd. Zolang het niet gelezen kan worden, gelden de standaardinstellingen, met alles wat iets verbergt of beschermt ingeschakeld, en worden wijzigingen van instellingen niet bewaard. Je servers en hun aanmelding staan ook in dit bestand, dus tot dan kan ImmichCtrl geen verbinding maken.</string>

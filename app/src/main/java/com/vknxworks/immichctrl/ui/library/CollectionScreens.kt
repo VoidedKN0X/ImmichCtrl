@@ -243,7 +243,7 @@ fun LockedScreen() {
     val settings by c.settings.settings.collectAsStateWithLifecycle()
     val accountKey = c.sessions.active.collectAsStateWithLifecycle().value?.account?.key
     val bio = settings.lockedFolderBiometric && c.appLock.canUseBiometricPin()
-    fun rememberPin(pin: String) { if (bio && accountKey != null) c.appScope.launch { c.appLock.savePin(accountKey, pin) } }
+    fun rememberPin(pin: String) { if (bio && accountKey != null) c.runTask { c.appLock.savePin(accountKey, pin) } }
 
     if (unlocked) {
         SourceGrid(
@@ -276,7 +276,7 @@ fun LockedScreen() {
                             if (saved == null) { entering = true; return@launch }
                             runCatching { c.api.unlockSession(saved) }
                                 .onSuccess { error = null; unlocked = true }
-                                .onFailure { c.appLock.forgetPin(accountKey); error = it.friendlyMessage(); entering = true }
+                                .onFailure { runCatching { c.appLock.forgetPin(accountKey) }; error = it.friendlyMessage(); entering = true }
                         } else entering = true
                     },
                 )

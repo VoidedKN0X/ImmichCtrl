@@ -1101,9 +1101,9 @@
     <string name="stays_locked">Le dossier verrouillé contient la copie du serveur, mais ces copies sur ce téléphone restent visibles dans d\'autres applications :</string>
     <string name="stays_no_answer">Rien de plus n\'a été supprimé de ce téléphone, car le serveur n\'a pas pu être interrogé. %1$s</string>
     <string name="trim_kept_on_phone">L\'envoi a échoué, la vidéo est donc enregistrée sur ce téléphone dans Movies/ImmichCtrl. %1$s</string>
-    <string name="no_answer_outcome_unknown">Le serveur n\'a pas répondu, on ne sait donc pas si cela a été fait. Vérifiez avant de recommencer.</string>
+    <string name="no_answer_outcome_unknown">On ne sait pas si cela a été fait : le serveur n\'a pas répondu. Vérifiez avant de recommencer.</string>
     <string name="save_failed_storage">Impossible d\'enregistrer. Vérifiez si le stockage du téléphone est plein.</string>
-    <string name="page_answered">Une page web a répondu à la place de Immich : cela n\'a probablement pas été fait.</string>
+    <string name="page_answered">Cela n\'a probablement pas été fait : une page web a répondu à la place d\'Immich.</string>
     <string name="error_change_redirected">Non effectué : le serveur a renvoyé cette modification vers une autre adresse (%1$s). Vérifiez l\'adresse du serveur dans ImmichCtrl.</string>
     <string name="settings_unreadable">Vos réglages ne peuvent pas être lus</string>
     <string name="settings_unreadable_body">Le fichier de vos réglages est endommagé ou vide. Rien n\'a été modifié. Tant qu\'il ne peut pas être lu, les réglages par défaut s\'appliquent, avec tout ce qui masque ou protège activé, et les changements de réglages ne sont pas enregistrés. Vos serveurs et leur connexion sont aussi dans ce fichier : ImmichCtrl ne peut donc pas se connecter d\'ici là.</string>

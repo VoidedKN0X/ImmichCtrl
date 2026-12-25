@@ -1101,9 +1101,9 @@
     <string name="stays_locked">Der gesperrte Ordner enthält die Kopie des Servers, aber diese Kopien auf diesem Handy sind in anderen Apps noch zu sehen:</string>
     <string name="stays_no_answer">Von diesem Handy wurde nichts weiter entfernt, weil der Server nicht gefragt werden konnte. %1$s</string>
     <string name="trim_kept_on_phone">Das Hochladen ging nicht, daher ist es auf diesem Handy in Movies/ImmichCtrl gespeichert. %1$s</string>
-    <string name="no_answer_outcome_unknown">Der Server hat nicht geantwortet, daher ist nicht sicher, ob das ausgeführt wurde. Sieh erst nach, bevor du es noch einmal machst.</string>
+    <string name="no_answer_outcome_unknown">Es ist nicht sicher, ob das ausgeführt wurde: Der Server hat nicht geantwortet. Sieh erst nach, bevor du es noch einmal machst.</string>
     <string name="save_failed_storage">Das konnte nicht gespeichert werden. Prüfe, ob der Speicher des Handys voll ist.</string>
-    <string name="page_answered">Statt Immich hat eine Webseite geantwortet, das wurde also vermutlich nicht ausgeführt.</string>
+    <string name="page_answered">Das wurde vermutlich nicht ausgeführt: Statt Immich hat eine Webseite geantwortet.</string>
     <string name="error_change_redirected">Nicht ausgeführt: Der Server hat diese Änderung an eine andere Adresse weitergeleitet (%1$s). Prüfe die Serveradresse in ImmichCtrl.</string>
     <string name="settings_unreadable">Deine Einstellungen können nicht gelesen werden</string>
     <string name="settings_unreadable_body">Die Datei mit deinen Einstellungen ist beschädigt oder leer. Es wurde nichts geändert. Solange sie nicht gelesen werden kann, gelten die Standardeinstellungen, wobei alles eingeschaltet ist, was etwas verbirgt oder schützt, und Änderungen an Einstellungen werden nicht gespeichert. Deine Server und ihre Anmeldung stehen auch in dieser Datei, bis dahin kann ImmichCtrl sich also nicht verbinden.</string>

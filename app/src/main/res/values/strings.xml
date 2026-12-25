@@ -1117,9 +1117,9 @@
     <string name="stays_locked">The locked folder has the server\'s copy, but these copies on this phone can still be seen in other apps:</string>
     <string name="stays_no_answer">Nothing more was removed from this phone, because the server couldn\'t be asked. %1$s</string>
     <string name="trim_kept_on_phone">It couldn\'t be uploaded, so it is saved on this phone in Movies/ImmichCtrl. %1$s</string>
-    <string name="no_answer_outcome_unknown">The server didn\'t answer, so it isn\'t known whether this was carried out. Check first before you do it again.</string>
+    <string name="no_answer_outcome_unknown">It isn\'t known whether this was carried out: the server didn\'t answer. Check first before you do it again.</string>
     <string name="save_failed_storage">This couldn\'t be saved. Check whether the phone\'s storage is full.</string>
-    <string name="page_answered">A web page answered instead of Immich, so this was probably not done.</string>
+    <string name="page_answered">This was probably not done: a web page answered instead of Immich.</string>
     <string name="error_change_redirected">Not carried out: the server sent this change on to another address (%1$s). Check the server address in ImmichCtrl.</string>
     <string name="settings_unreadable">Your settings can\'t be read</string>
     <string name="settings_unreadable_body">The file with your settings is damaged or empty. Nothing was changed. Until it can be read, the standard settings count, with everything that hides or protects something turned on, and changes to settings aren\'t saved. Your servers and their sign-in are in this file too, so ImmichCtrl can\'t connect until then.</string>

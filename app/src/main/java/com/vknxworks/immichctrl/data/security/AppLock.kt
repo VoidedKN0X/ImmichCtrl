@@ -1,5 +1,6 @@
 package com.vknxworks.immichctrl.data.security
 
+import com.vknxworks.immichctrl.data.save
 import android.app.Activity
 import android.app.KeyguardManager
 import android.content.Context
@@ -367,7 +368,7 @@ class AppLock(private val context: Context, private val settings: SettingsReposi
      */
     suspend fun savePin(account: String, pin: String) {
         val enc = runCatching { BiometricPinCrypto.encrypt(pin) }.getOrNull() ?: return
-        settings.safe.edit {
+        settings.safe.save {
             it[pinKey(account)] = enc
             it.remove(legacyPinKey(account))
         }
@@ -375,7 +376,8 @@ class AppLock(private val context: Context, private val settings: SettingsReposi
 
     suspend fun hasSavedPin(account: String): Boolean {
         val prefs = settings.safe.data.first()
-        if (prefs[legacyPinKey(account)] != null) settings.safe.edit { it.remove(legacyPinKey(account)) }
+        // Tried again the next time when it can't be saved.
+        if (prefs[legacyPinKey(account)] != null) runCatching { settings.safe.save { it.remove(legacyPinKey(account)) } }
         return prefs[pinKey(account)] != null
     }
 
@@ -390,7 +392,7 @@ class AppLock(private val context: Context, private val settings: SettingsReposi
         } catch (e: Exception) {
             // New fingerprints were added or the screen lock was removed: the key is gone for good. Not when the phone's
             // secure storage only doesn't answer now.
-            if (!keystoreIsBusy(e)) forgetPin(account)
+            if (!keystoreIsBusy(e)) runCatching { forgetPin(account) }
             return null
         }
         val unlocked = suspendCancellableCoroutine<javax.crypto.Cipher?> { cont ->
@@ -417,8 +419,9 @@ class AppLock(private val context: Context, private val settings: SettingsReposi
         return runCatching { BiometricPinCrypto.decrypt(unlocked, enc) }.getOrNull()
     }
 
+    /** Throws a NotSavedException when it can't be saved: the PIN is still there then. */
     suspend fun forgetPin(account: String) {
-        settings.safe.edit {
+        settings.safe.save {
             it.remove(pinKey(account))
             it.remove(legacyPinKey(account))
         }

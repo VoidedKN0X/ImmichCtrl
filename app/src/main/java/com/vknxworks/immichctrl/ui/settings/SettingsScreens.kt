@@ -202,7 +202,7 @@ fun SettingsScreen() {
                 ) { v ->
                     if (!canBioPin) return@GroupSwitch
                     update { it.copy(lockedFolderBiometric = v) }
-                    if (!v) scope.launch { session?.account?.key?.let { c.appLock.forgetPin(it) } }
+                    if (!v) c.runTask { session?.account?.key?.let { c.appLock.forgetPin(it) } }
                 }
                 GroupSwitch(stringResource(R.string.read_only_mode), stringResource(R.string.only_the_timeline_nothing_can_be), s.readOnly, Icons.Outlined.ChildCare) { v ->
                     update { it.copy(readOnly = v) }
