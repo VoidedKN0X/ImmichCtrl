@@ -165,8 +165,13 @@ class BackupManager(
      */
     private fun activeKey(): String? = sessions.active.value?.account?.key
 
+    /** Set by "Stop" until the next run: Android only says from version 12 on why a run was ended, and a changed setting ends one too. */
+    @Volatile
+    var stoppedByYou = false
+
     /** "Stop": ends the run that is going on. Automatic backup stays on, for the next new photos and the next regular check. */
     fun cancel() {
+        stoppedByYou = true
         wm.cancelUniqueWork(MANUAL)
         scope.launch {
             val s = settings.current()

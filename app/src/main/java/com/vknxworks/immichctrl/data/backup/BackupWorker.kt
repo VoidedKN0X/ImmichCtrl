@@ -9,7 +9,6 @@ import androidx.core.app.NotificationCompat
 import androidx.exifinterface.media.ExifInterface
 import androidx.work.CoroutineWorker
 import androidx.work.ForegroundInfo
-import androidx.work.WorkInfo
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import com.vknxworks.immichctrl.R
@@ -154,12 +153,13 @@ class BackupWorker(context: Context, params: WorkerParameters) : CoroutineWorker
             keepReport()
             return Result.success(workDataOf(KEY_UPLOADED to 0))
         }
+        c.backup.stoppedByYou = false
         // If Android ends the app half-way, nothing below is reached: until then the last run counts as cut off.
         if (ofTheAlbums) c.backupReports.save(accountKey, BackupReport(System.currentTimeMillis(), mapOf(Why.CUT_OFF to todo.size)))
         try {
             return backup(client, accountKey, settings, todo, tally, recheck, all = todo.size == pending.size, done)
         } catch (e: kotlinx.coroutines.CancellationException) {
-            tally.add(if (stopReason == WorkInfo.STOP_REASON_CANCELLED_BY_APP) Why.STOPPED else if (stopReason == WorkInfo.STOP_REASON_CONSTRAINT_CONNECTIVITY) Why.NO_CONNECTION else Why.CUT_OFF)
+            tally.add(if (c.backup.stoppedByYou) Why.STOPPED else Why.CUT_OFF)
             throw e
         } finally {
             keepReport()
