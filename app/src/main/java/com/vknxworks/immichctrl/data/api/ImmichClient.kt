@@ -123,12 +123,15 @@ class ImmichClient(
         // A change goes out once: OkHttp would repeat it by itself when the connection ends before the answer.
         val once = if (method == "GET" || method == "HEAD" || onlyAsks(path)) null else Once(rb ?: "".toRequestBody(JsonType))
         val req = request(url(path, *query)).method(method, once ?: rb).build()
-        return try {
+        val text = try {
             executeText(req)
         } catch (e: IOException) {
             if (once?.sent == true && !path.startsWith("/auth/") && !path.startsWith("/oauth/")) throw IOException(Strings.str(R.string.no_answer_outcome_unknown), e)
             throw e
         }
+        // A page from something in between (a proxy's sign-in) isn't the server's answer, also with "200 OK".
+        if (once != null && text.trimStart().startsWith("<")) throw IOException(Strings.str(R.string.page_answered))
+        return text
     }
 
     suspend fun <T> call(

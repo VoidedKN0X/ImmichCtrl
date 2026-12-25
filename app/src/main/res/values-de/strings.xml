@@ -1102,4 +1102,5 @@
     <string name="trim_kept_on_phone">Das Hochladen ging nicht, daher ist es auf diesem Handy in Movies/ImmichCtrl gespeichert. %1$s</string>
     <string name="no_answer_outcome_unknown">Der Server hat nicht geantwortet, daher ist nicht sicher, ob das ausgeführt wurde. Sieh erst nach, bevor du es noch einmal machst.</string>
     <string name="save_failed_storage">Das konnte nicht gespeichert werden. Prüfe, ob der Speicher des Handys voll ist.</string>
+    <string name="page_answered">Statt Immich hat eine Webseite geantwortet, das wurde also vermutlich nicht ausgeführt.</string>
 </resources>

@@ -1102,4 +1102,5 @@
     <string name="trim_kept_on_phone">L\'envoi a échoué, la vidéo est donc enregistrée sur ce téléphone dans Movies/ImmichCtrl. %1$s</string>
     <string name="no_answer_outcome_unknown">Le serveur n\'a pas répondu, on ne sait donc pas si cela a été fait. Vérifiez avant de recommencer.</string>
     <string name="save_failed_storage">Impossible d\'enregistrer. Vérifiez si le stockage du téléphone est plein.</string>
+    <string name="page_answered">Une page web a répondu à la place de Immich : cela n\'a probablement pas été fait.</string>
 </resources>
