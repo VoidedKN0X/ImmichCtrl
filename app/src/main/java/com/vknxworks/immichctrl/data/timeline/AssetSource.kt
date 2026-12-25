@@ -1,5 +1,6 @@
 package com.vknxworks.immichctrl.data.timeline
 
+import com.vknxworks.immichctrl.ui.components.friendlyMessage
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -147,7 +148,7 @@ abstract class AssetSource(val key: String, protected val scope: CoroutineScope)
         }
     }
 
-    protected fun Throwable.readable(): String = message ?: this::class.simpleName ?: Strings.str(R.string.couldn_t_load)
+    protected fun Throwable.readable(): String = friendlyMessage()
 }
 
 /**

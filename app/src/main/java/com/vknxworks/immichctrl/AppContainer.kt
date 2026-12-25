@@ -36,6 +36,8 @@ import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -300,8 +302,15 @@ class AppContainer(val context: Context) {
         }
         // Admin alerts run only while an admin account is signed in and they're turned on.
         appScope.launch {
-            combine(sessions.active, settings.settings) { s, st -> s?.account?.isAdmin == true && st.adminAlerts }
+            // Only once the accounts and settings were read: before that nobody seems signed in, and the check that
+            // just started this process would stop itself. With the sign-in only locked, the schedule stays as it is.
+            sessions.ready.first { it }
+            combine(sessions.active, sessions.accounts, settings.stored) { s, all, st ->
+                if (s == null && all.isNotEmpty() && st.adminAlerts) null else s?.account?.isAdmin == true && st.adminAlerts
+            }
+                .filterNotNull()
                 .distinctUntilChanged()
+                .catch { }
                 .collect { AdminAlertsWorker.schedule(context, it) }
         }
         appScope.launch(Dispatchers.Main) {

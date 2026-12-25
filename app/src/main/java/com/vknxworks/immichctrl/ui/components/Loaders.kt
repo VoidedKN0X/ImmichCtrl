@@ -57,6 +57,8 @@ sealed interface Load<out T> {
     data class Err(val message: String) : Load<Nothing>
 }
 
+internal val OKHTTP_WORDS = Regex("(?i)^unexpected end of stream|^stream was reset|^canceled$|^timeout$|^(socket )?closed$| on https?://")
+
 fun Throwable.friendlyMessage(): String = when (this) {
     is ApiException -> message ?: Strings.str(R.string.server_error_2)
     is UnknownHostException -> Strings.str(R.string.can_t_reach_the_server_check_the)
@@ -65,7 +67,9 @@ fun Throwable.friendlyMessage(): String = when (this) {
     is java.net.ConnectException -> Strings.str(R.string.connection_refused_is_the_server)
     is java.net.SocketTimeoutException -> Strings.str(R.string.the_server_took_too_long_to_respond)
     is javax.net.ssl.SSLException -> Strings.str(R.string.secure_connection_failed_2, message ?: Strings.str(R.string.certificate_problem))
-    is IOException -> message ?: Strings.str(R.string.network_error)
+    is java.net.SocketException, is java.io.EOFException, is java.net.ProtocolException, is okhttp3.internal.http2.StreamResetException -> Strings.str(R.string.network_error)
+    // OkHttp's own words, in English and with the server's address ("unexpected end of stream on http://...").
+    is IOException -> message?.takeUnless { OKHTTP_WORDS.containsMatchIn(it) } ?: Strings.str(R.string.network_error)
     else -> message ?: this::class.simpleName ?: Strings.str(R.string.something_went_wrong)
 }
 

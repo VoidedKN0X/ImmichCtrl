@@ -1,5 +1,6 @@
 package com.vknxworks.immichctrl.data.sync
 
+import com.vknxworks.immichctrl.ui.components.friendlyMessage
 import android.content.Context
 import com.vknxworks.immichctrl.data.api.ApiException
 import com.vknxworks.immichctrl.data.api.ApiJson
@@ -304,7 +305,7 @@ class SyncEngine(private val context: Context, private val scope: CoroutineScope
             // Stopped on purpose (account switch, sign-out, app locked): the closed stream isn't a failure.
             currentCoroutineContext().ensureActive()
             if (db !== d) return
-            post(d, Status.Failed(e.message ?: e::class.simpleName.orEmpty(), items))
+            post(d, Status.Failed(e.friendlyMessage(), items))
         }
     }
 
