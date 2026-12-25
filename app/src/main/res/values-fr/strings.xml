@@ -1103,5 +1103,5 @@
     <string name="no_answer_outcome_unknown">Le serveur n\'a pas répondu, on ne sait donc pas si cela a été fait. Vérifiez avant de recommencer.</string>
     <string name="save_failed_storage">Impossible d\'enregistrer. Vérifiez si le stockage du téléphone est plein.</string>
     <string name="page_answered">Une page web a répondu à la place de Immich : cela n\'a probablement pas été fait.</string>
-    <string name="error_change_redirected">Le serveur a renvoyé cette modification vers une autre adresse (%1$s), elle n\'a donc pas été effectuée. Vérifiez l\'adresse du serveur dans ImmichCtrl.</string>
+    <string name="error_change_redirected">Non effectué : le serveur a renvoyé cette modification vers une autre adresse (%1$s). Vérifiez l\'adresse du serveur dans ImmichCtrl.</string>
 </resources>
