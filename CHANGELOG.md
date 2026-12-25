@@ -4,6 +4,22 @@ All notable changes to ImmichCtrl. Builds 0.2.5 and earlier were numbered by Git
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
+## v0.21.5 (2026-12-25)
+
+### Fixed
+- **Damaged settings no longer count as none.** The accounts are in the same file as the settings. When it couldn't be read, ImmichCtrl could close at the start or look signed out with the standard settings. Now it says so, changes nothing, and lets you try again or start over. Until then "Hide in screenshots" and "Hide in recent apps" count as on, and automatic backup waits; its schedule stays. A file that is only unreadable for a moment is tried again by itself.
+- The last good list of accounts is also kept in a copy. When the settings file is damaged or cut off, they come back from it, with their sign-ins as encrypted as before.
+- **A change or upload that the server sends on to another address is no longer taken for done.** ImmichCtrl now says that it wasn't carried out.
+- A web page that something in between sends, such as a proxy's sign-in page, is no longer taken as the server's answer to a change.
+- When the phone's storage is full, a change to the settings or accounts is refused with a message, and everything stays as it was saved.
+- Network errors no longer show technical text with the server's address.
+- The regular check for admin alerts no longer stops and starts again each time ImmichCtrl starts.
+
+### Security
+- **The app lock only goes off once that is saved.** On a phone with full storage, turning it off could delete its keys although "off" wasn't saved, and at the next start no PIN opened the lock any more. Now the lock stays on, your PIN keeps working, and ImmichCtrl says so.
+- **A damaged lock file no longer opens the app.** Android reads such a file as an empty one, so ImmichCtrl took it for "no app lock". The lock is now saved in two places with a checksum. If one is damaged, the other counts and your PIN keeps working. If both are, the app stays locked.
+- Signing out of the last account also deletes the checksums of this phone's photos that were kept for backups.
+
 ## v0.21.4 (2026-12-25)
 
 Checked before this release was published, on a Samsung Galaxy S9 with a made-up photo server and made-up photos. With 0.21.3, "Delete from this phone only" offered to remove a photo that had been edited after its backup, and the timeline showed it as backed up. With this version: that photo and one whose place in the phone's media library now belongs to another photo are shown as only on this phone; a photo that is only in the server's trash stayed, and so did one when the server gave no answer; an unchanged, backed up photo was removed after Android's own question. Moving an edited photo to the locked folder left its copy on the phone and said so, and an unchanged one went with it. A photo only on this phone that changed while the question was open stayed. Free up space offered only the two unchanged photos and named the one in the server's trash. A build like the released one, updated from 0.21.3 with the app lock on: the PIN and the sign-in were kept, also after a restart, and a wrong PIN was refused. Not tried on a phone: a trimmed clip whose upload fails, saving proxy headers when that isn't possible, real photo servers, and the new messages in Dutch, German and French. That a change goes out once was checked with unit tests only.
