@@ -7,6 +7,7 @@ import kotlinx.serialization.DeserializationStrategy
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
@@ -38,6 +39,18 @@ internal const val UPDATE = "UPDATE"
 
 /** Only for the routes marked [UPDATE]; the other PUTs are the same in every version. */
 internal fun updateMethod(serverMajor: Int): String = if (serverMajor >= 4) "PATCH" else "PUT"
+
+/** [body] was made for the other way: an emptied name or description is null from Immich 4 on, and "" before ([textOrNull]). */
+internal fun emptiedFor(body: JsonElement?, serverMajor: Int): JsonElement? {
+    if (body !is JsonObject) return body
+    return JsonObject(body.mapValues { (k, v) ->
+        if ((k == "name" || k == "description") && (v is JsonNull || v == JsonPrimitive(""))) {
+            if (serverMajor >= 4) JsonNull else JsonPrimitive("")
+        } else {
+            v
+        }
+    })
+}
 
 /**
  * True when Immich itself says that it has no such route or method: its "Cannot PUT /api/assets". Nothing was done then.
@@ -147,10 +160,12 @@ class ImmichClient(
             // The server may have been updated since its version was asked. It didn't do anything with this request, so it
             // may go out again, but only in the other way.
             if (!e.noSuchRoute) throw e
-            serverMajor = majorNow() ?: throw e
-            val second = updateMethod(serverMajor)
+            val told = majorNow()?.also { serverMajor = it }
+            // A server that doesn't tell its version did say which way it isn't. That guess isn't kept.
+            val major = told ?: if (first == updateMethod(NEWEST_MAJOR)) NEWEST_MAJOR - 1 else NEWEST_MAJOR
+            val second = updateMethod(major)
             if (second == first) throw e
-            send(second, path, body, *query)
+            send(second, path, emptiedFor(body, major), *query)
         }
     }
 

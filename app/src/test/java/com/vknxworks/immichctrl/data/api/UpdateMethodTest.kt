@@ -13,10 +13,12 @@ import org.junit.Test
 /** A server on this computer that knows only one of PUT and PATCH, as Immich 3 and 4 do. */
 class UpdateMethodTest {
     private val seen = Collections.synchronizedList(mutableListOf<String>())
+    private val bodies = Collections.synchronizedList(mutableListOf<String>())
 
     /** [answer] gets "METHOD /path" and returns the status and the body; null: takes the request and hangs up. */
     private fun server(knownMajor: Int, answer: (String) -> Pair<Int, String>?, block: suspend (ImmichClient) -> Unit) {
         seen.clear()
+        bodies.clear()
         ServerSocket(0, 50, InetAddress.getByName("127.0.0.1")).use { s ->
             thread(isDaemon = true) {
                 while (!s.isClosed) {
@@ -31,7 +33,8 @@ class UpdateMethodTest {
                                 if (h.isNullOrEmpty()) break
                                 if (h.startsWith("Content-Length:", true)) length = h.substringAfter(':').trim().toInt()
                             }
-                            repeat(length) { r.read() }
+                            val body = CharArray(length) { r.read().toChar() }
+                            if (length > 0) bodies += String(body)
                             seen += first
                             val a = answer(first) ?: return@use
                             it.getOutputStream().write("HTTP/1.1 ${a.first} x\r\nConnection: close\r\nContent-Type: application/json\r\nContent-Length: ${a.second.length}\r\n\r\n${a.second}".toByteArray())
@@ -84,19 +87,36 @@ class UpdateMethodTest {
         }
     }
 
-    @Test fun theSameVersionOrNoAnswerAboutItSendsNothingAgain() {
+    @Test fun theSameVersionSendsNothingAgain() {
         val missing = { r: String -> 404 to """{"message":"Cannot $r"}""" }
         server(3, { r -> if (r.endsWith("version")) 200 to """{"major":3}""" else missing(r) }) { c ->
             assertTrue((runCatching { c.updateMe("Alice") }.exceptionOrNull() as ApiException).noSuchRoute)
         }
         assertEquals(listOf("PUT /api/users/me", "GET /api/server/version"), seen.toList())
-        for (version in listOf("{}", "<html></html>", null)) {
-            server(3, { r -> if (r.endsWith("version")) version?.let { 200 to it } else missing(r) }) { c ->
-                assertTrue((runCatching { c.updateMe("Alice") }.exceptionOrNull() as ApiException).noSuchRoute)
-                assertEquals(3, c.serverMajor)
+    }
+
+    /** The answer itself says which way it isn't: the other one is tried once, and the guess isn't kept. */
+    @Test fun aServerThatNeverTellsItsVersionGetsTheOtherWayOnce() {
+        for (version in listOf("{}", "<html></html>", null)) for ((had, has) in listOf(4 to 3, 3 to 4)) {
+            val known = immich(has)
+            server(had, { r -> if (r.endsWith("version")) version?.let { 200 to it } else known(r) }) { c ->
+                assertEquals("a", c.updateAsset("a", "description" to textOrNull("", c.serverMajor)).id)
+                assertEquals(listOf(had, has).map { "${updateMethod(it)} /api/assets/a" }, seen.filter { "/assets/" in it })
+                assertEquals(listOf(had, has).map { if (it >= 4) """{"description":null}""" else """{"description":""}""" }, bodies.toList())
+                assertEquals(had, c.serverMajor)
             }
-            assertEquals(1, seen.count { "/users/me" in it })
+            server(had, { r -> if (r.endsWith("version")) version?.let { 200 to it } else 404 to """{"message":"Cannot $r"}""" }) { c ->
+                assertTrue((runCatching { c.updateMe("Alice") }.exceptionOrNull() as ApiException).noSuchRoute)
+            }
+            assertEquals("knows neither way", 2, seen.count { "/users/me" in it })
         }
+    }
+
+    /** Only an emptied name or description changes; null means something of its own elsewhere. */
+    @Test fun theSecondTryHasItsOwnEmptiedText() {
+        val b = obj("name" to "", "description" to Null, "rating" to Null, "city" to "", "isFavorite" to true)
+        assertEquals("""{"name":"","description":"","rating":null,"city":"","isFavorite":true}""", emptiedFor(b, 3).toString())
+        assertEquals("""{"name":null,"description":null,"rating":null,"city":"","isFavorite":true}""", emptiedFor(b, 4).toString())
     }
 
     /** Taken without an answer: it may have been done, so it isn't sent again in either way. */
