@@ -72,8 +72,6 @@ import com.vknxworks.immichctrl.ui.nav.LocalNavigator
 import com.vknxworks.immichctrl.ui.nav.MemoryRoute
 import com.vknxworks.immichctrl.ui.nav.YouRoute
 import com.vknxworks.immichctrl.ui.theme.Gutter
-import java.time.OffsetDateTime
-import java.time.format.DateTimeFormatter
 import androidx.compose.ui.res.stringResource
 import com.vknxworks.immichctrl.Strings
 import com.vknxworks.immichctrl.R
@@ -104,7 +102,7 @@ fun PhotosScreen() {
     var toggleReadOnly by remember { mutableStateOf(false) }
     val memories = rememberLoader("memories") {
         if (!settings.showMemories) emptyList()
-        else c.api.memories(OffsetDateTime.now().format(DateTimeFormatter.ISO_OFFSET_DATE_TIME)).filter { it.assets.isNotEmpty() }
+        else c.api.memories().filter { it.assets.isNotEmpty() }
     }
     val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val backingUp = work.any { it.state == WorkInfo.State.RUNNING }

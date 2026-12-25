@@ -229,7 +229,20 @@ suspend fun ImmichClient.setPeopleHidden(ids: Collection<String>, hidden: Boolea
 
 // ---------- Memories, map, places ----------
 
-suspend fun ImmichClient.memories(forIso: String): List<MemoryDto> = get("/memories", "for" to forIso)
+/**
+ * What there is for this day. Up to Immich 3.0 the server wants the moment, from 3.1 on only the date, and each refuses
+ * the other with a 400. Only the major version is known here, so after a 400 the other form is asked for once.
+ */
+suspend fun ImmichClient.memories(now: java.time.OffsetDateTime = java.time.OffsetDateTime.now()): List<MemoryDto> {
+    val forms = listOf(now.toLocalDate().toString(), now.format(java.time.format.DateTimeFormatter.ISO_OFFSET_DATE_TIME))
+        .let { if (serverMajor >= 3) it else it.reversed() }
+    return try {
+        get("/memories", "for" to forms[0])
+    } catch (e: ApiException) {
+        if (e.code != 400) throw e
+        get("/memories", "for" to forms[1])
+    }
+}
 
 suspend fun ImmichClient.mapMarkers(withPartners: Boolean, withSharedAlbums: Boolean, isFavorite: Boolean? = null): List<MapMarkerDto> =
     get("/map/markers", "withPartners" to withPartners, "withSharedAlbums" to withSharedAlbums, "isFavorite" to isFavorite)

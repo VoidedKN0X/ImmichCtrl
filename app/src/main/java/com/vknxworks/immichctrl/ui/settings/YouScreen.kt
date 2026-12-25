@@ -232,6 +232,7 @@ fun YouScreen() {
                         stringResource(if (major > NEWEST_MAJOR) R.string.server_too_new else R.string.server_too_old, acc.serverVersion.orEmpty()),
                         icon = if (major > NEWEST_MAJOR) Icons.Outlined.Info else Icons.Outlined.Warning,
                         iconTint = if (major > NEWEST_MAJOR) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error,
+                        subtitleMaxLines = 8,
                     )
                 }
             }

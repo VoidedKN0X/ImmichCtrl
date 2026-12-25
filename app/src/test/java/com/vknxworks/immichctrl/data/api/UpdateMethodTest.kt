@@ -115,4 +115,24 @@ class UpdateMethodTest {
         assertEquals("a; b", serverMessage("""{"message":["a","b"],"error":"Bad Request","statusCode":400}"""))
         assertEquals(null, serverMessage("<html>"))
     }
+
+    /** "On this day": a moment up to Immich 3.0, only the date from 3.1 on. */
+    @Test fun memoriesAreAskedForTheWayTheServerWants() {
+        val now = java.time.OffsetDateTime.parse("2026-12-25T21:30:00+01:00")
+        val date = "GET /api/memories?for=2026-12-25"
+        fun wants(dateOnly: Boolean): (String) -> Pair<Int, String> = { r ->
+            if ((r == date) == dateOnly) 200 to """[{"id":"m","type":"on_this_day","memoryAt":"2024-12-25T00:00:00.000Z","assets":[],"data":{"year":2024}}]"""
+            else 400 to """{"message":"Validation failed"}"""
+        }
+        for ((major, dateOnly, times) in listOf(Triple(4, true, 1), Triple(3, true, 1), Triple(3, false, 2), Triple(2, false, 1), Triple(2, true, 2)))
+            server(major, wants(dateOnly)) {
+                assertEquals("m", it.memories(now).single().id)
+                assertEquals("$major $dateOnly", times, seen.size)
+                assertEquals(dateOnly, seen.last() == date)
+            }
+        server(4, { 500 to "{}" }) {
+            assertTrue(runCatching { it.memories(now) }.isFailure)
+            assertEquals("only after a 400", 1, seen.size)
+        }
+    }
 }
