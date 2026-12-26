@@ -162,6 +162,9 @@ suspend fun ImmichClient.runAssetJob(ids: Collection<String>, name: String) =
 suspend fun ImmichClient.uploadCheck(items: List<Pair<String, String>>): UploadCheckDto =
     send("POST", "/assets/bulk-upload-check", obj("assets" to items.map { mapOf("id" to it.first, "checksum" to it.second) }))
 
+/** The server can stop making parts of a video that isn't watched any more. */
+suspend fun ImmichClient.endStream(assetId: String, session: String) = sendUnit("DELETE", "/assets/$assetId/video/stream/$session")
+
 // ---------- Albums ----------
 
 suspend fun ImmichClient.albums(assetId: String? = null): List<AlbumDto> = get("/albums", "assetId" to assetId)

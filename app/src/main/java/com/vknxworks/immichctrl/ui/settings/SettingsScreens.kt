@@ -85,6 +85,7 @@ fun SettingsScreen() {
     val c = LocalContext.current.container
     val scope = rememberCoroutineScope()
     val s by c.settings.settings.collectAsStateWithLifecycle()
+    val features by c.features.collectAsStateWithLifecycle()
     fun update(t: (AppSettings) -> AppSettings) { c.runTask { c.settings.update(t) } }
     val context = LocalContext.current
     val nav = LocalNavigator.current
@@ -230,6 +231,9 @@ fun SettingsScreen() {
                 }
                 GroupSwitch(stringResource(R.string.play_videos_automatically), null, s.autoPlayVideos, Icons.Outlined.PlayCircle) { v -> update { it.copy(autoPlayVideos = v) } }
                 GroupSwitch(stringResource(R.string.loop_videos), null, s.loopVideos, Icons.Outlined.Repeat) { v -> update { it.copy(loopVideos = v) } }
+                if (features.streaming) {
+                    GroupChoice(stringResource(R.string.video_quality), com.vknxworks.immichctrl.data.settings.VideoQuality.entries.map { it to it.label }, s.videoQuality, Icons.Outlined.HighQuality) { v -> update { it.copy(videoQuality = v) } }
+                }
             }
             Group(stringResource(R.string.on_this_phone)) {
                 GroupSwitch(stringResource(R.string.show_photos_from_this_phone), stringResource(R.string.photos_not_backed_up_yet_appear_in), s.showLocal, Icons.Outlined.PhoneAndroid) { v ->

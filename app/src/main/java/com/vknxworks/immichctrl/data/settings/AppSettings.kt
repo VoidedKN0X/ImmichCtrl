@@ -40,6 +40,13 @@ enum class ShareSize(@androidx.annotation.StringRes val labelRes: Int) {
     val label: String get() = Strings.str(labelRes)
 }
 
+/** How a video on the server is played. [lines]: the most lines of the picture, 0 for whatever the connection takes. */
+enum class VideoQuality(@androidx.annotation.StringRes val labelRes: Int, val lines: Int = 0) {
+    ORIGINAL(R.string.original), AUTO(R.string.video_auto), P1080(R.string.video_1080, 1080), P720(R.string.video_720, 720), P480(R.string.video_480, 480);
+
+    val label: String get() = Strings.str(labelRes)
+}
+
 enum class AlbumSort(@androidx.annotation.StringRes val labelRes: Int) {
     ACTIVITY(R.string.recent_activity), NAME(R.string.name), CREATED(R.string.date_created),
     NEWEST(R.string.newest_photo), OLDEST(R.string.oldest_photo), COUNT(R.string.most_items);
@@ -63,6 +70,7 @@ data class AppSettings(
     val loadOriginal: Boolean = false,
     val autoPlayVideos: Boolean = true,
     val loopVideos: Boolean = true,
+    val videoQuality: VideoQuality = VideoQuality.ORIGINAL,
     val confirmDelete: Boolean = true,
     val shareSize: ShareSize = ShareSize.ASK,
     /** Remove GPS location from photos sent to other apps. */
@@ -145,6 +153,7 @@ class SettingsRepository(private val context: Context, scope: CoroutineScope) {
         val loop = booleanPreferencesKey("loop_videos")
         val confirmDelete = booleanPreferencesKey("confirm_delete")
         val shareSize = stringPreferencesKey("share_size")
+        val videoQuality = stringPreferencesKey("video_quality")
         val shareStripLocation = booleanPreferencesKey("share_strip_location")
         val cache = intPreferencesKey("cache_mb")
         val albumSort = stringPreferencesKey("album_sort")
@@ -234,6 +243,7 @@ class SettingsRepository(private val context: Context, scope: CoroutineScope) {
         loopVideos = this[K.loop] ?: true,
         confirmDelete = this[K.confirmDelete] ?: true,
         shareSize = enumOr(this[K.shareSize], ShareSize.ASK),
+        videoQuality = enumOr(this[K.videoQuality], VideoQuality.ORIGINAL),
         shareStripLocation = this[K.shareStripLocation] ?: true,
         cacheMb = this[K.cache] ?: 1024,
         albumSort = enumOr(this[K.albumSort], AlbumSort.ACTIVITY),
@@ -297,6 +307,7 @@ class SettingsRepository(private val context: Context, scope: CoroutineScope) {
             p[K.loop] = s.loopVideos
             p[K.confirmDelete] = s.confirmDelete
             p[K.shareSize] = s.shareSize.name
+            p[K.videoQuality] = s.videoQuality.name
             p[K.shareStripLocation] = s.shareStripLocation
             p[K.cache] = s.cacheMb
             p[K.albumSort] = s.albumSort.name

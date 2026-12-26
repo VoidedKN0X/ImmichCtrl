@@ -42,6 +42,7 @@ internal fun settingsFrom(now: JsonObject?, features: JsonObject?, config: JsonO
         reverseGeocoding = now.flag("reverseGeocoding.enabled") ?: features.flag("reverseGeocoding") ?: false,
         search = features.flag("search") ?: true,
         duplicateDetection = now.all("$ML.enabled", "$ML.clip.enabled", "$ML.duplicateDetection.enabled") ?: features.flag("duplicateDetection") ?: false,
+        streaming = now.flag("ffmpeg.realtime.enabled") ?: features.flag("realtimeTranscoding") ?: false,
         ocr = now.all("$ML.enabled", "$ML.ocr.enabled") ?: features.flag("ocr") ?: false,
     ),
     ServerConfigDto(

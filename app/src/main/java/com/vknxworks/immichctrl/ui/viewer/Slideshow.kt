@@ -103,6 +103,7 @@ private fun Slide(asset: Asset, playing: Boolean, onVideoEnd: () -> Unit) {
         VideoPlayer(
             videoAssetId = localFile ?: asset.id,
             isUri = localFile != null,
+            inChosenQuality = true,
             active = playing,
             autoPlay = true,
             loop = false,

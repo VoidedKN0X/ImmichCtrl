@@ -1212,4 +1212,10 @@
     <string name="more_failed">Der Rest konnte nicht geladen werden</string>
     <string name="stack_edited">Bearbeitete Fotos stapeln</string>
     <string name="stack_edited_sub">Ein Foto, das du nach dem Sichern bearbeitest, kommt auf die erste Version</string>
+    <string name="video_quality">Videoqualität</string>
+    <string name="video_auto">Passt sich der Verbindung an</string>
+    <string name="video_1080">Bis 1080p</string>
+    <string name="video_720">Bis 720p</string>
+    <string name="video_480">Bis 480p</string>
+    <string name="video_original_instead">Das Original läuft: Es kam keine kleinere Version</string>
 </resources>

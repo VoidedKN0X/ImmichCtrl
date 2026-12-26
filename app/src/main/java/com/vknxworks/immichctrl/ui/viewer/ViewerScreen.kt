@@ -254,6 +254,7 @@ fun ViewerScreen(sourceKey: String, startIndex: Int, startId: String) {
                     VideoPlayer(
                         videoAssetId = localFile ?: a.id,
                         isUri = localFile != null,
+                        inChosenQuality = true,
                         active = pager.settledPage == page,
                         autoPlay = settings.autoPlayVideos,
                         loop = settings.loopVideos,

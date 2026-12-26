@@ -1212,4 +1212,10 @@
     <string name="more_failed">Le reste n\'a pas pu être chargé</string>
     <string name="stack_edited">Empiler les photos modifiées</string>
     <string name="stack_edited_sub">Une photo modifiée après la sauvegarde se place sur la première version</string>
+    <string name="video_quality">Qualité vidéo</string>
+    <string name="video_auto">S\'adapte à la connexion</string>
+    <string name="video_1080">Jusqu\'à 1080p</string>
+    <string name="video_720">Jusqu\'à 720p</string>
+    <string name="video_480">Jusqu\'à 480p</string>
+    <string name="video_original_instead">Lecture de l\'original : pas de version réduite</string>
 </resources>

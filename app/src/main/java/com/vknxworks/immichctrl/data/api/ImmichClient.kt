@@ -254,6 +254,9 @@ class ImmichClient(
 
     fun videoUrl(assetId: String): String = url("/assets/$assetId/video/playback").toString()
 
+    /** The video in parts of several sizes, made while it is watched. */
+    fun streamUrl(assetId: String): String = url("/assets/$assetId/video/stream/main.m3u8").toString()
+
     fun personThumbUrl(personId: String, updatedAt: String? = null): String =
         url("/people/$personId/thumbnail", "c" to updatedAt).toString()
 

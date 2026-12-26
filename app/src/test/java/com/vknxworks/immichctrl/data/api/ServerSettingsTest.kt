@@ -16,7 +16,7 @@ class ServerSettingsTest {
         const val CONFIG = """{"ffmpeg":{"realtime":{"enabled":true}},"machineLearning":{"enabled":true,"clip":{"enabled":true},"duplicateDetection":{"enabled":true},
             "facialRecognition":{"enabled":true,"minFaces":3},"ocr":{"enabled":true}},"map":{"enabled":true,"darkStyle":"d","lightStyle":"l"},"oauth":{"enabled":true,"autoLaunch":true,"buttonText":"b"},
             "passkey":{"enabled":true},"passwordLogin":{"enabled":false},"reverseGeocoding":{"enabled":true},"server":{"externalDomain":"https://photos.example.org","loginPageMessage":"m"},"trash":{"enabled":false,"days":7}}"""
-        const val FEATURES = """{"smartSearch":true,"facialRecognition":true,"duplicateDetection":true,"map":true,"reverseGeocoding":true,"search":true,"trash":false,"oauth":true,"oauthAutoLaunch":true,"ocr":true,"passwordLogin":false}"""
+        const val FEATURES = """{"smartSearch":true,"facialRecognition":true,"duplicateDetection":true,"map":true,"reverseGeocoding":true,"search":true,"trash":false,"oauth":true,"oauthAutoLaunch":true,"ocr":true,"passwordLogin":false,"realtimeTranscoding":true}"""
         const val OLD = """{"externalDomain":"https://photos.example.org","loginPageMessage":"m","oauthButtonText":"b","trashDays":7,"mapDarkStyleUrl":"d","mapLightStyleUrl":"l"}"""
         fun json(s: String): JsonObject = ApiJson.parseToJsonElement(s).jsonObject
         fun sample(path: String): JsonObject = when (path) {

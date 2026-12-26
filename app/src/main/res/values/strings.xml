@@ -1228,4 +1228,10 @@
     <string name="more_failed">The rest couldn\'t be loaded</string>
     <string name="stack_edited">Stack edited photos</string>
     <string name="stack_edited_sub">A photo you edited after it was backed up goes on top of the first version</string>
+    <string name="video_quality">Video quality</string>
+    <string name="video_auto">Adapts to the connection</string>
+    <string name="video_1080">Up to 1080p</string>
+    <string name="video_720">Up to 720p</string>
+    <string name="video_480">Up to 480p</string>
+    <string name="video_original_instead">Playing the original: no smaller version came</string>
 </resources>

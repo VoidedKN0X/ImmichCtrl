@@ -1,5 +1,13 @@
 package com.vknxworks.immichctrl.ui.viewer
 
+import kotlinx.coroutines.launch
+import androidx.media3.exoplayer.hls.HlsManifest
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.MimeTypes
+import com.vknxworks.immichctrl.ui.components.toast
+import com.vknxworks.immichctrl.data.settings.VideoQuality
+import com.vknxworks.immichctrl.data.api.endStream
+import com.vknxworks.immichctrl.Strings
 import com.vknxworks.immichctrl.ui.components.WhileOnScreen
 import kotlinx.coroutines.delay
 import androidx.compose.ui.unit.dp
@@ -42,6 +50,12 @@ import com.vknxworks.immichctrl.container
 import androidx.compose.ui.res.stringResource
 import com.vknxworks.immichctrl.R
 
+/** The long side of the biggest picture in this quality; null for no limit. A wide or a tall video alike. */
+internal fun longSide(q: VideoQuality): Int? = q.lines.takeIf { it > 0 }?.let { (it * 16 + 8) / 9 }
+
+/** The number the server gave to this watching, out of the address of a part. */
+internal fun streamSession(url: String?): String? = url?.let { Regex("/video/stream/([0-9a-fA-F-]{36})/").find(it)?.groupValues?.get(1) }
+
 /**
  * Plays an asset's video (or a live photo's motion part) through the app's HTTP client, so the
  * account's credentials go along. Only the page on screen plays; the player is released when it leaves.
@@ -57,6 +71,8 @@ fun VideoPlayer(
     modifier: Modifier = Modifier,
     muted: Boolean = false,
     isUri: Boolean = false,
+    /** Play it in the quality chosen in Settings, when the server can. Otherwise the original. */
+    inChosenQuality: Boolean = false,
     onTap: (() -> Unit)? = null,
     onEnded: (() -> Unit)? = null,
     /**
@@ -67,6 +83,12 @@ fun VideoPlayer(
 ) {
     val context = LocalContext.current
     val c = context.container
+    val client = remember(videoAssetId) { c.api }
+    val quality = remember(videoAssetId) {
+        if (inChosenQuality && !isUri && c.features.value.streaming) c.settings.settings.value.videoQuality else VideoQuality.ORIGINAL
+    }
+    /** The smaller version is on, and not the original. */
+    var streaming by remember(videoAssetId) { mutableStateOf(quality != VideoQuality.ORIGINAL) }
     val player = remember(videoAssetId) {
         ExoPlayer.Builder(context)
             // Server videos go through the app's HTTP client (credentials); phone and offline files are read directly.
@@ -75,9 +97,27 @@ fun VideoPlayer(
             .setUsePlatformDiagnostics(false)
             .build()
             .apply {
-                setMediaItem(MediaItem.fromUri(if (isUri) videoAssetId else c.api.videoUrl(videoAssetId)))
-                prepare()
+                if (quality == VideoQuality.ORIGINAL) {
+                    setMediaItem(MediaItem.fromUri(if (isUri) videoAssetId else client.videoUrl(videoAssetId)))
+                    prepare()
+                } else {
+                    // Asking for it makes the server start working, so not before it is on screen (see below).
+                    longSide(quality)?.let { trackSelectionParameters = trackSelectionParameters.buildUpon().setMaxVideoSize(it, it).build() }
+                    setMediaItem(MediaItem.Builder().setUri(client.streamUrl(videoAssetId)).setMimeType(MimeTypes.APPLICATION_M3U8).build())
+                }
             }
+    }
+    fun endStream() {
+        val session = streamSession((player.currentManifest as? HlsManifest)?.multivariantPlaylist?.variants?.firstOrNull()?.url?.toString()) ?: return
+        c.appScope.launch {
+            try {
+                client.endStream(videoAssetId, session)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                // The server ends it by itself after a while.
+            }
+        }
     }
     val ended by rememberUpdatedState(onEnded)
     DisposableEffect(player) {
@@ -85,12 +125,26 @@ fun VideoPlayer(
             override fun onPlaybackStateChanged(state: Int) {
                 if (state == Player.STATE_ENDED) ended?.invoke()
             }
+
+            override fun onPlayerError(error: PlaybackException) {
+                if (!streaming) return
+                // The server can't make a smaller version of this one, or stopped: the original, from the same place.
+                streaming = false
+                val place = player.currentPosition
+                endStream()
+                player.setMediaItem(MediaItem.fromUri(client.videoUrl(videoAssetId)), place)
+                player.prepare()
+                c.toast(Strings.str(R.string.video_original_instead))
+            }
         }
         player.addListener(listener)
         onDispose { player.removeListener(listener) }
     }
     DisposableEffect(player) {
-        onDispose { player.release() }
+        onDispose {
+            if (streaming) endStream()
+            player.release()
+        }
     }
     // Nothing plays while the app is off the screen: there are no controls for it there. Coming back goes on from the
     // same place, if it was playing.
@@ -112,6 +166,7 @@ fun VideoPlayer(
     LaunchedEffect(muted) { player.volume = if (muted) 0f else 1f }
     LaunchedEffect(active) {
         if (active) {
+            if (streaming && player.playbackState == Player.STATE_IDLE) player.prepare()
             if (autoPlay) player.play()
         } else {
             player.pause()

@@ -107,6 +107,7 @@ object SettingsBackups {
         // On this phone, sharing
         bool("showLocal", R.string.show_photos_from_this_phone, { it.showLocal }, { s, v -> s.copy(showLocal = v) }),
         bool("storageIndicator", R.string.backup_status_on_thumbnails, { it.storageIndicator }, { s, v -> s.copy(storageIndicator = v) }),
+        choice("videoQuality", R.string.video_quality, VideoQuality.entries.associate { it.name to it.labelRes }, { it.videoQuality.name }) { s, v -> s.copy(videoQuality = VideoQuality.valueOf(v)) },
         choice("shareSize", R.string.share_size, ShareSize.entries.associate { it.name to it.labelRes }, { it.shareSize.name }) { s, v -> s.copy(shareSize = ShareSize.valueOf(v)) },
         bool("shareStripLocation", R.string.remove_location_when_sharing, { it.shareStripLocation }, { s, v -> s.copy(shareStripLocation = v) }, onlyOn = true),
         // Library

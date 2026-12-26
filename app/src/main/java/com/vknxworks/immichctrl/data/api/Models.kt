@@ -187,6 +187,8 @@ data class ServerFeaturesDto(
     val search: Boolean = true,
     val duplicateDetection: Boolean = false,
     val ocr: Boolean = false,
+    /** The server makes a smaller version of a video while it is watched. */
+    val streaming: Boolean = false,
 )
 
 @Serializable
