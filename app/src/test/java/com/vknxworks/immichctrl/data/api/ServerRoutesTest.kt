@@ -30,6 +30,7 @@ class ServerRoutesTest {
     private val since = mapOf(
         "GET /public/config" to (4 to 0), "POST /auth/exchange" to (4 to 0), "GET /passkeys" to (4 to 0),
         "PATCH /passkeys/{id}" to (4 to 0), "DELETE /passkeys/{id}" to (4 to 0),
+        "POST /tags/assets/search" to (4 to 0),
     )
 
     private fun askedOf(version: String, route: String): Boolean {
@@ -62,7 +63,7 @@ class ServerRoutesTest {
     @Test fun onlyTheMovedRoutesChangeTheirMethod() {
         val newest = versions.filterKeys { majorVersion(it) == NEWEST_MAJOR }.values.flatten().toSet()
         val updates = calls.filter { it.method == UPDATE }.map { it.path }.toSet()
-        assertEquals(setOf("/assets", "/assets/{id}", "/people/{id}", "/stacks/{id}", "/users/me", "/api-keys/{id}"), updates)
+        assertEquals(setOf("/assets", "/assets/{id}", "/people/{id}", "/stacks/{id}", "/tags/{id}", "/users/me", "/api-keys/{id}"), updates)
         updates.forEach { assertTrue(it, "PUT $it" !in newest && "PATCH $it" in newest) }
         calls.filter { it.method == "PUT" }.forEach { assertTrue(it.path, "PUT ${it.path}" in newest) }
     }

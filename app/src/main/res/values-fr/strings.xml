@@ -1162,4 +1162,38 @@
     <string name="passkey_delete_title">Supprimer « %1$s » ?</string>
     <string name="passkey_delete_body">Vous ne pourrez plus vous connecter avec. Elle peut encore figurer dans votre téléphone ou gestionnaire de mots de passe ; supprimez-la aussi là.</string>
     <string name="passkey_deleted">Clé d\'accès supprimée</string>
+    <plurals name="tags_added">
+        <item quantity="one">%1$d tag ajouté</item>
+        <item quantity="other">%1$d tags ajoutés</item>
+    </plurals>
+    <plurals name="tags_removed">
+        <item quantity="one">%1$d tag retiré</item>
+        <item quantity="other">%1$d tags retirés</item>
+    </plurals>
+    <string name="undo">Annuler</string>
+    <string name="undo_gone">Non restauré : les photos ne sont plus dans la corbeille</string>
+    <string name="tags_add">Ajouter des tags</string>
+    <string name="tags_remove">Retirer des tags</string>
+    <string name="tags_unknown">Votre serveur ne peut pas dire quels tags ont ces photos. Ceux qu\'elles n\'ont pas sont ignorés.</string>
+    <string name="tags_none_here">Aucun tag dans cette sélection</string>
+    <string name="tags_not_all_removed">Certains tags n\'ont pas pu être retirés</string>
+    <string name="tag_on_it">Sur cette photo</string>
+    <string name="tag_on_some">Sur %1$d de %2$d</string>
+    <string name="tag_rename">Renommer le tag</string>
+    <string name="tag_renamed">Tag renommé</string>
+    <string name="tag_no_slash">Le nom d\'un tag ne peut pas contenir /</string>
+    <string name="similar_photos">Photos similaires</string>
+    <string name="similar_none">Aucune photo similaire trouvée</string>
+    <string name="lens">Objectif</string>
+    <string name="rating">Note</string>
+    <string name="pin_album">Épingler l\'album</string>
+    <string name="unpin_album">Désépingler l\'album</string>
+    <string name="pin_title">Épingler cet album pour tout le monde ?</string>
+    <string name="unpin_title">Désépingler cet album pour tout le monde ?</string>
+    <string name="pin_everybody">Cet album est partagé. Tous ses membres le verront alors en haut de leurs albums.</string>
+    <string name="unpin_everybody">Cet album est partagé. Il ne restera alors plus en haut pour aucun de ses membres.</string>
+    <string name="album_pinned">Album épinglé</string>
+    <string name="album_unpinned">Album désépinglé</string>
+    <string name="pinned">Épinglé</string>
+    <string name="passkey_not_waiting">ImmichCtrl a été fermée entre-temps. Recommencez la connexion avec votre clé d\'accès.</string>
 </resources>

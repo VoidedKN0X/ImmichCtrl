@@ -31,6 +31,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.ImageSearch
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.MoreHoriz
@@ -455,6 +456,7 @@ fun ViewerScreen(sourceKey: String, startIndex: Int, startId: String) {
                 ActionItem(Icons.Outlined.Download, stringResource(R.string.save_to_phone)) { act { c.download(listOf(a)) } }
                 ActionItem(Icons.Outlined.Link, stringResource(R.string.share_a_link)) { more = false; linkOptions = true }
                 ActionItem(Icons.Outlined.SmartDisplay, stringResource(R.string.slideshow)) { act { nav.navigate(SlideshowRoute(source.key, pager.currentPage)) } }
+                if (features.smartSearch && a.isRemote && !isLocked) ActionItem(Icons.Outlined.ImageSearch, stringResource(R.string.similar_photos)) { act { nav.navigate(com.vknxworks.immichctrl.ui.nav.SimilarRoute(a.id)) } }
                 if (a.isImage && features.ocr) ActionItem(Icons.Outlined.TextFields, stringResource(R.string.text_in_this_photo)) { act { overlay = Overlay.TEXT; ocrLines = null } }
                 if (a.isImage) ActionItem(Icons.Outlined.Face, stringResource(R.string.people_in_this_photo)) { act { overlay = Overlay.FACES; faces = null } }
                 if (mine) {

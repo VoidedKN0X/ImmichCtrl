@@ -1,5 +1,18 @@
 package com.vknxworks.immichctrl.ui.photos
 
+import com.vknxworks.immichctrl.data.api.asset
+import com.vknxworks.immichctrl.data.api.isAtLeast
+import com.vknxworks.immichctrl.data.api.tagsOf
+import com.vknxworks.immichctrl.data.api.untagAssets
+import com.vknxworks.immichctrl.ui.components.PillButton
+import com.vknxworks.immichctrl.ui.components.UndoOffer
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.FilterChip
+import androidx.compose.ui.semantics.Role
 import com.vknxworks.immichctrl.ui.theme.CtrlShapes
 import android.net.Uri
 import androidx.compose.foundation.clickable
@@ -137,10 +150,18 @@ fun AppContainer.setFavorite(assets: Collection<Asset>, favorite: Boolean) {
     }
 }
 
+/** The photos that a move to [visibility] really changes, by where they were. */
+internal fun changedBy(assets: Collection<Asset>, ids: Set<String>, visibility: String): Map<String, List<String>> =
+    assets.filter { it.id in ids && it.visibility != visibility }.groupBy({ it.visibility }, { it.id })
+
 /** visibility: timeline, archive, locked. Moving to the locked folder also removes the phone's copies. */
 fun AppContainer.setVisibility(assets: Collection<Asset>, visibility: String, done: String) {
     val ids = own(assets).ifEmpty { return }
-    runTask(done) {
+    undo.value = null
+    // Photos that were archived already stay archived when this is taken back.
+    val before = if (visibility != "archive") emptyMap() else changedBy(assets, ids, visibility)
+    val client = api
+    runTask(done.takeIf { before.isEmpty() }) {
         val account = sessions.active.value?.account?.key
         // Every phone photo noted as a copy of these, also one that was edited since: it stays, and that is said.
         val copies = if (visibility != "locked" || account == null) emptyMap() else withContext(Dispatchers.IO) { backupDb.remoteIds(account).filterValues { it in ids } }
@@ -149,6 +170,13 @@ fun AppContainer.setVisibility(assets: Collection<Asset>, visibility: String, do
         api.updateAssets(ids, "visibility" to visibility)
         Sources.removeEverywhere(ids)
         Sources.refreshAll()
+        if (before.isNotEmpty() && account != null) {
+            undo.value = UndoOffer(done, account) {
+                before.forEach { (was, those) -> client.updateAssets(those, "visibility" to was) }
+                Sources.refreshAll()
+                toast(Strings.str(R.string.moved_back_to_photos))
+            }
+        }
         if (check == null) return@runTask
         if (check.safe.isNotEmpty() && device.trash(check.safe.map { it.item.uri })) local.changed()
         if (check.stays.isNotEmpty()) device.notice.value = Strings.str(R.string.stays_locked) + "\n\n" + PhoneCopies.describe(check.stays)
@@ -159,12 +187,27 @@ fun AppContainer.setVisibility(assets: Collection<Asset>, visibility: String, do
 fun AppContainer.trash(assets: Collection<Asset>, permanently: Boolean) {
     val localOnly = assets.filter { it.isLocalOnly }
     val ids = if (localOnly.size == assets.size) emptySet() else own(assets)
+    undo.value = null
+    val client = api
+    val account = sessions.active.value?.account?.key
+    val toTrash = !permanently && features.value.trash
     runTask {
         if (ids.isNotEmpty()) {
-            api.deleteAssets(ids, force = permanently || !features.value.trash)
+            client.deleteAssets(ids, force = !toTrash)
             Sources.removeEverywhere(ids)
             Sources.refreshAll()
-            toast(if (permanently) Strings.str(R.string.deleted, countLabel(ids.size, R.plurals.count_items)) else Strings.str(R.string.moved_to_the_trash, countLabel(ids.size, R.plurals.count_items)))
+            if (toTrash && account != null) undo.value = UndoOffer(Strings.str(R.string.moved_to_the_trash, countLabel(ids.size, R.plurals.count_items)), account) {
+                client.restoreAssets(ids)
+                // The server says yes to photos that are gone as well, when the trash was emptied meanwhile: look at one.
+                val back = try {
+                    !client.asset(ids.first()).isTrashed
+                } catch (e: com.vknxworks.immichctrl.data.api.ApiException) {
+                    if (e.code != 400 && e.code != 404) throw e
+                    false
+                }
+                Sources.refreshAll()
+                toast(if (back) Strings.str(R.string.restored_2, countLabel(ids.size, R.plurals.count_items)) else Strings.str(R.string.undo_gone))
+            } else toast(if (permanently) Strings.str(R.string.deleted, countLabel(ids.size, R.plurals.count_items)) else Strings.str(R.string.moved_to_the_trash, countLabel(ids.size, R.plurals.count_items)))
         }
         if (localOnly.isNotEmpty()) {
             // The number alone doesn't say it's still this photo: only what matches the screen goes.
@@ -598,31 +641,86 @@ fun TagPickerSheet(assets: List<Asset>, onDismiss: () -> Unit) {
     val c = LocalContext.current.container
     val tags = rememberLoader("tag-picker") { c.api.tags().sortedBy { it.value.lowercase() } }
     var naming by remember { mutableStateOf(false) }
+    var removing by remember { mutableStateOf(false) }
+    var ticked by remember { mutableStateOf(emptySet<String>()) }
     val ids = assets.map { it.id }
+    // How many of these photos have a tag. Null: an older server can't tell for several photos at once.
+    val on = rememberLoader("tags-on:${ids.hashCode()}") {
+        when {
+            ids.size == 1 -> c.api.asset(ids.first()).tags.orEmpty().associate { it.id to 1 }
+            isAtLeast(c.api.version, 4, 0) -> c.api.tagsOf(ids).associate { it.tagId to it.assetIds.size }
+            else -> null
+        }
+    }
+
+    fun apply(tagIds: Set<String>, newName: String? = null) {
+        val mine = c.own(assets)
+        onDismiss()
+        if (mine.isEmpty()) return
+        c.runTask {
+            if (removing) {
+                val refused = tagIds.map { t -> c.api.untagAssets(t, mine).any { !it.success && it.error != "not_found" } }.any { it }
+                c.toast(if (refused) Strings.str(R.string.tags_not_all_removed) else countLabel(tagIds.size, R.plurals.tags_removed))
+            } else {
+                val all = if (newName == null) tagIds else tagIds + c.api.createTag(newName).id
+                c.api.tagAssets(all, mine)
+                c.toast(countLabel(all.size, R.plurals.tags_added))
+            }
+            Sources.refreshAll()
+        }
+    }
+
     if (naming) {
         TextInputDialog(stringResource(R.string.new_tag), stringResource(R.string.tag_use_for_nested_tags), stringResource(R.string.create), onDismiss = { naming = false }) { name ->
             naming = false
-            onDismiss()
-            c.runTask(Strings.str(R.string.tagged, countLabel(ids.size, R.plurals.count_items), name)) {
-                val tag = c.api.createTag(name)
-                c.api.tagAssets(listOf(tag.id), ids)
-            }
+            apply(ticked, name)
         }
     }
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = MaterialTheme.colorScheme.surfaceContainer, shape = CtrlShapes.Sheet) {
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = MaterialTheme.colorScheme.surfaceContainer, shape = CtrlShapes.Sheet) {
         SheetTitle(stringResource(R.string.tag_2, countLabel(ids.size, R.plurals.count_items)))
-        ActionItem(Icons.Filled.Add, stringResource(R.string.new_tag)) { naming = true }
-        when (val s = tags.state) {
-            is Load.Loading -> Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-            is Load.Err -> Text(s.message, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(24.dp))
-            is Load.Ok -> LazyColumn(Modifier.navigationBarsPadding(), contentPadding = PaddingValues(bottom = 16.dp)) {
-                items(s.value, key = { it.id }) { t ->
-                    ActionItem(Icons.Outlined.Sell, t.value.ifBlank { t.name }) {
-                        onDismiss()
-                        c.runTask(Strings.str(R.string.tagged, countLabel(ids.size, R.plurals.count_items), t.name)) { c.api.tagAssets(listOf(t.id), ids) }
+        Row(Modifier.padding(horizontal = 24.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilterChip(!removing, onClick = { removing = false; ticked = emptySet() }, label = { Text(stringResource(R.string.tags_add)) })
+            FilterChip(removing, onClick = { removing = true; ticked = emptySet() }, label = { Text(stringResource(R.string.tags_remove)) })
+        }
+        if (!removing) ActionItem(Icons.Filled.Add, stringResource(R.string.new_tag)) { naming = true }
+        val s = tags.state
+        val have = on.state
+        when {
+            s is Load.Err -> Text(s.message, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(24.dp))
+            removing && have is Load.Err -> Text(have.message, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(24.dp))
+            s is Load.Ok && (!removing || have is Load.Ok) -> {
+                val known = (have as? Load.Ok)?.value
+                val shown = if (removing && known != null) s.value.filter { it.id in known } else s.value
+                if (removing) {
+                    val note = if (known == null) R.string.tags_unknown else if (shown.isEmpty()) R.string.tags_none_here else null
+                    if (note != null) Text(stringResource(note), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 24.dp, vertical = 12.dp))
+                }
+                LazyColumn(Modifier.weight(1f, fill = false), contentPadding = PaddingValues(vertical = 8.dp)) {
+                    items(shown, key = { it.id }) { t ->
+                        val checked = t.id in ticked
+                        Row(
+                            Modifier.fillMaxWidth().heightIn(min = 52.dp)
+                                .toggleable(checked, role = Role.Checkbox) { ticked = if (it) ticked + t.id else ticked - t.id }
+                                .padding(horizontal = 24.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Checkbox(checked, onCheckedChange = null)
+                            Spacer(Modifier.width(16.dp))
+                            Text(t.value.ifBlank { t.name }, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                            // On how many of the chosen photos it is.
+                            known?.get(t.id)?.let { n -> Text(if (ids.size == 1) stringResource(R.string.tag_on_it) else stringResource(R.string.tag_on_some, n, ids.size), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                        }
                     }
                 }
+                PillButton(
+                    stringResource(if (removing) R.string.tags_remove else R.string.tags_add),
+                    onClick = { apply(ticked) },
+                    enabled = ticked.isNotEmpty(),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
+                )
             }
+            else -> Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
         }
+        Spacer(Modifier.navigationBarsPadding().height(16.dp))
     }
 }

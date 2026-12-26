@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material.icons.outlined.Photo
@@ -352,6 +353,8 @@ private fun MainScaffold() {
                     host = { host() },
                 )
             }
+            // Above the tab bar and the viewer's buttons.
+            com.vknxworks.immichctrl.ui.components.UndoBar(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(start = 20.dp, end = 20.dp, bottom = 104.dp).widthIn(max = 560.dp))
             if (!fullScreenMedia) PulseStatusBar(LocalCtrlColors.current.isDark)
         }
     }
@@ -510,6 +513,7 @@ private fun AppNavHost(navController: NavHostController) {
             PartnerScreen(r.userId, r.name)
         }
         composable<TagsRoute> { TagsScreen() }
+        composable<SimilarRoute> { com.vknxworks.immichctrl.ui.library.SimilarScreen(it.toRoute<SimilarRoute>().id) }
         composable<TagRoute> {
             val r = it.toRoute<TagRoute>()
             TagScreen(r.id, r.name)

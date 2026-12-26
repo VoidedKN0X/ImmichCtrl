@@ -28,6 +28,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.automirrored.outlined.Comment
 import androidx.compose.material.icons.automirrored.outlined.ExitToApp
@@ -150,6 +151,15 @@ private fun AlbumContent(a: AlbumDto, onChanged: () -> Unit, onGone: () -> Unit)
     val isOffline = offlineAlbums.any { it.albumId == a.id }
     val readOnly = c.settings.settings.value.readOnly
 
+    var askPin by remember { mutableStateOf(false) }
+    fun pin() {
+        val now = a.isPinned != true
+        c.runTask(Strings.str(if (now) R.string.album_pinned else R.string.album_unpinned)) {
+            c.api.updateAlbum(a.id, "isPinned" to now)
+            onChanged()
+        }
+    }
+
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia()) { uris ->
         if (uris.isNotEmpty()) c.runTask {
             val n = c.backup.uploadShared(uris, a.id)
@@ -234,6 +244,13 @@ private fun AlbumContent(a: AlbumDto, onChanged: () -> Unit, onGone: () -> Unit)
                         else c.toast(Strings.str(R.string.offline_no_key))
                     }
                 }
+                val pinned = a.isPinned
+                if (canEdit && !readOnly && pinned != null) {
+                    ActionItem(Icons.Outlined.PushPin, stringResource(if (pinned) R.string.unpin_album else R.string.pin_album)) {
+                        menu = false
+                        if (a.shared || a.members.isNotEmpty()) askPin = true else pin()
+                    }
+                }
                 if (canEdit && !isOwner && !readOnly) {
                     ActionItem(Icons.Outlined.Edit, stringResource(R.string.rename)) { menu = false; renaming = true }
                     ActionItem(Icons.AutoMirrored.Outlined.Notes, stringResource(R.string.edit_description)) { menu = false; describing = true }
@@ -265,6 +282,20 @@ private fun AlbumContent(a: AlbumDto, onChanged: () -> Unit, onGone: () -> Unit)
                     if (source.total > 0) source.assetAt(0)?.let { nav.viewer(source.key, 0, it.id) }
                 }
             }
+        }
+    }
+
+    if (askPin) {
+        // The server keeps one pin for the album, not one for each person.
+        ConfirmDialog(
+            stringResource(if (a.isPinned == true) R.string.unpin_title else R.string.pin_title),
+            stringResource(if (a.isPinned == true) R.string.unpin_everybody else R.string.pin_everybody),
+            stringResource(if (a.isPinned == true) R.string.unpin_album else R.string.pin_album),
+            destructive = false,
+            onDismiss = { askPin = false },
+        ) {
+            askPin = false
+            pin()
         }
     }
 

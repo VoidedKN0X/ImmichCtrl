@@ -27,6 +27,7 @@ import kotlinx.serialization.Serializable
 @Serializable data object PartnersRoute
 @Serializable data class PartnerRoute(val userId: String, val name: String)
 @Serializable data object TagsRoute
+@Serializable data class SimilarRoute(val id: String)
 @Serializable data class TagRoute(val id: String, val name: String)
 @Serializable data class FoldersRoute(val path: String = "")
 @Serializable data class MemoryRoute(val id: String)

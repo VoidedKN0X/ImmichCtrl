@@ -197,6 +197,9 @@ class AppContainer(val context: Context) {
     /** Something to open, from a notification or another app ("memory:<id>", "asset:<id>", "admin"). */
     val openRequests = MutableStateFlow<String?>(null)
 
+    /** Archiving or moving to the trash can be taken back for a few seconds. */
+    val undo = MutableStateFlow<com.vknxworks.immichctrl.ui.components.UndoOffer?>(null)
+
     /** Photos another app shared to us, waiting for the user to confirm the upload. */
     val pendingUploads = MutableStateFlow<List<Uri>?>(null)
 

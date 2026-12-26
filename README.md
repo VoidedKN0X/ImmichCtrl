@@ -40,7 +40,7 @@ Part of the [Ctrl series](#the-ctrl-series) by VKNXWorks.
 - Share at full size or as a smaller file, share a link with an expiry date, password and download options
 
 **Library**
-- **Albums** with sort, search and list or grid view; shared albums with comments, likes and editors
+- **Albums** with sort, search, list or grid view and pinned albums on top (Immich 4 or newer); shared albums with comments, likes and editors
 - **Offline albums**: keep an album on the phone and view it without a connection. Each offline album's list (its name and which photos are in it) is encrypted on the phone; the offline photos and videos themselves are ordinary files in the app's private storage
 - **Duplicate review**: see the copies Immich found side by side and choose which to keep
 - **On this device**: your phone's albums, with what's backed up and what isn't
@@ -52,7 +52,8 @@ Part of the [Ctrl series](#the-ctrl-series) by VKNXWorks.
 
 **Search**
 - **Smart search** ("dog on a beach") plus file name, description and text-in-photo search
-- **Filters**: people, place, camera, date range, photos or videos, favourites, archived and photos not in any album
+- **Similar photos** to the one you're looking at
+- **Filters**: people, place, camera, lens, tags, stars, date range, photos or videos, favourites, archived and photos not in any album
 
 **Backup**
 - **Automatic backup** of the albums you choose, or everything on the phone, with Wi-Fi-only and charging-only options and no duplicate uploads
@@ -78,7 +79,7 @@ Part of the [Ctrl series](#the-ctrl-series) by VKNXWorks.
 - **Signed-in devices**: see where your account is signed in and sign out one device or all the others
 - **API keys**: make, rename and delete keys for other apps and scripts, and choose exactly what each may do
 - **Notifications inbox**: your server's messages (failed backups, album invitations, notes from the admin), with mark as read and delete
-- Sign in with email and password, OAuth or an API key; tablet and foldable layout
+- Sign in with email and password, a passkey (Immich 4 or newer), OAuth or an API key; tablet and foldable layout
 - **Back up and restore settings** to a file you keep: preferences only, never sign-in details or the app lock, and a restore shows what it would change first
 - A note when the server's Immich version is older or newer than ImmichCtrl has been tested with
 - **English, Dutch, French and German**, following the phone's language (no language setting in the app; Android's own per-app language setting works)
@@ -144,13 +145,14 @@ See [Privacy](#privacy) for what the app sends and to whom.
 No server? Tap **Use without a server** on the sign-in screen: ImmichCtrl shows the photos and videos on the phone, and you can sign in to a server later from the cloud button at the top.
 
 1. Enter your Immich server address, e.g. `https://photos.example.com`.
-2. Sign in with email and password, OAuth, or an API key.
+2. Sign in with email and password, a passkey, OAuth, or an API key.
 3. To back up your phone, tap your profile picture at the top right, open **Backup**, tick the albums to back up (or choose **Everything on this phone**) and turn on **Back up automatically**.
 
 Your account, backup, **Settings** and sign out are all on that same page behind your profile picture.
 
 ## Tips and troubleshooting
 
+- **Passkeys** need Immich 4 or newer with passkeys turned on, an https address with a name (not an IP address), and no custom headers or client certificate: the sign-in happens on your server's own page in your browser. A new passkey is made there too.
 - **OAuth** uses the same redirect as Immich's official app, so servers already set up for it work. If both apps are installed, Android may ask which one should finish the sign-in.
 - **Plain HTTP** works for a server on your own network or VPN (private addresses: the 192.168, 10, 172.16–31 and 100.64–127 ranges, and this phone itself), and the app warns you first because your password would be sent unencrypted. To an address on the internet ImmichCtrl refuses plain HTTP: it checks the address it really connects to, so a name that points outside your network is refused too. An address you saved before version 0.20.3 keeps working, with a warning each time the app starts. Plain HTTP is only ever used for the server addresses you chose: if your server redirects somewhere else over plain HTTP, ImmichCtrl refuses. A redirect that would re-send your password or an upload to another server is refused too.
 - **Server behind Cloudflare Access or another proxy?** Tap **Advanced: custom headers** on the sign-in screen and add the headers there. You can change them later in **Settings → Networking**.

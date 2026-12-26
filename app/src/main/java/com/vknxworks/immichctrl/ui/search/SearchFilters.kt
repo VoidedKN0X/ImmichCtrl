@@ -40,6 +40,7 @@ import com.vknxworks.immichctrl.container
 import com.vknxworks.immichctrl.data.api.people
 import com.vknxworks.immichctrl.data.api.searchSuggestions
 import com.vknxworks.immichctrl.data.api.searchSuggestionsFor
+import com.vknxworks.immichctrl.data.api.tags
 import com.vknxworks.immichctrl.ui.components.PersonFace
 import com.vknxworks.immichctrl.ui.components.PillButton
 import com.vknxworks.immichctrl.ui.components.rememberLoader
@@ -59,6 +60,11 @@ data class SearchFilters(
     val city: String? = null,
     val make: String? = null,
     val model: String? = null,
+    val lens: String? = null,
+    /** Tag id to its name; a photo needs all of them. */
+    val tags: Map<String, String> = emptyMap(),
+    /** 1 to 5 stars. */
+    val rating: Int? = null,
     val takenAfter: LocalDate? = null,
     val takenBefore: LocalDate? = null,
     /** IMAGE, VIDEO or null for both. */
@@ -70,7 +76,7 @@ data class SearchFilters(
 ) {
     val active: Int
         get() = listOfNotNull(
-            people.takeIf { it.isNotEmpty() }, country, state, city, make, model, takenAfter ?: takenBefore, type,
+            people.takeIf { it.isNotEmpty() }, country, state, city, make, model, lens, tags.takeIf { it.isNotEmpty() }, rating, takenAfter ?: takenBefore, type,
             favorites.takeIf { it }, includeArchived.takeIf { it }, notInAlbum.takeIf { it }, oldestFirst.takeIf { it },
         ).size
 
@@ -81,6 +87,9 @@ data class SearchFilters(
         city?.let { put("city", it) }
         make?.let { put("make", it) }
         model?.let { put("model", it) }
+        lens?.let { put("lensModel", it) }
+        if (tags.isNotEmpty()) put("tagIds", tags.keys.toList())
+        rating?.let { put("rating", it) }
         takenAfter?.let { put("takenAfter", it.atStartOfDay(ZoneOffset.UTC).toInstant().toString()) }
         takenBefore?.let { put("takenBefore", it.plusDays(1).atStartOfDay(ZoneOffset.UTC).toInstant().toString()) }
         type?.let { put("type", it) }
@@ -95,6 +104,9 @@ data class SearchFilters(
         if (people.isNotEmpty()) add(people.values.joinToString(", ").ifBlank { Strings.str(R.string.people_2, people.size) })
         listOfNotNull(city, state, country).firstOrNull()?.let { add(it) }
         listOfNotNull(make, model).joinToString(" ").takeIf { it.isNotBlank() }?.let { add(it) }
+        lens?.let { add(it) }
+        if (tags.isNotEmpty()) add(tags.values.joinToString(", "))
+        rating?.let { add(Strings.plural(R.plurals.stars, it, it)) }
         if (takenAfter != null || takenBefore != null) add(listOfNotNull(takenAfter, takenBefore).joinToString(" – ") { it.format(DateTimeFormatter.ofPattern("d MMM yyyy")) })
         type?.let { add(if (it == "VIDEO") Strings.str(R.string.videos) else Strings.str(R.string.photos)) }
         if (favorites) add(Strings.str(R.string.favourites))
@@ -119,6 +131,10 @@ fun FiltersSheet(initial: SearchFilters, onDismiss: () -> Unit, onApply: (Search
     val models = rememberLoader("filter-model:${f.make}") {
         runCatching { c.api.searchSuggestionsFor("camera-model", "make" to f.make) }.getOrDefault(emptyList()).sorted()
     }
+    val lenses = rememberLoader("filter-lens:${f.make}:${f.model}") {
+        runCatching { c.api.searchSuggestionsFor("camera-lens-model", "make" to f.make, "model" to f.model) }.getOrDefault(emptyList()).sorted()
+    }
+    val tags = rememberLoader("filter-tags") { runCatching { c.api.tags() }.getOrDefault(emptyList()).sortedBy { it.value.lowercase() } }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -159,8 +175,29 @@ fun FiltersSheet(initial: SearchFilters, onDismiss: () -> Unit, onApply: (Search
             if (f.country != null) ChipList(cities.value.orEmpty(), f.city) { f = f.copy(city = it) }
 
             Section(stringResource(R.string.camera))
-            ChipList(makes.value.orEmpty(), f.make) { f = f.copy(make = it, model = null) }
-            if (f.make != null) ChipList(models.value.orEmpty(), f.model) { f = f.copy(model = it) }
+            ChipList(makes.value.orEmpty(), f.make) { f = f.copy(make = it, model = null, lens = null) }
+            if (f.make != null) ChipList(models.value.orEmpty(), f.model) { f = f.copy(model = it, lens = null) }
+
+            if (!lenses.value.isNullOrEmpty() || f.lens != null) {
+                Section(stringResource(R.string.lens))
+                ChipList((lenses.value.orEmpty() + listOfNotNull(f.lens)).distinct(), f.lens) { f = f.copy(lens = it) }
+            }
+
+            if (!tags.value.isNullOrEmpty()) {
+                Section(stringResource(R.string.tags))
+                FlowRow(Modifier.padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    // Chosen ones first, so they stay in sight with many tags.
+                    tags.value.orEmpty().sortedByDescending { it.id in f.tags }.take(60).forEach { t ->
+                        val on = t.id in f.tags
+                        FilterChip(on, onClick = { f = f.copy(tags = if (on) f.tags - t.id else f.tags + (t.id to t.value.ifBlank { t.name })) }, label = { Text(t.value.ifBlank { t.name }) })
+                    }
+                }
+            }
+
+            Section(stringResource(R.string.rating))
+            Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                (1..5).forEach { n -> FilterChip(f.rating == n, onClick = { f = f.copy(rating = if (f.rating == n) null else n) }, label = { Text(Strings.plural(R.plurals.stars, n, n)) }) }
+            }
 
             Section(stringResource(R.string.date_taken))
             Row(Modifier.padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

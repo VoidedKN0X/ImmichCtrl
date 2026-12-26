@@ -16,13 +16,18 @@ internal fun majorMinor(version: String?): Pair<Int, Int>? {
     return (parts.getOrNull(0)?.toIntOrNull() ?: return null) to (parts.getOrNull(1)?.toIntOrNull() ?: return null)
 }
 
+/** False when the version isn't known. */
+internal fun isAtLeast(version: String?, major: Int, minor: Int): Boolean {
+    val (hasMajor, hasMinor) = majorMinor(version) ?: return false
+    return hasMajor > major || (hasMajor == major && hasMinor >= minor)
+}
+
 /**
  * Whether the server searches with "filter" and "cursor" (Immich 3.2 and newer). An older one leaves out a field it
  * doesn't know and would answer with every photo, so an unknown version counts as an older one.
  */
 internal fun searchesWithCursor(version: String?): Boolean {
-    val (major, minor) = majorMinor(version) ?: return false
-    return major > 3 || (major == 3 && minor >= 2)
+    return isAtLeast(version, 3, 2)
 }
 
 /**

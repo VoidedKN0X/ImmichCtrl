@@ -1178,4 +1178,38 @@
     <string name="passkey_delete_title">Delete \"%1$s\"?</string>
     <string name="passkey_delete_body">You can\'t sign in with it any more. It may still be listed in your phone or password manager; delete it there too.</string>
     <string name="passkey_deleted">Passkey deleted</string>
+    <plurals name="tags_added">
+        <item quantity="one">%1$d tag added</item>
+        <item quantity="other">%1$d tags added</item>
+    </plurals>
+    <plurals name="tags_removed">
+        <item quantity="one">%1$d tag removed</item>
+        <item quantity="other">%1$d tags removed</item>
+    </plurals>
+    <string name="undo">Undo</string>
+    <string name="undo_gone">Not restored: the photos aren\'t in the trash any more</string>
+    <string name="tags_add">Add tags</string>
+    <string name="tags_remove">Remove tags</string>
+    <string name="tags_unknown">Your server can\'t say which tags these photos have. Tags they don\'t have are left alone.</string>
+    <string name="tags_none_here">No tags on this selection</string>
+    <string name="tags_not_all_removed">Not every tag could be removed</string>
+    <string name="tag_on_it">On this photo</string>
+    <string name="tag_on_some">On %1$d of %2$d</string>
+    <string name="tag_rename">Rename tag</string>
+    <string name="tag_renamed">Tag renamed</string>
+    <string name="tag_no_slash">A tag\'s name can\'t contain /</string>
+    <string name="similar_photos">Similar photos</string>
+    <string name="similar_none">No similar photos found</string>
+    <string name="lens">Lens</string>
+    <string name="rating">Rating</string>
+    <string name="pin_album">Pin album</string>
+    <string name="unpin_album">Unpin album</string>
+    <string name="pin_title">Pin this album for everybody?</string>
+    <string name="unpin_title">Unpin this album for everybody?</string>
+    <string name="pin_everybody">This album is shared. Everybody in it then sees it at the top of their albums.</string>
+    <string name="unpin_everybody">This album is shared. It then no longer stays at the top for everybody in it.</string>
+    <string name="album_pinned">Album pinned</string>
+    <string name="album_unpinned">Album unpinned</string>
+    <string name="pinned">Pinned</string>
+    <string name="passkey_not_waiting">ImmichCtrl was closed meanwhile. Start the passkey sign-in again.</string>
 </resources>

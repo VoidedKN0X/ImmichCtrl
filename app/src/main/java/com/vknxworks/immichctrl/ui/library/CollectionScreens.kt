@@ -60,6 +60,9 @@ import com.vknxworks.immichctrl.data.api.addPartner
 import com.vknxworks.immichctrl.data.api.authStatus
 import com.vknxworks.immichctrl.data.api.deleteSharedLink
 import com.vknxworks.immichctrl.data.api.deleteTag
+import com.vknxworks.immichctrl.data.api.renameTag
+import androidx.compose.material.icons.outlined.Edit
+import com.vknxworks.immichctrl.data.api.smartPage
 import com.vknxworks.immichctrl.data.api.emptyTrash
 import com.vknxworks.immichctrl.data.api.folderAssets
 import com.vknxworks.immichctrl.data.api.folderPaths
@@ -187,7 +190,7 @@ private fun TrashScreen() {
     if (confirmEmpty) {
         ConfirmDialog(stringResource(R.string.empty_the_trash), stringResource(R.string.everything_in_the_trash_is_deleted), stringResource(R.string.empty_trash), onDismiss = { confirmEmpty = false }) {
             confirmEmpty = false
-            c.runTask(Strings.str(R.string.emptying_the_trash)) { c.api.emptyTrash(); source.refresh() }
+            c.runTask(Strings.str(R.string.emptying_the_trash)) { c.undo.value = null; c.api.emptyTrash(); source.refresh() }
         }
     }
     if (confirmRestore) {
@@ -551,6 +554,7 @@ fun TagScreen(id: String, name: String) {
     val c = LocalContext.current.container
     val nav = LocalNavigator.current
     var menu by remember { mutableStateOf(false) }
+    var renaming by remember { mutableStateOf(false) }
     var confirm by remember { mutableStateOf(false) }
     SourceGrid(
         rememberTimeline("tag:$id", TimelineQuery(tagId = id, visibility = "timeline", withStacked = true)),
@@ -565,7 +569,23 @@ fun TagScreen(id: String, name: String) {
         ModalBottomSheet(onDismissRequest = { menu = false }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = MaterialTheme.colorScheme.surfaceContainer, shape = CtrlShapes.Sheet) {
             Column(Modifier.navigationBarsPadding().padding(bottom = 8.dp)) {
                 SheetTitle(name)
+                if (com.vknxworks.immichctrl.data.api.isAtLeast(c.api.version, 3, 2)) {
+                    ActionItem(androidx.compose.material.icons.Icons.Outlined.Edit, stringResource(R.string.rename)) { menu = false; renaming = true }
+                }
                 ActionItem(Icons.Outlined.Delete, stringResource(R.string.delete_tag), tint = MaterialTheme.colorScheme.error) { menu = false; confirm = true }
+            }
+        }
+    }
+    if (renaming) {
+        com.vknxworks.immichctrl.ui.components.TextInputDialog(stringResource(R.string.tag_rename), stringResource(R.string.name), stringResource(R.string.save), initial = name.substringAfterLast('/'), onDismiss = { renaming = false }) { typed ->
+            val new = typed.trim()
+            when {
+                new.isEmpty() -> Unit
+                '/' in new -> c.toast(Strings.str(R.string.tag_no_slash))
+                else -> {
+                    renaming = false
+                    c.runTask(Strings.str(R.string.tag_renamed)) { c.api.renameTag(id, new); nav.back() }
+                }
             }
         }
     }
@@ -575,6 +595,22 @@ fun TagScreen(id: String, name: String) {
             c.runTask(Strings.str(R.string.tag_deleted)) { c.api.deleteTag(id); nav.back() }
         }
     }
+}
+
+/** Photos that look like one photo, as the server's smart search sees them. */
+@Composable
+fun SimilarScreen(id: String) {
+    val c = LocalContext.current.container
+    SourceGrid(
+        rememberPaged("similar:$id") { place ->
+            val page = c.api.smartPage(null, id, mapOf("visibility" to "timeline"), place)
+            com.vknxworks.immichctrl.data.api.SearchPage(page.items.filter { it.id != id }, page.next)
+        },
+        SelectionContext.TIMELINE,
+        topBar = { ScreenTopBar(stringResource(R.string.similar_photos)) },
+        groupBy = com.vknxworks.immichctrl.data.settings.GroupBy.MONTH,
+        empty = { MessageView(Icons.Outlined.Folder, stringResource(R.string.similar_none)) },
+    )
 }
 
 /** Browse the server's library by its folders on disk. */

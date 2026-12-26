@@ -484,7 +484,11 @@ class SessionManager(
 
     /** Called with the link the server's page ends in. Counts once, and only for the sign-in that was just started here. */
     fun completePasskey(callback: Uri) {
-        val asked = pendingPasskey ?: return
+        val asked = pendingPasskey ?: run {
+            // Android may have ended the app while the browser was in front. Said only where someone is signing in.
+            if (_active.value == null) sayPasskey(R.string.passkey_not_waiting)
+            return
+        }
         pendingPasskey = null
         val answer = asked.read(
             runCatching { callback.getQueryParameter("code") }.getOrNull(),

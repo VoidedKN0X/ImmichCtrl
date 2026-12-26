@@ -4,6 +4,21 @@ All notable changes to ImmichCtrl. Builds 0.2.5 and earlier were numbered by Git
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
+## v0.22.0 (2026-12-26)
+
+What your server doesn't have isn't shown: passkeys, pinned albums and renamed tags need a newer Immich, as said below.
+
+### Added
+- **Sign in with a passkey** (Immich 4 or newer, with passkeys turned on). ImmichCtrl opens your server's own sign-in page in your browser, apart from the browser's own sign-ins where the browser can do that; where it can't, ImmichCtrl asks first. Your passkey stays with your phone or password manager. It needs an https address with a name, and doesn't work together with custom headers or a client certificate. **You > Passkeys** lists the passkeys of your account, to rename or delete.
+- **Pinned albums** (Immich 4 or newer): pin an album from its menu and it stays on top. The server keeps one pin for everybody in a shared album, so ImmichCtrl says that before it pins or unpins one.
+- **Several tags at once**, on one photo or a selection, and taking tags off again. Tags can be renamed from their page (Immich 3.2 or newer).
+- **Similar photos**, in a photo's menu, on servers with smart search.
+- **Search filters** for tags, stars and lens.
+- **Undo** for a few seconds after archiving photos or moving them to the trash. Photos that were archived already stay archived.
+
+### Changed
+- Searching by file name, description, text or filters uses the newer way to search on Immich 3.2 and newer, because the old one is going away there.
+
 ## v0.21.6 (2026-12-26)
 
 Checked before this release was published, on a Samsung Galaxy S9 with made-up Immich servers. A build like the released one, updated from 0.21.5 with the app lock on: the PIN and the sign-in were kept, and a wrong PIN was refused; the lock was turned off and on again, with a restart after each. In such a build: with a photo the server refused as too large, the Backup page, the button and the line above "Photos" said that not everything was backed up, also after a restart, and once the server took it, that everything was; with a web page in place of the photo, "Save to phone" saved nothing and said so, and a real photo was saved; "Save" under a description went away after saving, the new description was there when the details were opened again, and text typed while the details were still loading was kept; stars went back when the server's answer was a web page. A test build with the settings damaged on purpose: ImmichCtrl said so and uploaded nothing, and after "Try again" a waiting photo was uploaded within seconds. Not tried: a real Immich server, a real fingerprint or screen lock, sharing, trimming and offline albums with a web page in place of the file, photos waiting for Wi-Fi or in the server's trash, a phone with full storage, and a damaged lock file with this version.

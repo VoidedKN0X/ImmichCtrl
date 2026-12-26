@@ -321,8 +321,19 @@ suspend fun ImmichClient.tags(): List<TagDto> = get("/tags")
 suspend fun ImmichClient.createTag(name: String): TagDto = send("POST", "/tags", obj("name" to name))
 suspend fun ImmichClient.tagAssets(tagIds: Collection<String>, assetIds: Collection<String>) =
     sendUnit("PUT", "/tags/assets", obj("tagIds" to tagIds.toList(), "assetIds" to assetIds.toList()))
-suspend fun ImmichClient.untagAssets(tagId: String, assetIds: Collection<String>) =
-    sendUnit("DELETE", "/tags/$tagId/assets", obj("ids" to assetIds.toList()))
+/** A photo that didn't have the tag comes back as "not_found". */
+suspend fun ImmichClient.untagAssets(tagId: String, assetIds: Collection<String>): List<BulkIdResultDto> =
+    send("DELETE", "/tags/$tagId/assets", obj("ids" to assetIds.toList()))
+
+/** From Immich 3.2 on; only the last part of a nested tag's name. */
+suspend fun ImmichClient.renameTag(id: String, name: String) = sendUnit(UPDATE, "/tags/$id", obj("name" to name))
+
+@kotlinx.serialization.Serializable
+data class TagOnAssetsDto(val tagId: String, val assetIds: List<String> = emptyList())
+
+/** From Immich 4 on: the tags of several photos. */
+suspend fun ImmichClient.tagsOf(assetIds: Collection<String>): List<TagOnAssetsDto> =
+    send("POST", "/tags/assets/search", obj("assetIds" to assetIds.toList()))
 suspend fun ImmichClient.deleteTag(id: String) = sendUnit("DELETE", "/tags/$id")
 
 suspend fun ImmichClient.folderPaths(): List<String> =

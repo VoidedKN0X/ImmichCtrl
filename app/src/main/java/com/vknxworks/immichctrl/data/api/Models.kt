@@ -378,6 +378,8 @@ data class AlbumDto(
     val createdAt: String = "",
     val updatedAt: String = "",
     val lastModifiedAssetTimestamp: String? = null,
+    /** From Immich 4 on, the same for everybody in the album; null on an older server. */
+    val isPinned: Boolean? = null,
 ) {
     val ownerUser: UserDto? get() = owner ?: albumUsers.firstOrNull { it.role == "owner" }?.user
     val ownerUserId: String? get() = ownerId ?: ownerUser?.id

@@ -1162,4 +1162,38 @@
     <string name="passkey_delete_title">\"%1$s\" löschen?</string>
     <string name="passkey_delete_body">Du kannst dich damit nicht mehr anmelden. Er kann noch in deinem Telefon oder Passwortmanager stehen; lösche ihn auch dort.</string>
     <string name="passkey_deleted">Passkey gelöscht</string>
+    <plurals name="tags_added">
+        <item quantity="one">%1$d Tag hinzugefügt</item>
+        <item quantity="other">%1$d Tags hinzugefügt</item>
+    </plurals>
+    <plurals name="tags_removed">
+        <item quantity="one">%1$d Tag entfernt</item>
+        <item quantity="other">%1$d Tags entfernt</item>
+    </plurals>
+    <string name="undo">Rückgängig</string>
+    <string name="undo_gone">Nicht wiederhergestellt: nicht mehr im Papierkorb</string>
+    <string name="tags_add">Tags hinzufügen</string>
+    <string name="tags_remove">Tags entfernen</string>
+    <string name="tags_unknown">Dein Server kann nicht sagen, welche Tags diese Fotos haben. Tags, die sie nicht haben, werden übersprungen.</string>
+    <string name="tags_none_here">Keine Tags in dieser Auswahl</string>
+    <string name="tags_not_all_removed">Nicht alle Tags konnten entfernt werden</string>
+    <string name="tag_on_it">Auf diesem Foto</string>
+    <string name="tag_on_some">Auf %1$d von %2$d</string>
+    <string name="tag_rename">Tag umbenennen</string>
+    <string name="tag_renamed">Tag umbenannt</string>
+    <string name="tag_no_slash">Der Name eines Tags darf kein / enthalten</string>
+    <string name="similar_photos">Ähnliche Fotos</string>
+    <string name="similar_none">Keine ähnlichen Fotos gefunden</string>
+    <string name="lens">Objektiv</string>
+    <string name="rating">Bewertung</string>
+    <string name="pin_album">Album anpinnen</string>
+    <string name="unpin_album">Album lösen</string>
+    <string name="pin_title">Dieses Album für alle anpinnen?</string>
+    <string name="unpin_title">Dieses Album für alle lösen?</string>
+    <string name="pin_everybody">Dieses Album ist geteilt. Alle Beteiligten sehen es dann oben in ihren Alben.</string>
+    <string name="unpin_everybody">Dieses Album ist geteilt. Es bleibt dann für niemanden mehr oben.</string>
+    <string name="album_pinned">Album angepinnt</string>
+    <string name="album_unpinned">Album gelöst</string>
+    <string name="pinned">Angepinnt</string>
+    <string name="passkey_not_waiting">ImmichCtrl wurde inzwischen beendet. Beginne die Passkey-Anmeldung noch einmal.</string>
 </resources>

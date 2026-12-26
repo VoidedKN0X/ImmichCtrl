@@ -35,6 +35,7 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.outlined.Archive
 import androidx.compose.material.icons.outlined.Delete
@@ -261,7 +262,7 @@ fun LibraryScreen() {
                             AlbumFilter.MINE -> it.ownerUserId == c.me
                             AlbumFilter.SHARED -> it.ownerUserId != c.me
                         } && (search.isBlank() || it.albumName.contains(search.trim(), ignoreCase = true))
-                    }.let { list -> sortAlbums(list, settings.albumSort) }
+                    }.let { list -> pinnedFirst(sortAlbums(list, settings.albumSort)) }
                     if (shown.isEmpty()) {
                         fullWidth("empty") {
                             Text(
@@ -293,6 +294,9 @@ fun LibraryScreen() {
         }
     }
 }
+
+/** Pinned albums before the others, each in the order they were in. */
+internal fun pinnedFirst(list: List<AlbumDto>): List<AlbumDto> = list.sortedByDescending { it.isPinned == true }
 
 private fun sortAlbums(list: List<AlbumDto>, sort: AlbumSort): List<AlbumDto> = when (sort) {
     AlbumSort.ACTIVITY -> list.sortedByDescending { it.lastModifiedAssetTimestamp ?: it.updatedAt }
@@ -331,6 +335,7 @@ private fun AlbumRow(a: AlbumDto, onClick: () -> Unit) {
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
         }
+        if (a.isPinned == true) Icon(Icons.Outlined.PushPin, stringResource(R.string.pinned), Modifier.padding(horizontal = 10.dp).size(18.dp), tint = CtrlColors.AccentText)
     }
 }
 
@@ -339,7 +344,7 @@ private fun AlbumRow(a: AlbumDto, onClick: () -> Unit) {
 fun AlbumsScreen(shared: Boolean) {
     val c = LocalContext.current.container
     val nav = LocalNavigator.current
-    val albums = rememberLoader("albums-$shared") { c.api.albums().filter { if (shared) it.ownerUserId != c.me else true } }
+    val albums = rememberLoader("albums-$shared") { pinnedFirst(c.api.albums().filter { if (shared) it.ownerUserId != c.me else true }) }
     Column(Modifier.fillMaxSize()) {
         ScreenTopBar(if (shared) stringResource(R.string.shared_with_me) else stringResource(R.string.albums))
         when (val s = albums.state) {
@@ -405,6 +410,11 @@ fun AlbumCard(a: AlbumDto, onClick: () -> Unit) {
                 a.albumThumbnailAssetId?.let { c.api.thumbnailUrl(it, "preview") },
                 Modifier.fillMaxSize(),
                 placeholderIcon = Icons.Outlined.PhotoAlbum,
+            )
+            if (a.isPinned == true) Icon(
+                Icons.Outlined.PushPin, stringResource(R.string.pinned),
+                Modifier.align(Alignment.TopEnd).padding(8.dp).background(CtrlColors.Surface, CircleShape).padding(6.dp).size(16.dp),
+                tint = CtrlColors.AccentText,
             )
         }
         Text(
