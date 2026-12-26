@@ -46,7 +46,7 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
 
 /** What a PIN screen on top of the app is for. */
-enum class PinRequest { ENABLE, CHANGE, DISABLE }
+enum class PinRequest { ENABLE, CHANGE, DISABLE, FINGERPRINT }
 
 /**
  * The app lock (the shared Ctrl series lock): an app PIN of its own, optional fingerprint, and a

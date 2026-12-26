@@ -33,6 +33,7 @@
     <string name="lock_repeat_pin">Geef dezelfde pincode nog eens in</string>
     <string name="lock_too_easy">Te makkelijk te raden. Kies een minder voor de hand liggende pincode.</string>
     <string name="lock_mismatch">De pincodes kwamen niet overeen. Begin opnieuw.</string>
+    <string name="lock_saving">Opslaan…</string>
     <string name="lock_save_failed">De pincode kon niet worden opgeslagen. Probeer opnieuw.</string>
     <string name="lock_off_failed">De vergrendeling kon niet worden uitgezet en staat nog aan. Probeer het opnieuw.</string>
     <string name="lock_next">Volgende</string>
@@ -76,7 +77,7 @@
     <string name="lock_fingerprint_title">ImmichCtrl ontgrendelen</string>
     <string name="lock_fingerprint_subtitle">Bevestig dat jij het bent om je foto\'s te zien</string>
     <string name="lock_forgot_body">De pincode kan niet worden hersteld, omdat ze je aanmelding versleutelt. ImmichCtrl meldt zich af bij elk account en verwijdert zijn offline albums, foto\'s in de cache, back-upgeschiedenis en instellingen van deze telefoon. Je foto\'s op de Immich-server en de foto\'s op deze telefoon blijven. Heeft je telefoon een schermvergrendeling, dan bevestig je eerst daarmee.</string>
-    <string name="lock_erase_failed">De app-vergrendeling staat nog aan: iets kon niet verwijderd worden. Probeer het opnieuw, of wis de opslag van ImmichCtrl in de instellingen van Android.</string>
+    <string name="lock_erase_failed">De app-vergrendeling staat nog aan. Wissen mislukte. Probeer opnieuw.</string>
     <string name="lock_reset_server_title">Nog vermeld op de server?</string>
     <string name="lock_reset_server_body">ImmichCtrl is weer leeg en de app-vergrendeling staat uit. Afmelden op je Immich-server lukte niet, dus deze telefoon kan daar nog vermeld staan. Je kunt hem verwijderen op de website van Immich, in je accountinstellingen bij de gemachtigde apparaten.</string>
     <string name="lock_reset_prompt_title">App-vergrendeling van ImmichCtrl resetten</string>

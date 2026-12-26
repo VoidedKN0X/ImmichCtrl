@@ -13,10 +13,15 @@ To publish a new version: bump `versionCode` and `versionName` in `app/build.gra
 - **Stack edited photos** (Backup, off until you turn it on): a photo you edit on the phone after it was backed up goes on top of the first version on the server, instead of next to it. Only when it clearly is the same photo.
 
 ### Changed
+- **Turning on fingerprint unlock asks for your PIN first.** That way nobody can add their own finger while the app happens to be open. If it is on already, nothing changes.
 - What your server has turned on (trash, search, map, sign-in) is asked for in the way Immich 4 has for it. The older way is going to disappear from Immich; servers before 4 are still asked that way. Merging people does the same.
 
 ### Fixed
 - When the next part of a search or list can't be loaded, that is said now, with "Retry". It looked like the end of the results.
+- If ImmichCtrl locked in the very moment your PIN was being checked to change it or to turn the lock off, the lock page stayed in front, but your saved sign-ins were readable to the app behind it. Found by reading the code. It stays locked now.
+- Turning the lock off is refused when the app locks at that same moment, so that nothing it protects can get lost.
+- Back and Cancel no longer leave a PIN page while your PIN is being checked or saved. The page says "Saving…" meanwhile.
+- The PIN keys no longer move when a longer message comes or goes.
 
 ## v0.22.0 (2026-12-26)
 

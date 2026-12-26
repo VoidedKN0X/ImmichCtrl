@@ -32,6 +32,7 @@
     <string name="lock_repeat_pin">Gib dieselbe PIN noch einmal ein</string>
     <string name="lock_too_easy">Zu leicht zu erraten. Versuche eine weniger offensichtliche PIN.</string>
     <string name="lock_mismatch">Die PINs stimmen nicht überein. Fang noch einmal an.</string>
+    <string name="lock_saving">Wird gespeichert…</string>
     <string name="lock_save_failed">PIN konnte nicht gespeichert werden. Versuche es erneut.</string>
     <string name="lock_off_failed">Die Sperre konnte nicht ausgeschaltet werden und ist noch an. Versuche es noch einmal.</string>
     <string name="lock_next">Weiter</string>
@@ -75,7 +76,7 @@
     <string name="lock_fingerprint_title">ImmichCtrl entsperren</string>
     <string name="lock_fingerprint_subtitle">Bestätige deine Identität, um deine Fotos zu sehen</string>
     <string name="lock_forgot_body">Die PIN kann nicht wiederhergestellt werden, da sie deine Anmeldung verschlüsselt. ImmichCtrl meldet sich von allen Konten ab und entfernt seine Offline-Alben, zwischengespeicherten Fotos, den Sicherungsverlauf und die Einstellungen von diesem Handy. Deine Fotos auf dem Immich-Server und die Fotos auf diesem Handy bleiben. Wenn dein Handy eine Displaysperre hat, bestätigst du zuerst damit.</string>
-    <string name="lock_erase_failed">Die App-Sperre ist noch an: Etwas konnte nicht gelöscht werden. Versuche es erneut oder lösche den Speicher von ImmichCtrl in den Android-Einstellungen.</string>
+    <string name="lock_erase_failed">Die App-Sperre ist noch an. Löschen ging nicht. Versuche es erneut.</string>
     <string name="lock_reset_server_title">Noch auf dem Server aufgeführt?</string>
     <string name="lock_reset_server_body">ImmichCtrl ist wieder leer und die App-Sperre ist aus. Die Abmeldung auf deinem Immich-Server war nicht möglich, deshalb kann dieses Handy dort noch aufgeführt sein. Du kannst es auf der Immich-Website in deinen Kontoeinstellungen unter den autorisierten Geräten entfernen.</string>
     <string name="lock_reset_prompt_title">App-Sperre von ImmichCtrl zurücksetzen</string>

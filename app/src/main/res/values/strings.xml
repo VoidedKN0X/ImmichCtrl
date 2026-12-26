@@ -33,6 +33,7 @@
     <string name="lock_repeat_pin">Enter the same PIN again</string>
     <string name="lock_too_easy">Too easy to guess. Try a less obvious PIN.</string>
     <string name="lock_mismatch">The PINs didn\'t match. Start again.</string>
+    <string name="lock_saving">Saving…</string>
     <string name="lock_save_failed">Couldn\'t save the PIN. Try again.</string>
     <string name="lock_off_failed">The lock couldn\'t be turned off and is still on. Try again.</string>
     <string name="lock_next">Next</string>
@@ -76,7 +77,7 @@
     <string name="lock_fingerprint_title">Unlock ImmichCtrl</string>
     <string name="lock_fingerprint_subtitle">Confirm it\'s you to see your photos</string>
     <string name="lock_forgot_body">The PIN can\'t be recovered, because it encrypts your login. ImmichCtrl will sign out of every account and remove its offline albums, cached photos, backup history and settings from this phone. Your photos on the Immich server and the photos on this phone stay. If your phone has a screen lock, you\'ll confirm with it first.</string>
-    <string name="lock_erase_failed">The app lock is still on: something couldn\'t be deleted. Try again, or clear ImmichCtrl\'s storage in Android\'s settings.</string>
+    <string name="lock_erase_failed">The app lock is still on: something couldn\'t be deleted. Try again.</string>
     <string name="lock_reset_server_title">Still listed on the server?</string>
     <string name="lock_reset_server_body">ImmichCtrl is empty again and the app lock is off. It couldn\'t sign out on your Immich server, so this phone can still be listed there. You can remove it on Immich\'s website, in your account settings under Authorized Devices.</string>
     <string name="lock_reset_prompt_title">Reset ImmichCtrl\'s app lock</string>
