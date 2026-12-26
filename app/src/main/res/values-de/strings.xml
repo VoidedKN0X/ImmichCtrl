@@ -582,6 +582,7 @@
     <string name="read_only_mode">Nur-Lesen-Modus</string>
     <string name="backing_up">Wird gesichert</string>
     <string name="backup_is_on">Sicherung ist an</string>
+    <string name="backup_not_everything">Nicht alles ist gesichert</string>
     <string name="backup_is_off">Sicherung ist aus</string>
     <string name="leave_read_only_mode">Nur-Lesen-Modus verlassen?</string>
     <string name="turn_on_read_only_mode">Nur-Lesen-Modus einschalten?</string>

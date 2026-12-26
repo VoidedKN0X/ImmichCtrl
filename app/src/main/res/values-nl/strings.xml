@@ -585,6 +585,7 @@
     <string name="read_only_mode">Alleen-lezenmodus</string>
     <string name="backing_up">Back-up bezig</string>
     <string name="backup_is_on">Back-up staat aan</string>
+    <string name="backup_not_everything">Niet alles is geback-upt</string>
     <string name="backup_is_off">Back-up staat uit</string>
     <string name="leave_read_only_mode">Alleen-lezenmodus verlaten?</string>
     <string name="turn_on_read_only_mode">Alleen-lezenmodus aanzetten?</string>

@@ -20,6 +20,7 @@ import com.vknxworks.immichctrl.data.settings.SettingsRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -60,6 +61,29 @@ class BackupManager(
                     reschedule(settings.current())
                 }
         }
+        scope.launch {
+            var missed = false
+            combine(settings.unreadable, sessions.shut, sessions.ready) { not, shut, ready -> if (not || shut != null) false else if (ready) true else null }
+                .distinctUntilChanged()
+                .collect { good ->
+                    if (good == false) missed = true
+                    if (good == true && missed) {
+                        missed = false
+                        catchUp()
+                    }
+                }
+        }
+    }
+
+    /**
+     * "Try again" brought the settings or the sign-in back: a check that couldn't start without them waits for its next
+     * try, which can take hours. It goes out now, still only on Wi-Fi or while charging when that is chosen.
+     */
+    private suspend fun catchUp() {
+        val s = settings.current()
+        if (!s.backupEnabled) return
+        val waits = wm.getWorkInfosForUniqueWorkFlow(PERIODIC).first().any { it.state == WorkInfo.State.ENQUEUED && it.runAttemptCount > 0 }
+        if (waits) wm.enqueueUniquePeriodicWork(PERIODIC, ExistingPeriodicWorkPolicy.CANCEL_AND_REENQUEUE, periodic(s))
     }
 
     private fun constraints(s: AppSettings) = Constraints.Builder()
@@ -240,6 +264,14 @@ class BackupManager(
             .filter { rules.wants(it.isVideo, it.size, it.takenMs) }
         val done = db.uploaded(account)
         BackupCounts(items.size, items.count { db.isDone(done, it) }, reports.last(account))
+    }
+
+    /** The last backup of the albums kept something back that still isn't on the server. In the server's trash and waiting for Wi-Fi are no trouble. */
+    suspend fun keptBack(): Boolean = withContext(Dispatchers.IO) {
+        val account = sessions.active.value?.account?.key ?: return@withContext false
+        val last = reports.last(account) ?: return@withContext false
+        if (!last.trouble) return@withContext false
+        Why.NO_PHOTO_ACCESS in last.why && !LocalMedia.hasPermission(context) || counts().remaining > 0
     }
 
     suspend fun resetRecord() = withContext(Dispatchers.IO) {

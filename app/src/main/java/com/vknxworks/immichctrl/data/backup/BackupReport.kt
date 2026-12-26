@@ -54,6 +54,9 @@ enum class Why(@param:StringRes val text: Int, val whole: Boolean = false) {
 
 /** How the last backup of the chosen albums ended: when, and what kept photos back ([why], with how many). Empty: nothing did. */
 data class BackupReport(val at: Long, val why: Map<Why, Int>) {
+    /** Whether the cloud on Photos has to say so: photos in the server's trash and ones that wait for Wi-Fi are as they should be. */
+    val trouble: Boolean get() = why.keys.any { it != Why.IN_TRASH && it != Why.WAITS_FOR_WIFI }
+
     fun encode(): String = "$at;" + why.entries.joinToString(",") { "${it.key.name}=${it.value}" }
 
     companion object {

@@ -70,7 +70,7 @@ object Exporter {
         val resolver = context.contentResolver
         val uri = resolver.insert(collection, values) ?: throw IOException(Strings.str(R.string.couldn_t_create, name))
         try {
-            client.execute(client.request(client.url("/assets/$id/original")).build()).use { resp ->
+            client.executeFile(client.request(client.url("/assets/$id/original")).build()).use { resp ->
                 val body = resp.body ?: throw IOException(Strings.str(R.string.empty_response))
                 (resolver.openOutputStream(uri) ?: throw IOException(Strings.str(R.string.couldn_t_write, name))).use { out ->
                     body.byteStream().copyTo(out)
@@ -205,7 +205,7 @@ object Exporter {
     )
 
     private suspend fun fetch(client: ImmichClient, url: okhttp3.HttpUrl, target: File) {
-        client.execute(client.request(url).build()).use { resp ->
+        client.executeFile(client.request(url).build()).use { resp ->
             val body = resp.body ?: throw IOException(Strings.str(R.string.empty_response))
             target.sink().buffer().use { it.writeAll(body.source()) }
         }

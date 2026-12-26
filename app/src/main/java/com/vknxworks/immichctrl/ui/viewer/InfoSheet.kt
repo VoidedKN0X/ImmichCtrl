@@ -98,7 +98,7 @@ fun InfoSheet(asset: Asset, onDismiss: () -> Unit, onEditDate: () -> Unit = {}, 
         when (val s = details.state) {
             is Load.Loading -> Box(Modifier.fillMaxWidth().padding(40.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
             is Load.Err -> ErrorView(s.message) { details.reload() }
-            is Load.Ok -> InfoContent(asset, s.value, albums.value.orEmpty().map { it.id to it.albumName }, onDismiss, onEditDate, onEditLocation)
+            is Load.Ok -> InfoContent(asset, s.value, albums.value.orEmpty().map { it.id to it.albumName }, onDismiss, onEditDate, onEditLocation) { details.reload(silent = true) }
         }
     }
 }
@@ -126,6 +126,7 @@ private fun InfoContent(
     onDismiss: () -> Unit,
     onEditDate: () -> Unit,
     onEditLocation: () -> Unit,
+    onSaved: () -> Unit,
 ) {
     val context = LocalContext.current
     val c = context.container
@@ -141,7 +142,10 @@ private fun InfoContent(
 
     fun saveDescription() {
         if (description == original) return
-        c.runTask(Strings.str(R.string.description_saved)) { c.api.updateAsset(d.id, "description" to com.vknxworks.immichctrl.data.api.textOrNull(description, c.api.serverMajor)) }
+        c.runTask(Strings.str(R.string.description_saved)) {
+            c.api.updateAsset(d.id, "description" to com.vknxworks.immichctrl.data.api.textOrNull(description, c.api.serverMajor))
+            onSaved()
+        }
     }
     Column(Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 16.dp)) {
         SheetTitle(stringResource(R.string.details), if (!mine) d.owner?.name?.let { Strings.str(R.string.shared_by, it) } else null)
@@ -174,7 +178,16 @@ private fun InfoContent(
                         modifier = Modifier.size(36.dp).padding(4.dp).clickable {
                             val next = if (rating == i) 0 else i
                             rating = next
-                            c.runTask { c.api.updateAsset(d.id, "rating" to if (next != 0) next else if (c.api.serverMajor < 3) 0 else Null) }
+                            c.runTask {
+                                try {
+                                    c.api.updateAsset(d.id, "rating" to if (next != 0) next else if (c.api.serverMajor < 3) 0 else Null)
+                                    onSaved()
+                                } catch (e: Exception) {
+                                    // The stars show what the server has.
+                                    rating = exif?.rating ?: 0
+                                    throw e
+                                }
+                            }
                         },
                     )
                 }

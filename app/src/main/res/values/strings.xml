@@ -585,6 +585,7 @@
     <string name="read_only_mode">Read-only mode</string>
     <string name="backing_up">Backing up</string>
     <string name="backup_is_on">Backup is on</string>
+    <string name="backup_not_everything">Not everything is backed up</string>
     <string name="backup_is_off">Backup is off</string>
     <string name="leave_read_only_mode">Leave read-only mode?</string>
     <string name="turn_on_read_only_mode">Turn on read-only mode?</string>

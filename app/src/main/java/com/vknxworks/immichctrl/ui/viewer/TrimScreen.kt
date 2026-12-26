@@ -303,7 +303,7 @@ private suspend fun trimAndSave(
                 }
             }
             val downloaded = File(dir, "original")
-            c.api.execute(c.api.request(c.api.url("/assets/$assetId/original")).build()).use { resp ->
+            c.api.executeFile(c.api.request(c.api.url("/assets/$assetId/original")).build()).use { resp ->
                 val body = resp.body ?: throw IOException(Strings.str(R.string.empty_response))
                 val total = body.contentLength()
                 withContext(Dispatchers.IO) {

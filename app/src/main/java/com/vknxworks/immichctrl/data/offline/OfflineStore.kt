@@ -260,13 +260,13 @@ class OfflineWorker(context: Context, params: WorkerParameters) : CoroutineWorke
                 if (a.id.isEmpty() || !a.id.all { it.isLetterOrDigit() || it == '-' }) return@forEachIndexed
                 val file = if (a.isImage) "${a.id}.jpg" else "${a.id}.mp4"
                 val target = File(dir, file)
-                if (!target.exists() || target.length() == 0L) {
+                if (!target.exists() || target.length() == 0L || startsLikePage(target)) {
                     notify(i + 1, assets.size, album.albumName)
                     val url = if (a.isImage) client.thumbnailUrl(a.id, "preview") else client.videoUrl(a.id)
                     val req = client.request(url.toHttpUrl()).build()
                     try {
                         withContext(Dispatchers.IO) {
-                            client.execute(req).use { resp ->
+                            client.executeFile(req).use { resp ->
                                 val tmp = File(dir, "$file.part")
                                 tmp.sink().buffer().use { it.writeAll(resp.body!!.source()) }
                                 tmp.renameTo(target)
@@ -335,3 +335,9 @@ class OfflineWorker(context: Context, params: WorkerParameters) : CoroutineWorke
         private const val NOTIFICATION_ID = 4201
     }
 }
+
+/** A web page that an older version saved as a photo or video: fetched again. */
+internal fun startsLikePage(file: File): Boolean = runCatching {
+    val start = file.inputStream().use { input -> ByteArray(64).let { b -> String(b, 0, input.read(b).coerceAtLeast(0), Charsets.ISO_8859_1) } }
+    start.removePrefix("\u00ef\u00bb\u00bf").trimStart().lowercase().let { it.startsWith("<!doctype html") || it.startsWith("<html") }
+}.getOrDefault(false)

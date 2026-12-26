@@ -62,6 +62,10 @@ internal fun emptiedFor(body: JsonElement?, serverMajor: Int): JsonElement? {
 internal fun saysNoSuchRoute(code: Int, message: String?, method: String): Boolean =
     code == 405 || (code == 404 && message?.startsWith("Cannot $method /") == true)
 
+/** Whether this Content-Type is a web page's. Immich never has one as a photo or video. */
+internal fun isPage(type: String?): Boolean =
+    type?.substringBefore(';')?.trim()?.lowercase() in setOf("text/html", "application/xhtml+xml")
+
 /** A web page answered instead of Immich, for example the sign-in page of a proxy. */
 class WebPageException(message: String) : IOException(message)
 
@@ -153,6 +157,16 @@ class ImmichClient(
      */
     suspend fun executeText(req: Request): String =
         execute(req).use { resp -> withContext(Dispatchers.IO) { resp.body?.string().orEmpty() } }
+
+    /** [execute] for a photo or video that is saved: a page from something in between never counts as one, also with "200 OK". */
+    suspend fun executeFile(req: Request): Response {
+        val resp = execute(req)
+        if (isPage(resp.header("Content-Type"))) {
+            resp.close()
+            throw WebPageException(Strings.str(R.string.why_web_page))
+        }
+        return resp
+    }
 
     suspend fun raw(method: String, path: String, body: JsonElement? = null, vararg query: Pair<String, Any?>): String {
         if (method != UPDATE) return send(method, path, body, *query)

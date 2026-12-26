@@ -582,6 +582,7 @@
     <string name="read_only_mode">Mode lecture seule</string>
     <string name="backing_up">Sauvegarde en cours</string>
     <string name="backup_is_on">Sauvegarde activée</string>
+    <string name="backup_not_everything">Tout n\'est pas sauvegardé</string>
     <string name="backup_is_off">Sauvegarde désactivée</string>
     <string name="leave_read_only_mode">Quitter le mode lecture seule ?</string>
     <string name="turn_on_read_only_mode">Activer le mode lecture seule ?</string>

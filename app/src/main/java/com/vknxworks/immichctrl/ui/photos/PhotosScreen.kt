@@ -39,6 +39,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CloudDone
 import androidx.compose.material.icons.outlined.CloudOff
 import androidx.compose.material.icons.outlined.CloudUpload
+import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -106,6 +107,11 @@ fun PhotosScreen() {
     }
     val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val backingUp = work.any { it.state == WorkInfo.State.RUNNING }
+    // Asked again after each run, and when the account or the settings change.
+    var keptBack by remember { mutableStateOf(false) }
+    LaunchedEffect(work.map { Triple(it.id, it.state, it.runAttemptCount) }, acc?.key, settings) {
+        if (!backingUp) keptBack = settings.backupEnabled && runCatching { c.backup.keptBack() }.getOrDefault(false)
+    }
 
     val listState = androidx.compose.foundation.lazy.rememberLazyListState()
     com.vknxworks.immichctrl.ui.nav.ScrollToTopOnReselect(com.vknxworks.immichctrl.ui.nav.PhotosRoute, listState)
@@ -135,12 +141,14 @@ fun PhotosScreen() {
                             } else {
                                 val backupLabel = when {
                                     backingUp -> stringResource(R.string.backing_up)
+                                    keptBack -> stringResource(R.string.backup_not_everything)
                                     settings.backupEnabled -> stringResource(R.string.backup_is_on)
                                     else -> stringResource(R.string.backup_is_off)
                                 }
                                 CtrlSquareButton(
                                     when {
                                         backingUp -> Icons.Outlined.CloudUpload
+                                        keptBack -> Icons.Outlined.ErrorOutline
                                         settings.backupEnabled -> Icons.Outlined.CloudDone
                                         else -> Icons.Outlined.CloudOff
                                     },
@@ -153,6 +161,7 @@ fun PhotosScreen() {
                                         Icon(
                                             when {
                                                 backingUp -> Icons.Outlined.CloudUpload
+                                                keptBack -> Icons.Outlined.ErrorOutline
                                                 settings.backupEnabled -> Icons.Outlined.CloudDone
                                                 else -> Icons.Outlined.CloudOff
                                             },
@@ -176,6 +185,7 @@ fun PhotosScreen() {
                         CtrlLabel(
                             if (settings.readOnly) stringResource(R.string.read_only_mode)
                             else if (backingUp) stringResource(R.string.backing_up)
+                            else if (keptBack) stringResource(R.string.backup_not_everything)
                             else if (settings.backupEnabled) stringResource(R.string.backup_is_on)
                             else stringResource(R.string.backup_is_off),
                         )
