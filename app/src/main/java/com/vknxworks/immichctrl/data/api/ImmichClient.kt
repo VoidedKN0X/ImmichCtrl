@@ -134,7 +134,8 @@ class ImmichClient(
         return b
     }
 
-    suspend fun execute(req: Request): Response = execute(http.newCall(req))
+    /** [over]: [forChanges] for a request that goes out once, [forUploads] for many files, otherwise the app's own connections. */
+    suspend fun execute(req: Request, over: OkHttpClient = http): Response = execute(over.newCall(req))
 
     /** Like [execute], for a call the caller keeps so it can cancel it (a long stream it reads itself). */
     suspend fun execute(call: Call): Response {
@@ -158,8 +159,8 @@ class ImmichClient(
      * kilobytes arrive with the headers, the rest comes from the network while it is read, and Android ends a
      * network read on the main thread with NetworkOnMainThreadException (large timeline months, search results).
      */
-    suspend fun executeText(req: Request): String =
-        execute(req).use { resp -> withContext(Dispatchers.IO) { resp.body?.string().orEmpty() } }
+    suspend fun executeText(req: Request, over: OkHttpClient = http): String =
+        execute(req, over).use { resp -> withContext(Dispatchers.IO) { resp.body?.string().orEmpty() } }
 
     /** [execute] for a photo or video that is saved: a page from something in between never counts as one, also with "200 OK". */
     suspend fun executeFile(req: Request): Response {
@@ -209,7 +210,7 @@ class ImmichClient(
         val once = if (method == "GET" || method == "HEAD" || onlyAsks(path)) null else Once(rb ?: "".toRequestBody(JsonType))
         val req = request(url(path, *query)).method(method, once ?: rb).build()
         val text = try {
-            executeText(req)
+            executeText(req, if (once != null) http.forChanges() else http)
         } catch (e: IOException) {
             if (once?.sent == true && !path.startsWith("/auth/") && !path.startsWith("/oauth/")) throw IOException(Strings.str(R.string.no_answer_outcome_unknown), e)
             throw e

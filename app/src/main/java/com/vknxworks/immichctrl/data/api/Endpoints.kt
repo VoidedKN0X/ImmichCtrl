@@ -453,7 +453,7 @@ suspend fun ImmichClient.setProfileImage(bytes: ByteArray, mime: String, fileNam
     val body = okhttp3.MultipartBody.Builder().setType(okhttp3.MultipartBody.FORM)
         .addFormDataPart("file", fileName, bytes.toRequestBody(mime.toMediaTypeOrNull()))
         .build()
-    execute(request(url("/users/profile-image")).post(body).build()).close()
+    execute(request(url("/users/profile-image")).post(body).build(), http.forChanges()).close()
 }
 
 // ---------- Signed-in devices ----------
@@ -519,6 +519,6 @@ suspend fun ImmichClient.uploadFile(
     if (durationMs > 0) form.addFormDataPart("duration", formatUploadDuration(durationMs, serverMajor))
     form.addFormDataPart("assetData", name, file.asRequestBody(mime.toMediaTypeOrNull()))
     val req = request(url("/assets")).header("x-immich-checksum", sha1).post(form.build()).build()
-    val text = executeText(req)
+    val text = executeText(req, http.forChanges())
     return ApiJson.decodeFromString(UploadResultDto.serializer(), text)
 }

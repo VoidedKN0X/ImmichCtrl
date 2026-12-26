@@ -20,6 +20,7 @@ import com.vknxworks.immichctrl.data.api.UploadResultDto
 import com.vknxworks.immichctrl.data.api.addToAlbum
 import com.vknxworks.immichctrl.data.api.albums
 import com.vknxworks.immichctrl.data.api.createAlbum
+import com.vknxworks.immichctrl.data.api.forUploads
 import com.vknxworks.immichctrl.data.api.formatUploadDuration
 import com.vknxworks.immichctrl.data.api.majorVersion
 import com.vknxworks.immichctrl.data.api.serverVersion
@@ -498,7 +499,7 @@ class BackupWorker(context: Context, params: WorkerParameters) : CoroutineWorker
             .header("x-immich-checksum", sha1)
             .post(form.build())
             .build()
-        val text = client.executeText(req)
+        val text = client.executeText(req, client.http.forUploads())
         if (text.trimStart().startsWith("<")) throw com.vknxworks.immichctrl.data.api.WebPageException(Strings.str(R.string.page_answered))
         return try {
             ApiJson.decodeFromString(UploadResultDto.serializer(), text)

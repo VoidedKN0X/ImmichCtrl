@@ -19,6 +19,9 @@ What your server doesn't have isn't shown: passkeys, pinned albums and renamed t
 ### Changed
 - Searching by file name, description, text or filters uses the newer way to search on Immich 3.2 and newer, because the old one is going away there.
 
+### Fixed
+- **A change after a short pause no longer fails.** When Immich is reached directly, it ends a connection after a few seconds without use. A favourite, an edit or another change sent just after that could end in a message that the server gave no answer, although it was there and never got the change. Changes now get their own connection. They still go out only once.
+
 ## v0.21.6 (2026-12-26)
 
 Checked before this release was published, on a Samsung Galaxy S9 with made-up Immich servers. A build like the released one, updated from 0.21.5 with the app lock on: the PIN and the sign-in were kept, and a wrong PIN was refused; the lock was turned off and on again, with a restart after each. In such a build: with a photo the server refused as too large, the Backup page, the button and the line above "Photos" said that not everything was backed up, also after a restart, and once the server took it, that everything was; with a web page in place of the photo, "Save to phone" saved nothing and said so, and a real photo was saved; "Save" under a description went away after saving, the new description was there when the details were opened again, and text typed while the details were still loading was kept; stars went back when the server's answer was a web page. A test build with the settings damaged on purpose: ImmichCtrl said so and uploaded nothing, and after "Try again" a waiting photo was uploaded within seconds. Not tried: a real Immich server, a real fingerprint or screen lock, sharing, trimming and offline albums with a web page in place of the file, photos waiting for Wi-Fi or in the server's trash, a phone with full storage, and a damaged lock file with this version.
