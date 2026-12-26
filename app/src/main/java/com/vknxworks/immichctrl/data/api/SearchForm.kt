@@ -32,7 +32,8 @@ internal fun searchesWithCursor(version: String?): Boolean {
 
 /**
  * The search fields of Immich 2 and 3 in the form that goes with a cursor; a request can't hold both. What the old
- * form did by itself has to be asked for here: photos in the trash come along unless "trashedAt" leaves them out.
+ * form did by itself has to be asked for here: photos in the trash come along unless "trashedAt" leaves them out. And
+ * without "visibility" the locked folder's photos do while it is open, and the video parts of live photos always.
  */
 internal fun newSearchForm(fields: Map<String, Any?>): Map<String, Any?> {
     val filter = LinkedHashMap<String, Any?>()
@@ -55,6 +56,7 @@ internal fun newSearchForm(fields: Map<String, Any?>): Map<String, Any?> {
     if (taken.isNotEmpty()) filter["takenAt"] = taken
     if (created.isNotEmpty()) filter["createdAt"] = created
     filter["trashedAt"] = mapOf("eq" to Null)
+    if ("visibility" !in filter) filter["visibility"] = mapOf("in" to listOf("timeline", "archive"))
     return mapOf("filter" to filter, "orderBy" to mapOf("field" to "fileCreatedAt", "direction" to order))
 }
 
@@ -75,21 +77,38 @@ internal fun nextPlace(answer: SearchAssetsDto, asked: SearchPlace?): SearchPlac
     else -> null
 }
 
+/**
+ * [ask]'s page without the locked folder's photos and the video parts of live photos, when [fields] don't say which are
+ * meant: the old form can't ask for "timeline and archive". A page with nothing else on it isn't the end: the next one is asked.
+ */
+private suspend fun shownOnly(fields: Map<String, Any?>, place: SearchPlace?, ask: suspend (SearchPlace?) -> SearchPage): SearchPage {
+    var page = ask(place)
+    if (fields["visibility"] != null) return page
+    while (true) {
+        val shown = page.items.filter { it.visibility != "locked" && it.visibility != "hidden" }
+        val next = page.next
+        if (shown.isNotEmpty() || page.items.isEmpty() || next == null) return SearchPage(shown, next)
+        page = ask(next)
+    }
+}
+
 /** One page of photos found by what is known about them. [place] null: the first page. */
-suspend fun ImmichClient.searchPage(fields: Map<String, Any?>, place: SearchPlace?, size: Int = 200): SearchPage {
-    val answer: SearchResponseDto = send("POST", "/search/metadata", searchBody(fields, place, size, searchesWithCursor(version)))
-    return SearchPage(answer.assets.items, nextPlace(answer.assets, place))
+suspend fun ImmichClient.searchPage(fields: Map<String, Any?>, place: SearchPlace?, size: Int = 200): SearchPage = shownOnly(fields, place) { at ->
+    val answer: SearchResponseDto = send("POST", "/search/metadata", searchBody(fields, at, size, searchesWithCursor(version)))
+    SearchPage(answer.assets.items, nextPlace(answer.assets, at))
 }
 
 /**
  * One page of photos that look like [query], or like the photo [likeAsset]. By page number in every version: the cursor
  * that Immich 4 has here too passes over photos that match exactly as well as the last one of a page, such as copies.
  */
-suspend fun ImmichClient.smartPage(query: String?, likeAsset: String?, fields: Map<String, Any?>, place: SearchPlace?, size: Int = 100): SearchPage {
-    val number = (place as? SearchPlace.Page)?.number ?: 1
+suspend fun ImmichClient.smartPage(
+    query: String?, likeAsset: String?, fields: Map<String, Any?>, place: SearchPlace?, size: Int = 100,
+): SearchPage = shownOnly(fields, place) { at ->
+    val number = (at as? SearchPlace.Page)?.number ?: 1
     val answer: SearchResponseDto = send(
         "POST", "/search/smart",
         obj("query" to query, "queryAssetId" to likeAsset, "page" to number, "size" to size, *fields.toList().toTypedArray()),
     )
-    return SearchPage(answer.assets.items, nextPlace(answer.assets, SearchPlace.Page(number)))
+    SearchPage(answer.assets.items, nextPlace(answer.assets, SearchPlace.Page(number)))
 }

@@ -21,6 +21,9 @@ What your server doesn't have isn't shown: passkeys, pinned albums and renamed t
 
 ### Fixed
 - **A change after a short pause no longer fails.** When Immich is reached directly, it ends a connection after a few seconds without use. A favourite, an edit or another change sent just after that could end in a message that the server gave no answer, although it was there and never got the change. Changes now get their own connection. They still go out only once.
+- **Photos of the locked folder stay out of searches and a city's page** while the locked folder is open. They could show there: on a city's page, and in a search with archived photos.
+- Signing in again to an account that is signed in already keeps its home address, custom headers and client certificate.
+- Undo after moving photos to the trash says so when photos that were only on your phone stay in the phone's trash.
 
 ## v0.21.6 (2026-12-26)
 

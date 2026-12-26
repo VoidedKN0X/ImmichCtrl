@@ -1196,4 +1196,5 @@
     <string name="album_unpinned">Album gelöst</string>
     <string name="pinned">Angepinnt</string>
     <string name="passkey_not_waiting">ImmichCtrl wurde inzwischen beendet. Beginne die Passkey-Anmeldung noch einmal.</string>
+    <string name="restored_not_from_phone">%1$s. Noch im Papierkorb des Telefons: %2$d</string>
 </resources>

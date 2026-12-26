@@ -88,6 +88,18 @@ data class Account(
 }
 
 /**
+ * This new sign-in with the connection settings of [old], the same account as it was saved: home address, certificate, and
+ * the headers unless others were typed. Headers that can't be read any more stay out, or the account could never be opened.
+ */
+internal fun Account.withConnectionOf(old: Account?): Account = if (old == null) this else copy(
+    localUrl = old.localUrl,
+    useLocalUrl = old.useLocalUrl,
+    clientCert = old.clientCert,
+    headers = headers.ifEmpty { old.headers },
+    headersEnc = if (headers.isEmpty() && old.headers.isNotEmpty()) old.headersEnc else headersEnc,
+)
+
+/**
  * Thrown when HTTPS couldn't be reached for an address typed without a scheme. The UI asks the user
  * whether to try plain HTTP (which sends credentials unencrypted) and probes again with [httpUrl].
  */
@@ -575,7 +587,8 @@ class SessionManager(
     private suspend fun add(account: Account, client: ImmichClient) = mutex.withLock {
         client.serverMajor = majorVersion(account.serverVersion) ?: com.vknxworks.immichctrl.data.api.NEWEST_MAJOR
         client.version = account.serverVersion
-        persist(_accounts.value.filterNot { it.key == account.key } + account, account.key)
+        val before = _accounts.value.firstOrNull { it.key == account.key }
+        persist(_accounts.value.filterNot { it.key == account.key } + account.withConnectionOf(before), account.key)
         _active.value = ActiveSession(_accounts.value.last(), client)
         _shut.value = null
     }

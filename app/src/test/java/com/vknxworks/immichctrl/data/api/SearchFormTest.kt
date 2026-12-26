@@ -43,8 +43,8 @@ class SearchFormTest {
         assertEquals("""{"field":"fileCreatedAt","direction":"asc"}""", first["orderBy"].toString())
     }
 
-    @Test fun photosInTheTrashStayOutAndAnUnknownFieldIsNeverDropped() {
-        assertEquals("""{"trashedAt":{"eq":null}}""", searchBody(emptyMap(), null, 10, true)["filter"].toString())
+    @Test fun trashLockedAndHiddenStayOutAndAnUnknownFieldIsNeverDropped() {
+        assertEquals("""{"trashedAt":{"eq":null},"visibility":{"in":["timeline","archive"]}}""", searchBody(emptyMap(), null, 10, true)["filter"].toString())
         assertThrows(IllegalArgumentException::class.java) { newSearchForm(mapOf("somethingNew" to 1)) }
     }
 

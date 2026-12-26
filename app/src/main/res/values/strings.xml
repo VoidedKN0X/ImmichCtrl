@@ -1212,4 +1212,5 @@
     <string name="album_unpinned">Album unpinned</string>
     <string name="pinned">Pinned</string>
     <string name="passkey_not_waiting">ImmichCtrl was closed meanwhile. Start the passkey sign-in again.</string>
+    <string name="restored_not_from_phone">%1$s. Still in the phone\'s trash: %2$d</string>
 </resources>

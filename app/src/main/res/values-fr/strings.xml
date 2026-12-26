@@ -1196,4 +1196,5 @@
     <string name="album_unpinned">Album désépinglé</string>
     <string name="pinned">Épinglé</string>
     <string name="passkey_not_waiting">ImmichCtrl a été fermée entre-temps. Recommencez la connexion avec votre clé d\'accès.</string>
+    <string name="restored_not_from_phone">%1$s. Encore dans la corbeille du téléphone : %2$d</string>
 </resources>

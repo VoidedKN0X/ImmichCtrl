@@ -192,6 +192,8 @@ fun AppContainer.trash(assets: Collection<Asset>, permanently: Boolean) {
     val client = api
     val account = sessions.active.value?.account?.key
     val toTrash = !permanently && features.value.trash
+    // Photos that were only on this phone: "Undo" is about the server's trash.
+    var inPhoneTrash = 0
     runTask {
         if (ids.isNotEmpty()) {
             client.deleteAssets(ids, force = !toTrash)
@@ -207,7 +209,12 @@ fun AppContainer.trash(assets: Collection<Asset>, permanently: Boolean) {
                     false
                 }
                 Sources.refreshAll()
-                toast(if (back) Strings.str(R.string.restored_2, countLabel(ids.size, R.plurals.count_items)) else Strings.str(R.string.undo_gone))
+                val restored = Strings.str(R.string.restored_2, countLabel(ids.size, R.plurals.count_items))
+                toast(
+                    if (!back) Strings.str(R.string.undo_gone)
+                    else if (inPhoneTrash > 0) Strings.str(R.string.restored_not_from_phone, restored, inPhoneTrash)
+                    else restored,
+                )
             } else toast(if (permanently) Strings.str(R.string.deleted, countLabel(ids.size, R.plurals.count_items)) else Strings.str(R.string.moved_to_the_trash, countLabel(ids.size, R.plurals.count_items)))
         }
         if (localOnly.isNotEmpty()) {
@@ -220,6 +227,7 @@ fun AppContainer.trash(assets: Collection<Asset>, permanently: Boolean) {
             }
             // Not backed up: always the phone's trash, even from "Delete permanently" (which is about the server).
             if (same.isNotEmpty() && device.trash(same.map { now.getValue(LocalLibrary.localIdOf(it)!!).uri })) {
+                inPhoneTrash = same.size
                 Sources.removeEverywhere(same.mapTo(HashSet()) { it.id })
                 local.changed()
             }

@@ -422,9 +422,6 @@ suspend fun ImmichClient.versionCheck(): VersionCheckDto = get("/server/version-
 
 suspend fun ImmichClient.deleteProfileImage() = sendUnit("DELETE", "/users/profile-image")
 
-suspend fun ImmichClient.randomAssets(count: Int, favoritesOnly: Boolean = false): List<AssetDto> =
-    send("POST", "/search/random", obj("size" to count, "type" to "IMAGE", "isFavorite" to if (favoritesOnly) true else null))
-
 suspend fun ImmichClient.updateSharedLink(id: String, vararg fields: Pair<String, Any?>): SharedLinkDto =
     send("PATCH", "/shared-links/$id", obj(*fields))
 
