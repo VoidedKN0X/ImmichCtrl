@@ -6,6 +6,7 @@ import com.vknxworks.immichctrl.Strings
 import com.vknxworks.immichctrl.data.api.ApiException
 import com.vknxworks.immichctrl.data.api.ApiJson
 import com.vknxworks.immichctrl.data.api.ImmichClient
+import com.vknxworks.immichctrl.data.api.forUploads
 import com.vknxworks.immichctrl.data.api.UploadResultDto
 import com.vknxworks.immichctrl.data.api.WebPageException
 import com.vknxworks.immichctrl.data.api.isAtLeast
@@ -52,7 +53,7 @@ internal class ResumableUpload(
     private val client: ImmichClient,
     private val open: SharedPreferences,
     private val account: String,
-    private val execute: suspend (Request) -> Response = { client.execute(it) },
+    private val execute: suspend (Request) -> Response = { client.execute(it, client.http.forUploads()) },
     private val say: (Int) -> String = { Strings.str(it) },
 ) {
     private var asked = false
