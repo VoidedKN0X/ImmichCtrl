@@ -58,3 +58,45 @@ internal fun writeLocalFile(sink: BufferedSink, size: Long, name: String, open: 
         if (total != size) throw LocalReadException("$name shrank while uploading")
     }
 }
+
+/** [writeLocalFile] for [n] bytes from [offset] on, of a file that has to be [size] bytes. */
+internal fun writeLocalPart(sink: BufferedSink, offset: Long, n: Long, size: Long, name: String, open: () -> InputStream?) {
+    val input = try {
+        open()
+    } catch (e: IOException) {
+        throw LocalReadException("can't open $name", e)
+    } catch (e: SecurityException) {
+        throw LocalReadException("no access to $name", e)
+    } catch (e: IllegalArgumentException) {
+        throw LocalReadException("can't open $name", e)
+    } ?: throw LocalReadException("can't open $name")
+    input.use { stream ->
+        val buffer = ByteArray(64 * 1024)
+        fun read(most: Long): Int = try {
+            stream.read(buffer, 0, minOf(most, buffer.size.toLong()).toInt())
+        } catch (e: IOException) {
+            throw LocalReadException("can't read $name", e)
+        }
+        var toSkip = offset
+        while (toSkip > 0) {
+            val skipped = try {
+                stream.skip(toSkip)
+            } catch (_: IOException) {
+                0L
+            }
+            if (skipped > 0) toSkip -= skipped else {
+                val r = read(toSkip)
+                if (r < 0) throw LocalReadException("$name shrank while uploading")
+                toSkip -= r
+            }
+        }
+        var left = n
+        while (left > 0) {
+            val r = read(left)
+            if (r < 0) throw LocalReadException("$name shrank while uploading")
+            sink.write(buffer, 0, r)
+            left -= r
+        }
+        if (offset + n == size && read(1) >= 0) throw LocalReadException("$name grew while uploading")
+    }
+}

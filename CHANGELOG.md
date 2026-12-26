@@ -4,6 +4,11 @@ All notable changes to ImmichCtrl. Builds 0.2.5 and earlier were numbered by Git
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
+## v0.24.0 (2026-12-26)
+
+### Added
+- **Big videos are backed up in parts** (Immich 4 or newer, files from 32 MB): when the connection is lost, the backup goes on where it was instead of starting the file again, also after the app was closed. A file still only counts as backed up once the server has all of it and has compared it with its checksum. Older servers get files in one go, as before.
+
 ## v0.23.0 (2026-12-26)
 
 ### Added

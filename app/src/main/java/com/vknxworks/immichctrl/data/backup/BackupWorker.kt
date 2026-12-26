@@ -221,6 +221,7 @@ class BackupWorker(context: Context, params: WorkerParameters) : CoroutineWorker
             return end(why)
         }
         val gate = Semaphore(parallel)
+        val inParts = ResumableUpload(client, applicationContext.getSharedPreferences("upload_parts", Context.MODE_PRIVATE), accountKey)
         for (batch in todo.chunked(BATCH)) {
             if (isStopped) {
                 tally.add(whyStopped())
@@ -272,7 +273,8 @@ class BackupWorker(context: Context, params: WorkerParameters) : CoroutineWorker
                                 setProgressAsync(workDataOf(KEY_DONE to n, KEY_TOTAL to todo.size, KEY_CURRENT to item.name))
                                 notifyProgress(n, todo.size, item.name)
                                 try {
-                                    val result = upload(client, item.name, item.mime, item.size, item.takenMs, item.modifiedMs, item.isFavorite,
+                                    val result = inParts.send(item.name, item.size, item.takenMs, item.modifiedMs, item.isFavorite, sha) { LocalMedia.open(applicationContext, item.uri) }
+                                        ?: upload(client, item.name, item.mime, item.size, item.takenMs, item.modifiedMs, item.isFavorite,
                                         item.durationMs, sha, deviceAssetId = "${item.id}-${item.size}") { LocalMedia.open(applicationContext, item.uri) }
                                     Outcome.Done(item, result.id, sha, ServerAnswers.ofUpload(result))
                                 } catch (e: ApiException) {

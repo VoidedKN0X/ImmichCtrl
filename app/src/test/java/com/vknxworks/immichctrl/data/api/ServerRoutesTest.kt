@@ -20,7 +20,7 @@ class ServerRoutesTest {
     private val built = mapOf(
         "/assets" to "POST", "/sync/stream" to "POST", "/users/profile-image" to "POST", "/assets/{id}/thumbnail" to "GET",
         "/assets/{id}/original" to "GET", "/assets/{id}/video/playback" to "GET", "/people/{id}/thumbnail" to "GET",
-        "/users/{id}/profile-image" to "GET",
+        "/users/{id}/profile-image" to "GET", "/uploads" to "OPTIONS", "/uploads/{id}" to "PATCH",
     )
 
     /** Tried only after another route turned out to be missing. */
@@ -31,6 +31,7 @@ class ServerRoutesTest {
         "POST /auth/exchange" to (4 to 0), "GET /passkeys" to (4 to 0),
         "PATCH /passkeys/{id}" to (4 to 0), "DELETE /passkeys/{id}" to (4 to 0),
         "POST /tags/assets/search" to (4 to 0), "GET /albums/{id}/map-markers" to (3 to 0),
+        "OPTIONS /uploads" to (4 to 0), "PATCH /uploads/{id}" to (4 to 0),
     )
 
     private fun askedOf(version: String, route: String): Boolean {
