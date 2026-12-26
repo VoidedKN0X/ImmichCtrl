@@ -252,6 +252,7 @@ fun AssetGrid(
         val showList = source.buckets.isNotEmpty() || (source.state is SourceState.Ready)
         if (showList) {
             Box(Modifier.fillMaxSize().fastScrollDrag(fastScroll, currentItems.size, headerCount, state)) {
+                val nothing = source.state is SourceState.Ready && source.total == 0
                 LazyColumn(
                     state = state,
                     contentPadding = PaddingValues(top = topPadding, bottom = bottom),
@@ -342,6 +343,8 @@ fun AssetGrid(
                         },
                 ) {
                     if (header != null) header()
+                    // Under the header, not over it: a message over the whole page takes the taps meant for the header's buttons.
+                    if (header != null && nothing) item(key = "empty") { empty() }
                     items(gridItems, key = { it.key }, contentType = { it.javaClass }) { item ->
                         when (item) {
                             is MonthHeader -> MonthHeaderRow(item.label)
@@ -354,7 +357,7 @@ fun AssetGrid(
                         item(key = "more") { Box(Modifier.fillMaxWidth().height(64.dp)) }
                     }
                 }
-                if (source.state is SourceState.Ready && source.total == 0) {
+                if (nothing && header == null) {
                     Box(Modifier.fillMaxSize().padding(top = topPadding)) { empty() }
                 }
                 GridFastScroller(
