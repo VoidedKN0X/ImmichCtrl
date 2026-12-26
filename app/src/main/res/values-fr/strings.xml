@@ -1197,4 +1197,18 @@
     <string name="pinned">Épinglé</string>
     <string name="passkey_not_waiting">ImmichCtrl a été fermée entre-temps. Recommencez la connexion avec votre clé d\'accès.</string>
     <string name="restored_not_from_phone">%1$s. Encore dans la corbeille du téléphone : %2$d</string>
+    <string name="memory_keep">Garder ce souvenir</string>
+    <string name="memory_keep_off">Ne plus garder ce souvenir</string>
+    <string name="memory_kept">Souvenir gardé</string>
+    <string name="memory_not_kept">Souvenir non gardé</string>
+    <string name="kept_memories">Souvenirs gardés</string>
+    <string name="kept_memories_none">Aucun souvenir gardé</string>
+    <string name="kept_memories_none_sub">Touchez le signet pendant un souvenir pour le garder ici.</string>
+    <string name="album_on_map">Afficher sur la carte</string>
+    <string name="added_by">Ajouté par %1$s</string>
+    <string name="added_by_one">%1$s (%2$s)</string>
+    <string name="not_in_album_now">personnes parties</string>
+    <string name="more_failed">Le reste n\'a pas pu être chargé</string>
+    <string name="stack_edited">Empiler les photos modifiées</string>
+    <string name="stack_edited_sub">Une photo modifiée après la sauvegarde se place sur la première version</string>
 </resources>

@@ -91,3 +91,7 @@ object PhoneCopies {
     fun describe(stays: List<Stays>): String =
         stays.groupingBy { it }.eachCount().toSortedMap().entries.joinToString("\n") { (why, n) -> Strings.str(why.text, n) }
 }
+
+/** Whether [old], on the server, is the photo that is called [name] on the phone, from before it was edited there. */
+internal fun sameBeforeEdit(old: com.vknxworks.immichctrl.data.api.AssetDto, name: String, takenMs: Long): Boolean =
+    !old.isTrashed && old.visibility != "locked" && old.originalFileName == name && kotlin.math.abs(old.toAsset().takenAtMs - takenMs) < 86_400_000L

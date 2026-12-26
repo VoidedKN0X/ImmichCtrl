@@ -1,4 +1,8 @@
 package com.vknxworks.immichctrl.ui.viewer
+import com.vknxworks.immichctrl.Strings
+import com.vknxworks.immichctrl.data.api.keepMemory
+import androidx.compose.material.icons.outlined.BookmarkBorder
+import androidx.compose.material.icons.filled.Bookmark
 import com.vknxworks.immichctrl.ui.components.runTask
 import com.vknxworks.immichctrl.ui.theme.EggKind
 import com.vknxworks.immichctrl.ui.theme.rememberEgg
@@ -213,11 +217,11 @@ fun SlideshowScreen(sourceKey: String, startIndex: Int) {
  * bars. Tap the right side for next, left for back, hold to pause; it moves on to the next memory.
  */
 @Composable
-fun MemoryScreen(id: String) {
+fun MemoryScreen(id: String, alone: Boolean = false) {
     val c = LocalContext.current.container
     val nav = LocalNavigator.current
     val all = rememberLoader("memory-story:$id") {
-        val list = runCatching { c.api.memories() }.getOrDefault(emptyList())
+        val list = if (alone) emptyList() else runCatching { c.api.memories() }.getOrDefault(emptyList())
             .filter { it.assets.isNotEmpty() }
         if (list.any { it.id == id }) list else listOf(c.api.memory(id)) + list
     }
@@ -246,6 +250,8 @@ private fun Story(memories: List<MemoryDto>, start: Int, onDone: () -> Unit) {
     val haze = rememberHazeState()
     KeepScreenOn()
     val memory = memories.getOrNull(m) ?: return
+    val kept = remember { androidx.compose.runtime.mutableStateMapOf<String, Boolean>() }
+    val isKept = kept[memory.id] ?: memory.isSaved
     val assets = remember(m) { memory.assets.map { it.toAsset() } }
     val asset = assets.getOrNull(i)
 
@@ -318,6 +324,13 @@ private fun Story(memories: List<MemoryDto>, start: Int, onDone: () -> Unit) {
                     Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(16.dp).glass(com.vknxworks.immichctrl.ui.theme.CtrlShapes.Card).padding(horizontal = 8.dp, vertical = 4.dp),
                 ) {
                     IconButton(onClick = { paused = !paused }) { Icon(if (paused) Icons.Filled.PlayArrow else Icons.Filled.Pause, if (paused) stringResource(R.string.play) else stringResource(R.string.pause)) }
+                    if (!c.settings.settings.value.readOnly) IconButton(onClick = {
+                        val keep = !isKept
+                        c.runTask(Strings.str(if (keep) R.string.memory_kept else R.string.memory_not_kept)) {
+                            c.api.keepMemory(memory.id, keep)
+                            kept[memory.id] = keep
+                        }
+                    }) { Icon(if (isKept) Icons.Filled.Bookmark else Icons.Outlined.BookmarkBorder, stringResource(if (isKept) R.string.memory_keep_off else R.string.memory_keep)) }
                     IconButton(onClick = { paused = true; shareFlow.start(c, listOf(a)) }) { Icon(Icons.Outlined.Share, stringResource(R.string.share)) }
                 }
             }

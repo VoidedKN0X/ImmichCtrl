@@ -28,6 +28,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Map
 import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.automirrored.outlined.Comment
@@ -113,6 +114,13 @@ import com.vknxworks.immichctrl.ui.theme.Gutter
 import androidx.compose.ui.res.stringResource
 import com.vknxworks.immichctrl.Strings
 import com.vknxworks.immichctrl.R
+
+/** Who added how many, most first; people who left the album together under [gone]. */
+internal fun contributions(counts: List<com.vknxworks.immichctrl.data.api.ContributorDto>, names: Map<String, String>, me: String?, you: String, gone: String): List<Pair<String, Int>> {
+    val (here, left) = counts.filter { it.assetCount > 0 }.partition { it.userId in names }
+    return here.sortedByDescending { it.assetCount }.map { (if (it.userId == me) you else names.getValue(it.userId)) to it.assetCount } +
+        listOfNotNull(left.sumOf { it.assetCount }.takeIf { it > 0 }?.let { gone to it })
+}
 
 @Composable
 fun AlbumScreen(id: String) {
@@ -208,6 +216,14 @@ private fun AlbumContent(a: AlbumDto, onChanged: () -> Unit, onGone: () -> Unit)
                                 UserAvatar(u.id, u.name, u.profileImagePath.isNotBlank(), u.profileChangedAt, u.avatarColor, Modifier.size(32.dp))
                             }
                         }
+                        val names = (listOfNotNull(a.ownerUser) + a.members.map { it.user }).associate { it.id to it.name }
+                        val added = contributions(a.contributorCounts.orEmpty(), names, c.me, stringResource(R.string.you), stringResource(R.string.not_in_album_now))
+                        if (added.isNotEmpty()) Text(
+                            stringResource(R.string.added_by, added.map { (name, n) -> stringResource(R.string.added_by_one, name, "%,d".format(n)) }.joinToString(stringResource(R.string.list_separator_wide))),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(top = 8.dp),
+                        )
                     }
                 }
             }
@@ -276,6 +292,9 @@ private fun AlbumContent(a: AlbumDto, onChanged: () -> Unit, onGone: () -> Unit)
                     ActionItem(Icons.Outlined.Delete, stringResource(R.string.delete_album), tint = MaterialTheme.colorScheme.error) { menu = false; confirmDelete = true }
                 } else if (!isOwner && !readOnly) {
                     ActionItem(Icons.AutoMirrored.Outlined.ExitToApp, stringResource(R.string.leave_album), tint = MaterialTheme.colorScheme.error) { menu = false; confirmLeave = true }
+                }
+                if (com.vknxworks.immichctrl.data.api.isAtLeast(c.api.version, 3, 0) && a.assetCount > 0) {
+                    ActionItem(Icons.Outlined.Map, stringResource(R.string.album_on_map)) { menu = false; nav.navigate(com.vknxworks.immichctrl.ui.nav.AlbumMapRoute(a.id, a.albumName)) }
                 }
                 ActionItem(Icons.Outlined.SmartDisplay, stringResource(R.string.play_as_slideshow)) {
                     menu = false

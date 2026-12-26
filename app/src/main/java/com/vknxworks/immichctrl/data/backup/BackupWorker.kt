@@ -13,6 +13,8 @@ import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import com.vknxworks.immichctrl.R
 import com.vknxworks.immichctrl.container
+import com.vknxworks.immichctrl.data.api.createStack
+import com.vknxworks.immichctrl.data.api.asset
 import com.vknxworks.immichctrl.data.api.ApiException
 import com.vknxworks.immichctrl.data.api.ApiJson
 import com.vknxworks.immichctrl.data.api.ImmichClient
@@ -185,6 +187,9 @@ class BackupWorker(context: Context, params: WorkerParameters) : CoroutineWorker
         startForeground(0, todo.size, null)
         val parallel = settings.backupParallel.coerceIn(1, BackupRules.MAX_PARALLEL)
         val synced = HashMap<String, MutableList<String>>() // phone album name -> server ids, for album sync
+        // What each photo was on the server before this run, to put an edited one on top of it.
+        val before = if (settings.stackEdited) withContext(Dispatchers.IO) { c.backupDb.remoteIds(accountKey) } else emptyMap()
+        val edited = ArrayList<Triple<LocalItem, String, String>>()
         var uploaded = 0
         var skipped = 0
         /** Notes [item] as backed up only when the server has it safely; says what it was otherwise. */
@@ -193,6 +198,8 @@ class BackupWorker(context: Context, params: WorkerParameters) : CoroutineWorker
                 ServerCopy.SAFE -> {
                     c.backupDb.markUploaded(accountKey, item, assetId)
                     assetId?.let { synced.getOrPut(item.bucketName) { ArrayList() } += it }
+                    val old = before[item.id]
+                    if (fresh && assetId != null && old != null && old != assetId) edited += Triple(item, assetId, old)
                     if (fresh) uploaded++ else if (!c.backupDb.isDone(done, item)) skipped++
                 }
                 ServerCopy.IN_TRASH -> { c.backupDb.forget(accountKey, listOf(item.id)); tally.add(Why.IN_TRASH) }
@@ -319,6 +326,9 @@ class BackupWorker(context: Context, params: WorkerParameters) : CoroutineWorker
                     is Outcome.Lost, Outcome.NotTried -> Unit
                 }
             }
+            // The edited photo itself is safe by now, whatever comes of this.
+            edited.forEach { (item, new, old) -> stackOnOriginal(client, item, new, old) }
+            edited.clear()
             if (ends != null) return end(ends)
         }
         // Everything was asked about (nothing skipped for Wi-Fi, not stopped half-way): the one-time check is done.
@@ -326,6 +336,20 @@ class BackupWorker(context: Context, params: WorkerParameters) : CoroutineWorker
         if (settings.albumSync) syncAlbums(client, accountKey, synced)
         finish(uploaded, skipped, tally)
         return Result.success(workDataOf(KEY_UPLOADED to uploaded, KEY_FAILED to tally.failed))
+    }
+
+    /**
+     * Puts the edited photo on top of the one backed up before. The phone's number for a photo can be given to another
+     * one later, so the server's photo must have the same name and be from the same time.
+     */
+    private suspend fun stackOnOriginal(client: ImmichClient, item: LocalItem, new: String, old: String) {
+        try {
+            if (sameBeforeEdit(client.asset(old), item.name, item.takenMs)) client.createStack(listOf(new, old))
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            // Both photos are on the server, only next to each other.
+        }
     }
 
     /** How one upload ended. */

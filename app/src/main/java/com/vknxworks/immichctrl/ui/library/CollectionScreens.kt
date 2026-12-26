@@ -60,6 +60,8 @@ import com.vknxworks.immichctrl.data.api.addPartner
 import com.vknxworks.immichctrl.data.api.authStatus
 import com.vknxworks.immichctrl.data.api.deleteSharedLink
 import com.vknxworks.immichctrl.data.api.deleteTag
+import com.vknxworks.immichctrl.data.api.keptMemories
+import androidx.compose.material.icons.outlined.BookmarkBorder
 import com.vknxworks.immichctrl.data.api.renameTag
 import androidx.compose.material.icons.outlined.Edit
 import com.vknxworks.immichctrl.data.api.smartPage
@@ -593,6 +595,37 @@ fun TagScreen(id: String, name: String) {
         ConfirmDialog(stringResource(R.string.delete_the_tag, name), stringResource(R.string.the_photos_stay_only_the_tag_is), stringResource(R.string.lock_delete), onDismiss = { confirm = false }) {
             confirm = false
             c.runTask(Strings.str(R.string.tag_deleted)) { c.api.deleteTag(id); nav.back() }
+        }
+    }
+}
+
+/** Memories kept with the bookmark in their story. */
+@Composable
+fun KeptMemoriesScreen() {
+    val c = LocalContext.current.container
+    val nav = LocalNavigator.current
+    val kept = com.vknxworks.immichctrl.ui.components.rememberFreshLoader(Unit) { c.api.keptMemories() }
+    Column(Modifier.fillMaxSize()) {
+        ScreenTopBar(stringResource(R.string.kept_memories))
+        when (val s = kept.state) {
+            is Load.Loading -> LoadingView()
+            is Load.Err -> ErrorView(s.message) { kept.reload() }
+            is Load.Ok -> if (s.value.isEmpty()) {
+                MessageView(androidx.compose.material.icons.Icons.Outlined.BookmarkBorder, stringResource(R.string.kept_memories_none), stringResource(R.string.kept_memories_none_sub))
+            } else {
+                androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
+                    columns = androidx.compose.foundation.lazy.grid.GridCells.Adaptive(118.dp),
+                    contentPadding = PaddingValues(com.vknxworks.immichctrl.ui.theme.Gutter),
+                    horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp),
+                    verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.navigationBarsPadding(),
+                ) {
+                    items(s.value.size, key = { s.value[it].id }) { i ->
+                        val m = s.value[i]
+                        com.vknxworks.immichctrl.ui.photos.MemoryCard(m) { nav.navigate(com.vknxworks.immichctrl.ui.nav.MemoryRoute(m.id, alone = true)) }
+                    }
+                }
+            }
         }
     }
 }

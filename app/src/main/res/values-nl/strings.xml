@@ -1213,4 +1213,18 @@
     <string name="pinned">Vastgezet</string>
     <string name="passkey_not_waiting">ImmichCtrl is intussen gesloten. Begin opnieuw met inloggen met je passkey.</string>
     <string name="restored_not_from_phone">%1$s. Nog in de prullenbak van de telefoon: %2$d</string>
+    <string name="memory_keep">Deze herinnering bewaren</string>
+    <string name="memory_keep_off">Deze herinnering niet meer bewaren</string>
+    <string name="memory_kept">Herinnering bewaard</string>
+    <string name="memory_not_kept">Herinnering niet meer bewaard</string>
+    <string name="kept_memories">Bewaarde herinneringen</string>
+    <string name="kept_memories_none">Nog geen bewaarde herinneringen</string>
+    <string name="kept_memories_none_sub">Tik op de bladwijzer terwijl een herinnering speelt om die hier te bewaren.</string>
+    <string name="album_on_map">Op de kaart tonen</string>
+    <string name="added_by">Toegevoegd door %1$s</string>
+    <string name="added_by_one">%1$s (%2$s)</string>
+    <string name="not_in_album_now">mensen die weg zijn</string>
+    <string name="more_failed">De rest kon niet worden geladen</string>
+    <string name="stack_edited">Bewerkte foto\'s stapelen</string>
+    <string name="stack_edited_sub">Een foto die je na de back-up bewerkt, komt boven op de eerste versie</string>
 </resources>

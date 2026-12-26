@@ -359,6 +359,9 @@ data class AssetDto(
 data class AlbumUserDto(val user: UserDto, val role: String = "viewer")
 
 @Serializable
+data class ContributorDto(val userId: String, val assetCount: Int = 0)
+
+@Serializable
 data class AlbumDto(
     val id: String,
     val albumName: String = "",
@@ -380,6 +383,8 @@ data class AlbumDto(
     val lastModifiedAssetTimestamp: String? = null,
     /** From Immich 4 on, the same for everybody in the album; null on an older server. */
     val isPinned: Boolean? = null,
+    /** Who added how many photos. Only when one album is asked for. */
+    val contributorCounts: List<ContributorDto>? = null,
 ) {
     val ownerUser: UserDto? get() = owner ?: albumUsers.firstOrNull { it.role == "owner" }?.user
     val ownerUserId: String? get() = ownerId ?: ownerUser?.id

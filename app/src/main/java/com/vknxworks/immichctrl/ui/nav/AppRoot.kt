@@ -503,6 +503,8 @@ private fun AppNavHost(navController: NavHostController) {
         composable<PersonRoute> { PersonScreen(it.toRoute<PersonRoute>().id) }
         composable<PlacesRoute> { PlacesScreen() }
         composable<MapRoute> { MapScreen() }
+        composable<AlbumMapRoute> { val r = it.toRoute<AlbumMapRoute>(); MapScreen(r.id, r.name) }
+        composable<KeptMemoriesRoute> { com.vknxworks.immichctrl.ui.library.KeptMemoriesScreen() }
         composable<PlaceRoute> { PlaceScreen(it.toRoute<PlaceRoute>().city) }
         composable<CollectionRoute> { CollectionScreen(it.toRoute<CollectionRoute>().kind) }
         composable<LockedRoute> { LockedScreen() }
@@ -519,7 +521,7 @@ private fun AppNavHost(navController: NavHostController) {
             TagScreen(r.id, r.name)
         }
         composable<FoldersRoute> { FoldersScreen(it.toRoute<FoldersRoute>().path) }
-        composable<MemoryRoute> { DarkScreen { MemoryScreen(it.toRoute<MemoryRoute>().id) } }
+        composable<MemoryRoute> { DarkScreen { val r = it.toRoute<MemoryRoute>(); MemoryScreen(r.id, r.alone) } }
         composable<BackupRoute> { BackupScreen() }
         composable<SettingsRoute> { SettingsScreen() }
         composable<AccountsRoute> { AccountsScreen() }

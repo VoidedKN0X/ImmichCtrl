@@ -1197,4 +1197,18 @@
     <string name="pinned">Angepinnt</string>
     <string name="passkey_not_waiting">ImmichCtrl wurde inzwischen beendet. Beginne die Passkey-Anmeldung noch einmal.</string>
     <string name="restored_not_from_phone">%1$s. Noch im Papierkorb des Telefons: %2$d</string>
+    <string name="memory_keep">Diese Erinnerung behalten</string>
+    <string name="memory_keep_off">Diese Erinnerung nicht mehr behalten</string>
+    <string name="memory_kept">Erinnerung behalten</string>
+    <string name="memory_not_kept">Erinnerung nicht mehr behalten</string>
+    <string name="kept_memories">Behaltene Erinnerungen</string>
+    <string name="kept_memories_none">Noch keine behaltenen Erinnerungen</string>
+    <string name="kept_memories_none_sub">Tippe auf das Lesezeichen, während eine Erinnerung läuft, um sie hier zu behalten.</string>
+    <string name="album_on_map">Auf der Karte zeigen</string>
+    <string name="added_by">Hinzugefügt von %1$s</string>
+    <string name="added_by_one">%1$s (%2$s)</string>
+    <string name="not_in_album_now">Ausgetretenen</string>
+    <string name="more_failed">Der Rest konnte nicht geladen werden</string>
+    <string name="stack_edited">Bearbeitete Fotos stapeln</string>
+    <string name="stack_edited_sub">Ein Foto, das du nach dem Sichern bearbeitest, kommt auf die erste Version</string>
 </resources>

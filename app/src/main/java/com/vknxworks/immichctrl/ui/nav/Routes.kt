@@ -30,7 +30,9 @@ import kotlinx.serialization.Serializable
 @Serializable data class SimilarRoute(val id: String)
 @Serializable data class TagRoute(val id: String, val name: String)
 @Serializable data class FoldersRoute(val path: String = "")
-@Serializable data class MemoryRoute(val id: String)
+@Serializable data class MemoryRoute(val id: String, val alone: Boolean = false)
+@Serializable data object KeptMemoriesRoute
+@Serializable data class AlbumMapRoute(val id: String, val name: String)
 
 @Serializable data object BackupRoute
 @Serializable data object SettingsRoute

@@ -85,6 +85,10 @@ abstract class AssetSource(val key: String, protected val scope: CoroutineScope)
     open val canLoadMore: Boolean get() = false
     open fun loadMore() {}
 
+    /** Why the next page didn't come; [retryMore] asks for it again. */
+    open val moreFailed: String? get() = null
+    open fun retryMore() {}
+
     abstract fun refresh(silent: Boolean = false)
 
     /** Drawn from the phone's synced copy of the timeline (so refreshing means syncing first). */
@@ -366,7 +370,16 @@ class PagedSource(
     var loadingMore by mutableStateOf(false)
         private set
 
-    override val canLoadMore: Boolean get() = next != null && state is SourceState.Ready
+    override var moreFailed by mutableStateOf<String?>(null)
+        private set
+
+    // Not by itself again after a failure: the list would ask all the time.
+    override val canLoadMore: Boolean get() = next != null && moreFailed == null && state is SourceState.Ready
+
+    override fun retryMore() {
+        moreFailed = null
+        loadMore()
+    }
 
     init {
         refresh()
@@ -375,6 +388,7 @@ class PagedSource(
     override fun refresh(silent: Boolean) {
         job?.cancel()
         next = null
+        moreFailed = null
         if (!silent || state !is SourceState.Ready) state = SourceState.Loading
         refreshing = silent
         job = scope.launch {
@@ -409,8 +423,8 @@ class PagedSource(
                 buckets = listOf(Bucket("all", null, merged.size, merged))
             } catch (e: CancellationException) {
                 throw e
-            } catch (_: Throwable) {
-                next = null
+            } catch (e: Throwable) {
+                moreFailed = e.readable()
             } finally {
                 loadingMore = false
             }

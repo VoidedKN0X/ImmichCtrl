@@ -147,6 +147,7 @@ object SettingsBackups {
             },
         ),
         bool("albumSync", R.string.sync_albums, { it.albumSync }, { s, v -> s.copy(albumSync = v) }),
+        bool("stackEdited", R.string.stack_edited, { it.stackEdited }, { s, v -> s.copy(stackEdited = v) }),
     )
 
     private val json = Json { prettyPrint = true }

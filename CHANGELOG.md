@@ -4,6 +4,17 @@ All notable changes to ImmichCtrl. Builds 0.2.5 and earlier were numbered by Git
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
+## v0.23.0 (2026-12-26)
+
+### Added
+- **Keep a memory**: tap the bookmark while it plays, and it stays under **Library > Kept memories**. The server deletes memories that aren't kept after a while.
+- **An album on the map**, in the album's menu (Immich 3 or newer).
+- **Who added how many photos** to a shared album, under its members.
+- **Stack edited photos** (Backup, off until you turn it on): a photo you edit on the phone after it was backed up goes on top of the first version on the server, instead of next to it. Only when it clearly is the same photo.
+
+### Fixed
+- When the next part of a search or list can't be loaded, that is said now, with "Retry". It looked like the end of the results.
+
 ## v0.22.0 (2026-12-26)
 
 Checked before this release was published, with made-up Immich servers and a made-up passkey. On a Samsung Galaxy S9 with a build like the released one: updated from 0.21.6 with the app lock on, the PIN and the sign-in were kept and a wrong PIN was refused; the lock was turned off and on again, with a restart after each; photos, one photo, favourites, an album and a search were opened. Also on the S9 in such a build: several tags put on and taken off, a tag renamed, an album pinned and unpinned as owner and editor (not offered to a viewer), similar photos, the new filters and searches over three pages with nothing missing or double (Immich 2.7, 3 and 4), Undo after archiving and after moving to the trash, also with a photo that was archived already, a trash that was emptied meanwhile and a photo that was only on the phone, and no Undo once another account is in use; favourite, tags, archive, description and three uploads after a pause, at a server that closes unused connections, each arriving exactly once; the account and backup buttons on an empty Photos page. The passkeys were checked on the S9 in a build with one change, because the made-up server has no encrypted address: signing in, leaving with Back, renaming a passkey, and photos of the locked folder in a search and on a city's page. In test builds on the S9: a passkey sign-in that was cancelled, failed, was answered by the wrong page or left with the arrow, an account that was signed in already, the app lock on, and deleting a passkey. On an Android emulator: the empty Photos page before and after (its buttons did nothing in 0.21.6), and the new pages in German, French and Dutch, light and dark, with large text and sideways. Not tried: a real Immich server, a real passkey, a real fingerprint or screen lock, and searches with several thousand photos.

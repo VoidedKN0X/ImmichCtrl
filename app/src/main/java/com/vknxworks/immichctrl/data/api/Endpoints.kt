@@ -354,6 +354,13 @@ suspend fun ImmichClient.queueCommand(name: String, command: String, force: Bool
 
 suspend fun ImmichClient.memory(id: String): MemoryDto = get("/memories/$id")
 
+/** The ones that were kept, newest first; the server deletes the others after a while. */
+suspend fun ImmichClient.keptMemories(): List<MemoryDto> = get<List<MemoryDto>>("/memories", "isSaved" to true).filter { it.assets.isNotEmpty() }.sortedByDescending { it.memoryAt }
+suspend fun ImmichClient.keepMemory(id: String, keep: Boolean) = sendUnit(UPDATE, "/memories/$id", obj("isSaved" to keep))
+
+/** From Immich 3 on. */
+suspend fun ImmichClient.albumMapMarkers(id: String): List<MapMarkerDto> = get("/albums/$id/map-markers")
+
 // ---------- Editing (crop, rotate, mirror; Immich keeps the original) ----------
 
 suspend fun ImmichClient.edits(id: String): EditsDto = get("/assets/$id/edits")

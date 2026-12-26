@@ -35,6 +35,7 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.outlined.Archive
@@ -196,9 +197,10 @@ fun LibraryScreen() {
                         Tile(Icons.Outlined.PhoneAndroid, Strings.str(R.string.on_this_device)) { nav.navigate(LocalAlbumsRoute) },
                         if (features.trash) Tile(Icons.Outlined.Delete, Strings.str(R.string.trash)) { nav.navigate(CollectionRoute("trash")) } else null,
                     )
-                    if (features.duplicateDetection) {
-                        TileRow(Tile(Icons.Outlined.ContentCopy, Strings.str(R.string.duplicates)) { nav.navigate(DuplicatesRoute) }, null)
-                    }
+                    TileRow(
+                        Tile(Icons.Outlined.BookmarkBorder, Strings.str(R.string.kept_memories)) { nav.navigate(com.vknxworks.immichctrl.ui.nav.KeptMemoriesRoute) },
+                        if (features.duplicateDetection) Tile(Icons.Outlined.ContentCopy, Strings.str(R.string.duplicates)) { nav.navigate(DuplicatesRoute) } else null,
+                    )
                 }
             }
             fullWidth("albums-title") {

@@ -52,6 +52,7 @@ Part of the [Ctrl series](#the-ctrl-series) by VKNXWorks.
 
 **Search**
 - **Smart search** ("dog on a beach") plus file name, description and text-in-photo search
+- **Kept memories**, and an album on the map (Immich 3 or newer)
 - **Similar photos** to the one you're looking at
 - **Filters**: people, place, camera, lens, tags, stars, date range, photos or videos, favourites, archived and photos not in any album
 

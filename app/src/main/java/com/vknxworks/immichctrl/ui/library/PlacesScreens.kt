@@ -50,6 +50,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vknxworks.immichctrl.container
 import com.vknxworks.immichctrl.data.api.MapMarkerDto
+import com.vknxworks.immichctrl.data.api.albumMapMarkers
 import com.vknxworks.immichctrl.data.api.asset
 import com.vknxworks.immichctrl.data.api.explore
 import com.vknxworks.immichctrl.data.api.mapMarkersBetween
@@ -150,9 +151,9 @@ fun PlaceScreen(city: String) {
     SourceGrid(source, SelectionContext.TIMELINE, topBar = { ScreenTopBar(city) })
 }
 
-/** Every geotagged photo on a map. Tap a cluster to zoom in, a dot to open the photo. */
+/** Every geotagged photo on a map, or only one album's. Tap a cluster to zoom in, a dot to open the photo. */
 @Composable
-fun MapScreen() {
+fun MapScreen(albumId: String? = null, albumName: String = "") {
     val context = LocalContext.current
     val c = context.container
     val nav = LocalNavigator.current
@@ -161,7 +162,8 @@ fun MapScreen() {
     var years by rememberSaveable { mutableStateOf<Int?>(null) }
     var archived by rememberSaveable { mutableStateOf(false) }
     var inView by remember { mutableStateOf<Int?>(null) }
-    val markers = rememberLoader("map:$favoritesOnly:$years:$archived") {
+    val markers = rememberLoader("map:$albumId:$favoritesOnly:$years:$archived") {
+        if (albumId != null) return@rememberLoader c.api.albumMapMarkers(albumId)
         val after = years?.let { java.time.Instant.now().minusSeconds(it * 365L * 86_400L).toString() }
         c.api.mapMarkersBetween(settings.withPartners, if (favoritesOnly) true else null, after, null, if (archived) null else false)
     }
@@ -180,8 +182,8 @@ fun MapScreen() {
     }
 
     Column(Modifier.fillMaxSize()) {
-        ScreenTopBar(stringResource(R.string.map))
-        Row(
+        ScreenTopBar(if (albumId == null) stringResource(R.string.map) else albumName.ifBlank { stringResource(R.string.untitled) })
+        if (albumId == null) Row(
             Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()).padding(horizontal = Gutter, vertical = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {

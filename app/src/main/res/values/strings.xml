@@ -1213,4 +1213,18 @@
     <string name="pinned">Pinned</string>
     <string name="passkey_not_waiting">ImmichCtrl was closed meanwhile. Start the passkey sign-in again.</string>
     <string name="restored_not_from_phone">%1$s. Still in the phone\'s trash: %2$d</string>
+    <string name="memory_keep">Keep this memory</string>
+    <string name="memory_keep_off">Stop keeping this memory</string>
+    <string name="memory_kept">Memory kept</string>
+    <string name="memory_not_kept">Memory no longer kept</string>
+    <string name="kept_memories">Kept memories</string>
+    <string name="kept_memories_none">No kept memories yet</string>
+    <string name="kept_memories_none_sub">Tap the bookmark while a memory plays to keep it here.</string>
+    <string name="album_on_map">Show on the map</string>
+    <string name="added_by">Added by %1$s</string>
+    <string name="added_by_one">%1$s (%2$s)</string>
+    <string name="not_in_album_now">people who left</string>
+    <string name="more_failed">The rest couldn\'t be loaded</string>
+    <string name="stack_edited">Stack edited photos</string>
+    <string name="stack_edited_sub">A photo you edited after it was backed up goes on top of the first version</string>
 </resources>

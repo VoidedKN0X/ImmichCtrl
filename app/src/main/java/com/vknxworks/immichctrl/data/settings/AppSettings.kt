@@ -126,6 +126,8 @@ data class AppSettings(
     val backupSince: String? = null,
     /** Mirror phone albums to server albums with the same names. */
     val albumSync: Boolean = false,
+    /** A photo that was edited on the phone goes on top of the one that was backed up before. */
+    val stackEdited: Boolean = false,
 )
 
 class SettingsRepository(private val context: Context, scope: CoroutineScope) {
@@ -176,6 +178,7 @@ class SettingsRepository(private val context: Context, scope: CoroutineScope) {
         val maxVideoMb = intPreferencesKey("backup_max_video_mb")
         val since = stringPreferencesKey("backup_since")
         val albumSync = booleanPreferencesKey("album_sync")
+        val stackEdited = booleanPreferencesKey("stack_edited")
         /** Left over from the optional stats removed in 0.3.3; deleted on the next save and at start. */
         val legacy = listOf(booleanPreferencesKey("usage_stats"), booleanPreferencesKey("usage_stats_asked"))
     }
@@ -263,6 +266,7 @@ class SettingsRepository(private val context: Context, scope: CoroutineScope) {
         backupMaxVideoMb = (this[K.maxVideoMb] ?: 0).coerceAtLeast(0),
         backupSince = this[K.since]?.takeIf { it.isNotBlank() },
         albumSync = this[K.albumSync] ?: false,
+        stackEdited = this[K.stackEdited] ?: false,
     )
 
     /** The stored settings, read fresh (for background work started before [settings] has loaded), or the careful ones while they can't be read. */
@@ -325,6 +329,7 @@ class SettingsRepository(private val context: Context, scope: CoroutineScope) {
             p[K.maxVideoMb] = s.backupMaxVideoMb.coerceAtLeast(0)
             if (s.backupSince.isNullOrBlank()) p.remove(K.since) else p[K.since] = s.backupSince
             p[K.albumSync] = s.albumSync
+            p[K.stackEdited] = s.stackEdited
             K.legacy.forEach { p.remove(it) }
         }
     }

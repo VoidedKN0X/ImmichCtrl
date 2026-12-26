@@ -236,7 +236,7 @@ private fun ReadOnlyDialog(on: Boolean, onDismiss: () -> Unit) {
 }
 
 @Composable
-private fun MemoryCard(m: MemoryDto, onClick: () -> Unit) {
+internal fun MemoryCard(m: MemoryDto, onClick: () -> Unit) {
     val cover = m.assets.first()
     Box(
         Modifier

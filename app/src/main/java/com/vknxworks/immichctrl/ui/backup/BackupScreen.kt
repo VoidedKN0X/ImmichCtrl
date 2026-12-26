@@ -310,6 +310,9 @@ fun BackupScreen() {
                 GroupSwitch(stringResource(R.string.sync_albums), stringResource(R.string.mirror_phone_albums_to_immich_albums), settings.albumSync, Icons.Outlined.PhotoAlbum) { on ->
                     update { it.copy(albumSync = on) }
                 }
+                GroupSwitch(stringResource(R.string.stack_edited), stringResource(R.string.stack_edited_sub), settings.stackEdited, Icons.Outlined.PhotoLibrary) { on ->
+                    update { it.copy(stackEdited = on) }
+                }
                 if (settings.albumSync) {
                     GroupRow(
                         stringResource(R.string.reorganise_into_albums),

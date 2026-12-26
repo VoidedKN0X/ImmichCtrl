@@ -356,6 +356,15 @@ fun AssetGrid(
                     if (source is PagedSource && source.loadingMore) {
                         item(key = "more") { Box(Modifier.fillMaxWidth().height(64.dp)) }
                     }
+                    source.moreFailed?.let { why ->
+                        item(key = "more-failed") {
+                            androidx.compose.foundation.layout.Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text(stringResource(R.string.more_failed), style = MaterialTheme.typography.bodyLarge)
+                                Text(why, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                androidx.compose.material3.TextButton(onClick = { source.retryMore() }) { Text(stringResource(R.string.retry)) }
+                            }
+                        }
+                    }
                 }
                 if (nothing && header == null) {
                     Box(Modifier.fillMaxSize().padding(top = topPadding)) { empty() }
