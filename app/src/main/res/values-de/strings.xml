@@ -1163,12 +1163,12 @@
     <string name="passkey_delete_body">Du kannst dich damit nicht mehr anmelden. Er kann noch in deinem Telefon oder Passwortmanager stehen; lösche ihn auch dort.</string>
     <string name="passkey_deleted">Passkey gelöscht</string>
     <plurals name="tags_added">
-        <item quantity="one">%1$d Tag hinzugefügt</item>
-        <item quantity="other">%1$d Tags hinzugefügt</item>
+        <item quantity="one">%1$s Tag hinzugefügt</item>
+        <item quantity="other">%1$s Tags hinzugefügt</item>
     </plurals>
     <plurals name="tags_removed">
-        <item quantity="one">%1$d Tag entfernt</item>
-        <item quantity="other">%1$d Tags entfernt</item>
+        <item quantity="one">%1$s Tag entfernt</item>
+        <item quantity="other">%1$s Tags entfernt</item>
     </plurals>
     <string name="undo">Rückgängig</string>
     <string name="undo_gone">Nicht wiederhergestellt: nicht mehr im Papierkorb</string>

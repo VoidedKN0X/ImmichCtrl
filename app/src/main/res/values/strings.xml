@@ -1179,12 +1179,12 @@
     <string name="passkey_delete_body">You can\'t sign in with it any more. It may still be listed in your phone or password manager; delete it there too.</string>
     <string name="passkey_deleted">Passkey deleted</string>
     <plurals name="tags_added">
-        <item quantity="one">%1$d tag added</item>
-        <item quantity="other">%1$d tags added</item>
+        <item quantity="one">%1$s tag added</item>
+        <item quantity="other">%1$s tags added</item>
     </plurals>
     <plurals name="tags_removed">
-        <item quantity="one">%1$d tag removed</item>
-        <item quantity="other">%1$d tags removed</item>
+        <item quantity="one">%1$s tag removed</item>
+        <item quantity="other">%1$s tags removed</item>
     </plurals>
     <string name="undo">Undo</string>
     <string name="undo_gone">Not restored: the photos aren\'t in the trash any more</string>

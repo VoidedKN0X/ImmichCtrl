@@ -1179,12 +1179,12 @@
     <string name="passkey_delete_body">Je kunt er niet meer mee inloggen. Hij kan nog in je telefoon of wachtwoordbeheerder staan; verwijder hem daar ook.</string>
     <string name="passkey_deleted">Passkey verwijderd</string>
     <plurals name="tags_added">
-        <item quantity="one">%1$d tag toegevoegd</item>
-        <item quantity="other">%1$d tags toegevoegd</item>
+        <item quantity="one">%1$s tag toegevoegd</item>
+        <item quantity="other">%1$s tags toegevoegd</item>
     </plurals>
     <plurals name="tags_removed">
-        <item quantity="one">%1$d tag verwijderd</item>
-        <item quantity="other">%1$d tags verwijderd</item>
+        <item quantity="one">%1$s tag verwijderd</item>
+        <item quantity="other">%1$s tags verwijderd</item>
     </plurals>
     <string name="undo">Ongedaan maken</string>
     <string name="undo_gone">Niet hersteld: de foto\'s staan niet meer in de prullenbak</string>

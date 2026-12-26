@@ -1163,12 +1163,12 @@
     <string name="passkey_delete_body">Vous ne pourrez plus vous connecter avec. Elle peut encore figurer dans votre téléphone ou gestionnaire de mots de passe ; supprimez-la aussi là.</string>
     <string name="passkey_deleted">Clé d\'accès supprimée</string>
     <plurals name="tags_added">
-        <item quantity="one">%1$d tag ajouté</item>
-        <item quantity="other">%1$d tags ajoutés</item>
+        <item quantity="one">%1$s tag ajouté</item>
+        <item quantity="other">%1$s tags ajoutés</item>
     </plurals>
     <plurals name="tags_removed">
-        <item quantity="one">%1$d tag retiré</item>
-        <item quantity="other">%1$d tags retirés</item>
+        <item quantity="one">%1$s tag retiré</item>
+        <item quantity="other">%1$s tags retirés</item>
     </plurals>
     <string name="undo">Annuler</string>
     <string name="undo_gone">Non restauré : les photos ne sont plus dans la corbeille</string>
