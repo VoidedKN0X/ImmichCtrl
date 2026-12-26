@@ -38,6 +38,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
@@ -183,7 +184,9 @@ class SessionManager(
     private val _oauthError = MutableStateFlow<String?>(null)
     val oauthError: StateFlow<String?> = _oauthError.asStateFlow()
 
-    private var pendingPasskey: PasskeyAsk? = null
+    @Volatile private var pendingPasskey: PasskeyAsk? = null
+    /** Another number once a passkey sign-in doesn't count any more, also while the server is answering it. */
+    private val passkeyRun = java.util.concurrent.atomic.AtomicInteger()
     private val _passkeyReplaces = MutableStateFlow<PasskeyReplaces?>(null)
     val passkeyReplaces: StateFlow<PasskeyReplaces?> = _passkeyReplaces.asStateFlow()
 
@@ -470,9 +473,9 @@ class SessionManager(
     /** Starts a passkey sign-in; returns the server's page for it, to open in the browser. */
     fun startPasskey(probe: ServerProbe): String {
         val verifier = randomToken(48)
+        leavePasskey()
         pendingPasskey = PasskeyAsk(probe, verifier, SystemClock.elapsedRealtime())
         pendingOAuth = null
-        _passkeyReplaces.value = null
         _oauthError.value = null
         return passkeyPage(probe.baseUrl, challengeOf(verifier))
     }
@@ -480,6 +483,18 @@ class SessionManager(
     /** The user doesn't wait for the browser any more: what still comes from it doesn't count. */
     fun stopPasskey() {
         pendingPasskey = null
+        passkeyRun.incrementAndGet()
+    }
+
+    /** The sign-in page is gone: nothing is waited for, and an open question whether to replace a sign-in counts as No. */
+    fun leavePasskey() {
+        stopPasskey()
+        _passkeyReplaces.getAndUpdate { null }?.let { endUnused(it.probe, it.login) }
+    }
+
+    /** Ends a sign-in at the server that nobody uses. Without an answer it stays there, in the account's list of devices. */
+    private fun endUnused(probe: ServerProbe, login: LoginResponse) {
+        scope.launch { runCatching { ImmichClient(probe.baseUrl, login.accessToken, AuthType.PASSKEY, http).logout() } }
     }
 
     /** Called with the link the server's page ends in. Counts once, and only for the sign-in that was just started here. */
@@ -501,10 +516,13 @@ class SessionManager(
             PasskeyAnswer.Failed -> return sayPasskey(R.string.passkey_failed)
             PasskeyAnswer.TooLate -> return sayPasskey(R.string.passkey_too_late)
         }
+        val run = passkeyRun.get()
         scope.launch {
             try {
                 val anon = ImmichClient(asked.probe.baseUrl, "", AuthType.PASSKEY, http)
                 val login = anon.passkeyLogin(code, asked.verifier)
+                // The page was left while the server answered.
+                if (passkeyRun.get() != run) return@launch endUnused(asked.probe, login)
                 val there = _accounts.value.firstOrNull { it.key == "${anon.baseUrl}|${login.userId}" }
                 // A sign-in that doesn't work any more may be replaced: that is what the user came for.
                 if (there != null && _shut.value?.account?.key != there.key) {
@@ -529,10 +547,10 @@ class SessionManager(
 
     /** The answer to [passkeyReplaces]: use the new sign-in, or end it at the server and keep the one there is. */
     suspend fun replaceWithPasskey(yes: Boolean) {
-        val r = _passkeyReplaces.value ?: return
-        _passkeyReplaces.value = null
-        if (yes) finishLogin(r.probe, r.login, AuthType.PASSKEY)
-        else runCatching { ImmichClient(r.probe.baseUrl, r.login.accessToken, AuthType.PASSKEY, http).logout() }
+        val r = _passkeyReplaces.getAndUpdate { null } ?: return
+        if (!yes) return endUnused(r.probe, r.login)
+        // To its end, also when the page goes away meanwhile.
+        kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) { finishLogin(r.probe, r.login, AuthType.PASSKEY) }
     }
 
     private suspend fun finishLogin(probe: ServerProbe, login: LoginResponse, type: AuthType): Account {

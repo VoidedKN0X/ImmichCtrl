@@ -77,6 +77,7 @@ import com.vknxworks.immichctrl.data.auth.HttpFallbackNeeded
 import com.vknxworks.immichctrl.data.auth.ServerProbe
 import com.vknxworks.immichctrl.ui.components.ConfirmDialog
 import com.vknxworks.immichctrl.ui.components.PillButton
+import com.vknxworks.immichctrl.ui.components.findActivity
 import com.vknxworks.immichctrl.ui.components.friendlyMessage
 import kotlinx.coroutines.launch
 import androidx.compose.ui.res.stringResource
@@ -111,6 +112,16 @@ fun SignInScreen(onDone: () -> Unit, onCancel: (() -> Unit)?, known: com.vknxwor
     val active by c.sessions.active.collectAsStateWithLifecycle()
     val startKey = remember { c.sessions.active.value?.account?.key }
     val oauthError by c.sessions.oauthError.collectAsStateWithLifecycle()
+
+    // Really left, by Back, Cancel or signing in. Not when the lock page takes its place for a while, and not when
+    // Android only takes the page apart while the browser is in front.
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        val activity = context.findActivity()
+        onDispose {
+            val lockShows = c.appLock.enabled() && c.appLock.locked.value
+            if (activity == null || activity.isFinishing || (!activity.isDestroyed && !lockShows)) c.sessions.leavePasskey()
+        }
+    }
 
     // OAuth finishes in the background when the browser hands back to the app.
     LaunchedEffect(active?.account?.key) {
@@ -377,7 +388,7 @@ fun SignInScreen(onDone: () -> Unit, onCancel: (() -> Unit)?, known: com.vknxwor
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-                    TextButton(onClick = { probe = null }) { Text(stringResource(R.string.change)) }
+                    TextButton(onClick = { probe = null; waitingForOAuth = false; c.sessions.stopPasskey() }) { Text(stringResource(R.string.change)) }
                 }
                 HttpWarning(p.baseUrl)
                 if (p.config.loginPageMessage.isNotBlank()) {

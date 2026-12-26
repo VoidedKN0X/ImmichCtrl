@@ -109,6 +109,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.Dispatchers
 import com.vknxworks.immichctrl.ui.components.friendlyMessage
 import com.vknxworks.immichctrl.ui.components.glass
+import com.vknxworks.immichctrl.ui.components.rememberFreshLoader
 import com.vknxworks.immichctrl.ui.components.rememberLoader
 import com.vknxworks.immichctrl.ui.components.runTask
 import com.vknxworks.immichctrl.ui.components.toast
@@ -639,13 +640,13 @@ private fun AlbumPickRow(a: AlbumDto, onClick: () -> Unit) {
 @Composable
 fun TagPickerSheet(assets: List<Asset>, onDismiss: () -> Unit) {
     val c = LocalContext.current.container
-    val tags = rememberLoader("tag-picker") { c.api.tags().sortedBy { it.value.lowercase() } }
+    val tags = rememberFreshLoader(Unit) { c.api.tags().sortedBy { it.value.lowercase() } }
     var naming by remember { mutableStateOf(false) }
     var removing by remember { mutableStateOf(false) }
     var ticked by remember { mutableStateOf(emptySet<String>()) }
     val ids = assets.map { it.id }
     // How many of these photos have a tag. Null: an older server can't tell for several photos at once.
-    val on = rememberLoader("tags-on:${ids.hashCode()}") {
+    val on = rememberFreshLoader(ids) {
         when {
             ids.size == 1 -> c.api.asset(ids.first()).tags.orEmpty().associate { it.id to 1 }
             isAtLeast(c.api.version, 4, 0) -> c.api.tagsOf(ids).associate { it.tagId to it.assetIds.size }

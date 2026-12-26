@@ -177,6 +177,13 @@ fun <T> rememberLoader(key: String, block: suspend () -> T): Loader<T> {
     return remember(key) { store.map.getOrPut("L:$key") { Loader(store.viewModelScope, block) } as Loader<T> }
 }
 
+/** Loads anew each time it comes on screen, for sheets that must not show what was true the last time. */
+@Composable
+fun <T> rememberFreshLoader(key: Any?, block: suspend () -> T): Loader<T> {
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    return remember(key) { Loader(scope, block) }
+}
+
 @Composable
 fun <T> rememberPagedLoader(key: String, pageSize: Int = 100, fetch: suspend (Int, Int) -> Pair<List<T>, Int>): PagedLoader<T> {
     val store: LoaderStore = viewModel()

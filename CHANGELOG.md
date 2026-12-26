@@ -9,7 +9,7 @@ To publish a new version: bump `versionCode` and `versionName` in `app/build.gra
 What your server doesn't have isn't shown: passkeys, pinned albums and renamed tags need a newer Immich, as said below.
 
 ### Added
-- **Sign in with a passkey** (Immich 4 or newer, with passkeys turned on). ImmichCtrl opens your server's own sign-in page in your browser, apart from the browser's own sign-ins where the browser can do that; where it can't, ImmichCtrl asks first. Your passkey stays with your phone or password manager. It needs an https address with a name, and doesn't work together with custom headers or a client certificate. **You > Passkeys** lists the passkeys of your account, to rename or delete.
+- **Sign in with a passkey** (Immich 4 or newer, with passkeys turned on). ImmichCtrl opens your server's own sign-in page in your browser, apart from the browser's own sign-ins where the browser can do that; where it can't, ImmichCtrl asks first. Your passkey stays with your phone or password manager. Tried with a made-up server and a made-up passkey only, not yet with a real Immich server or a real passkey. It needs an https address with a name, and doesn't work together with custom headers or a client certificate. **You > Passkeys** lists the passkeys of your account, to rename or delete.
 - **Pinned albums** (Immich 4 or newer): pin an album from its menu and it stays on top. The server keeps one pin for everybody in a shared album, so ImmichCtrl says that before it pins or unpins one.
 - **Several tags at once**, on one photo or a selection, and taking tags off again. Tags can be renamed from their page (Immich 3.2 or newer).
 - **Similar photos**, in a photo's menu, on servers with smart search.
