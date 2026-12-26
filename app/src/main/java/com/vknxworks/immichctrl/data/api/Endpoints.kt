@@ -294,6 +294,31 @@ fun sharedLinkCreateBody(
 
 suspend fun ImmichClient.deleteSharedLink(id: String) = sendUnit("DELETE", "/shared-links/$id")
 
+// ---------- Sharing people (Immich 4) ----------
+
+suspend fun ImmichClient.groupUsers(group: String): List<UserDto> = get("/cluster-groups/$group/users")
+suspend fun ImmichClient.invitesFrom(group: String): List<GroupRequestDto> = get("/cluster-groups/$group/requests")
+suspend fun ImmichClient.invitesToMe(): List<GroupRequestDto> = get("/cluster-groups/requests")
+suspend fun ImmichClient.inviteToGroup(group: String, userId: String) = sendUnit("PUT", "/cluster-groups/$group/requests", obj("userId" to userId))
+suspend fun ImmichClient.joinGroup(request: String) = sendUnit("POST", "/cluster-groups/requests/$request/accept")
+
+/** Declines an invitation, or takes back one that was sent. */
+suspend fun ImmichClient.dropInvite(request: String) = sendUnit("DELETE", "/cluster-groups/requests/$request")
+suspend fun ImmichClient.leaveGroup(group: String) = sendUnit("POST", "/cluster-groups/$group/leave")
+
+/** Forgets the people of everybody in the group and looks for faces again. */
+suspend fun ImmichClient.recogniseAgain(group: String) = sendUnit("POST", "/cluster-groups/$group/regenerate-people")
+
+/** [people] null: everybody. role: read, write or admin. */
+suspend fun ImmichClient.sharePeople(people: List<String>?, userId: String, role: String) =
+    sendUnit("PUT", "/people/users", shareBody(people, userId, role))
+
+internal fun shareBody(people: List<String>?, userId: String, role: String): JsonObject =
+    obj("personIds" to people, "type" to if (people == null) "everyone" else null, "sharedWithIds" to listOf(userId), "role" to role)
+
+suspend fun ImmichClient.unsharePerson(person: String, userId: String) =
+    sendUnit("DELETE", "/people/users", JsonArray(listOf(obj("personId" to person, "sharedWithId" to userId))))
+
 // ---------- Partners ----------
 
 /** direction: shared-by (you share with them) or shared-with (they share with you). */

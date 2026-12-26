@@ -32,6 +32,7 @@ import kotlinx.serialization.Serializable
 @Serializable data class FoldersRoute(val path: String = "")
 @Serializable data class MemoryRoute(val id: String, val alone: Boolean = false)
 @Serializable data object KeptMemoriesRoute
+@Serializable data object SharedPeopleRoute
 @Serializable data class AlbumMapRoute(val id: String, val name: String)
 
 @Serializable data object BackupRoute

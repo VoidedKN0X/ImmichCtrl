@@ -32,6 +32,10 @@ class ServerRoutesTest {
         "PATCH /passkeys/{id}" to (4 to 0), "DELETE /passkeys/{id}" to (4 to 0),
         "POST /tags/assets/search" to (4 to 0), "GET /albums/{id}/map-markers" to (3 to 0),
         "GET /assets/{id}/video/stream/main.m3u8" to (3 to 0), "DELETE /assets/{id}/video/stream/{id}" to (3 to 0), "OPTIONS /uploads" to (4 to 0), "PATCH /uploads/{id}" to (4 to 0),
+        "GET /cluster-groups/{id}/users" to (4 to 0), "GET /cluster-groups/{id}/requests" to (4 to 0), "GET /cluster-groups/requests" to (4 to 0),
+        "PUT /cluster-groups/{id}/requests" to (4 to 0), "POST /cluster-groups/requests/{id}/accept" to (4 to 0), "DELETE /cluster-groups/requests/{id}" to (4 to 0),
+        "POST /cluster-groups/{id}/leave" to (4 to 0), "POST /cluster-groups/{id}/regenerate-people" to (4 to 0),
+        "PUT /people/users" to (4 to 0), "DELETE /people/users" to (4 to 0),
     )
 
     private fun askedOf(version: String, route: String): Boolean {

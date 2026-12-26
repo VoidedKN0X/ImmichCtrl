@@ -39,4 +39,17 @@ class Immich4AnswersTest {
         assertNull(obj("description" to null)["description"])
         assertEquals(JsonNull, obj("description" to textOrNull("", 4))["description"])
     }
+
+    @Test fun aPersonSaysWithWhomItIsShared() {
+        val p = ApiJson.decodeFromString(PersonDto.serializer(), """{"id":"p","name":"Sam","sharedBy":[],"sharedWith":[{"id":"u","name":null,"email":"alice@example.org","role":"admin","avatarColor":"red"}],"otherPeople":[{"sharedById":"u","name":null,"birthDate":null,"role":"read"}]}""")
+        assertEquals("alice@example.org" to "admin", p.sharedWith.single().let { it.shown to it.role })
+        // A server before 4 says nothing about it, and one that says null isn't a crash.
+        assertEquals(0, ApiJson.decodeFromString(PersonDto.serializer(), """{"id":"p","name":"Sam","sharedBy":null}""").sharedBy.size)
+    }
+
+    /** Either the people by name or the word for everybody, never both and never neither. */
+    @Test fun sharingNamesThePeopleOrSaysEverybody() {
+        assertEquals("""{"personIds":["p"],"sharedWithIds":["u"],"role":"read"}""", shareBody(listOf("p"), "u", "read").toString())
+        assertEquals("""{"type":"everyone","sharedWithIds":["u"],"role":"write"}""", shareBody(null, "u", "write").toString())
+    }
 }

@@ -172,6 +172,8 @@ data class UserMeDto(
     val quotaUsageInBytes: Long? = null,
     val storageLabel: String? = null,
     val oauthId: String? = null,
+    /** The group this user is in, from Immich 3.2 on. Everybody is in one, at first alone. */
+    val clusterGroupId: String? = null,
 )
 
 @Serializable
@@ -271,6 +273,16 @@ data class ExifDto(
     val orientation: String? = null,
 )
 
+/** Somebody a person is shared with or by. role: read, write or admin. */
+@Serializable
+data class PersonUserDto(val id: String, val name: String = "", val email: String = "", val role: String = "read") {
+    val shown: String get() = name.ifBlank { email }
+}
+
+/** An invitation to a group of users whose photos are looked through for the same faces. */
+@Serializable
+data class GroupRequestDto(val id: String, val clusterGroupId: String, val userId: String)
+
 @Serializable
 data class PersonDto(
     val id: String,
@@ -280,6 +292,9 @@ data class PersonDto(
     val isFavorite: Boolean = false,
     val birthDate: String? = null,
     val updatedAt: String? = null,
+    /** From Immich 4 on: who lets you see this person, and whom you let. */
+    val sharedBy: List<PersonUserDto> = emptyList(),
+    val sharedWith: List<PersonUserDto> = emptyList(),
 )
 
 @Serializable

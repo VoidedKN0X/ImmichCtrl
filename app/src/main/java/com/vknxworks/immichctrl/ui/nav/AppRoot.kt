@@ -504,6 +504,7 @@ private fun AppNavHost(navController: NavHostController) {
         composable<PlacesRoute> { PlacesScreen() }
         composable<MapRoute> { MapScreen() }
         composable<AlbumMapRoute> { val r = it.toRoute<AlbumMapRoute>(); MapScreen(r.id, r.name) }
+        composable<SharedPeopleRoute> { com.vknxworks.immichctrl.ui.library.SharedPeopleScreen() }
         composable<KeptMemoriesRoute> { com.vknxworks.immichctrl.ui.library.KeptMemoriesScreen() }
         composable<PlaceRoute> { PlaceScreen(it.toRoute<PlaceRoute>().city) }
         composable<CollectionRoute> { CollectionScreen(it.toRoute<CollectionRoute>().kind) }

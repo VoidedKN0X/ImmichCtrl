@@ -7,6 +7,7 @@ import androidx.compose.foundation.combinedClickable
 import androidx.activity.compose.BackHandler
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.outlined.Checklist
+import androidx.compose.material.icons.outlined.GroupAdd
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.ui.draw.alpha
@@ -154,8 +155,9 @@ fun PeopleScreen() {
                     Icon(Icons.AutoMirrored.Outlined.CallMerge, stringResource(R.string.people_merge_selected))
                 }
                 IconButton(onClick = { stopSelecting() }) { Icon(Icons.Outlined.Close, stringResource(R.string.close)) }
-            } else if (all.isNotEmpty() && !c.settings.settings.value.readOnly) {
-                IconButton(onClick = { selecting = true }) { Icon(Icons.Outlined.Checklist, stringResource(R.string.people_select)) }
+            } else if (!c.settings.settings.value.readOnly) {
+                if (c.sharesPeople) IconButton(onClick = { nav.navigate(com.vknxworks.immichctrl.ui.nav.SharedPeopleRoute) }) { Icon(Icons.Outlined.GroupAdd, stringResource(R.string.share_people)) }
+                if (all.isNotEmpty()) IconButton(onClick = { selecting = true }) { Icon(Icons.Outlined.Checklist, stringResource(R.string.people_select)) }
             }
         }
         when (val s = people.state) {
@@ -307,6 +309,7 @@ fun PersonScreen(id: String) {
     var naming by remember { mutableStateOf(false) }
     var birthday by remember { mutableStateOf(false) }
     var merging by remember { mutableStateOf(false) }
+    var sharing by remember { mutableStateOf(false) }
     val p = person.value
 
     fun changed() {
@@ -343,6 +346,13 @@ fun PersonScreen(id: String) {
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
+                        listOf(R.string.person_shared_by to p?.sharedBy.orEmpty(), R.string.person_shared_with to p?.sharedWith.orEmpty()).forEach { (text, users) ->
+                            if (users.isNotEmpty()) Text(
+                                stringResource(text, users.joinToString(Strings.str(R.string.list_separator_wide)) { it.shown }),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
                     }
                 }
             }
@@ -369,6 +379,7 @@ fun PersonScreen(id: String) {
                     c.runTask { c.api.updatePerson(p.id, "isHidden" to !p.isHidden); changed() }
                 }
                 ActionItem(Icons.AutoMirrored.Outlined.CallMerge, stringResource(R.string.merge_with_another_person)) { menu = false; merging = true }
+                if (c.sharesPeople) ActionItem(Icons.Outlined.GroupAdd, stringResource(R.string.share_person)) { menu = false; sharing = true }
             }
         }
     }
@@ -393,6 +404,7 @@ fun PersonScreen(id: String) {
             }
         }
     }
+    if (sharing && p != null) SharePersonSheet(p, onDismiss = { sharing = false }, onChanged = { person.reload(silent = true) })
     if (merging && p != null) MergeSheet(p, onDismiss = { merging = false }) { other ->
         merging = false
         c.runTask(Strings.str(R.string.merged)) {
