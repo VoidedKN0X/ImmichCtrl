@@ -24,11 +24,11 @@ class ServerRoutesTest {
     )
 
     /** Tried only after another route turned out to be missing. */
-    private val instead = mapOf("POST /people/merge" to "POST /people/{id}/merge")
+    private val instead = mapOf("POST /people/{id}/merge" to "POST /people/merge", "POST /people/merge" to "POST /people/{id}/merge")
 
     /** Only asked of a server from this version on: the app checks the version first. */
     private val since = mapOf(
-        "GET /public/config" to (4 to 0), "POST /auth/exchange" to (4 to 0), "GET /passkeys" to (4 to 0),
+        "POST /auth/exchange" to (4 to 0), "GET /passkeys" to (4 to 0),
         "PATCH /passkeys/{id}" to (4 to 0), "DELETE /passkeys/{id}" to (4 to 0),
         "POST /tags/assets/search" to (4 to 0), "GET /albums/{id}/map-markers" to (3 to 0),
     )
@@ -57,6 +57,22 @@ class ServerRoutesTest {
                 .map { (route, file) -> "$version: $route ($file)" }
         }
         assertEquals(emptyList<String>(), missing)
+    }
+
+    /** The server's settings are asked for in the way of each version, and in 4 not in the way that is to go. */
+    @Test fun theSettingsAreThereInEveryVersion() {
+        for ((version, routes) in versions) for (signedIn in listOf(true, false)) {
+            val asked = ArrayList<String>()
+            kotlinx.coroutines.runBlocking {
+                serverSettings(majorVersion(version), signedIn) { path ->
+                    asked += path
+                    if ("GET $path" !in routes) throw ApiException("", 404, noSuchRoute = true)
+                    ServerSettingsTest.sample(path)
+                }
+            }
+            val want = if (majorVersion(version)!! >= 4) listOf(if (signedIn) "/config" else "/public/config") else listOf("/server/features", "/server/config")
+            assertEquals("$version $signedIn", want, asked)
+        }
     }
 
     /** A route is marked UPDATE exactly when its PUT is gone in the newest version. */

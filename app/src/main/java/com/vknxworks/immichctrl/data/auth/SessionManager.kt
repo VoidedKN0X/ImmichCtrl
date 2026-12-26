@@ -21,10 +21,8 @@ import com.vknxworks.immichctrl.data.api.me
 import com.vknxworks.immichctrl.data.api.oauthAuthorize
 import com.vknxworks.immichctrl.data.api.oauthCallback
 import com.vknxworks.immichctrl.data.api.passkeyLogin
-import com.vknxworks.immichctrl.data.api.publicConfig
 import com.vknxworks.immichctrl.data.api.ping
-import com.vknxworks.immichctrl.data.api.serverConfig
-import com.vknxworks.immichctrl.data.api.serverFeatures
+import com.vknxworks.immichctrl.data.api.serverSettings
 import com.vknxworks.immichctrl.data.api.serverVersion
 import com.vknxworks.immichctrl.data.net.CleartextPolicy
 import com.vknxworks.immichctrl.data.lock.LockVault
@@ -402,11 +400,10 @@ class SessionManager(
             if (fallback != null && CleartextPolicy.refusesPublic(fallback, null)) throw e
             throw HttpFallbackNeeded("http://$raw", e)
         }
-        val features = runCatching { client.serverFeatures() }.getOrDefault(ServerFeaturesDto())
-        val config = runCatching { client.serverConfig() }.getOrDefault(ServerConfigDto())
         val version = runCatching { client.serverVersion().toString() }.getOrNull()
-        val passkeys = (majorVersion(version) ?: 0) >= 4 && runCatching { client.publicConfig().passkey.enabled }.getOrDefault(false)
-        return ServerProbe(client.baseUrl, headers, features, config, version, passkeys)
+        val major = majorVersion(version)
+        val settings = runCatching { client.serverSettings(major, signedIn = false) }.getOrNull()
+        return ServerProbe(client.baseUrl, headers, settings?.features ?: ServerFeaturesDto(), settings?.config ?: ServerConfigDto(), version, (major ?: 0) >= 4 && settings?.passkeys == true)
     }
 
     suspend fun signInWithPassword(probe: ServerProbe, email: String, password: String): Account {

@@ -12,6 +12,9 @@ To publish a new version: bump `versionCode` and `versionName` in `app/build.gra
 - **Who added how many photos** to a shared album, under its members.
 - **Stack edited photos** (Backup, off until you turn it on): a photo you edit on the phone after it was backed up goes on top of the first version on the server, instead of next to it. Only when it clearly is the same photo.
 
+### Changed
+- What your server has turned on (trash, search, map, sign-in) is asked for in the way Immich 4 has for it. The older way is going to disappear from Immich; servers before 4 are still asked that way. Merging people does the same.
+
 ### Fixed
 - When the next part of a search or list can't be loaded, that is said now, with "Retry". It looked like the end of the results.
 

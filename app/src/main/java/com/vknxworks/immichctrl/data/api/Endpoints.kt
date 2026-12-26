@@ -49,15 +49,10 @@ internal suspend fun ImmichClient.sendUnit(method: String, path: String, body: J
 // ---------- Server ----------
 
 suspend fun ImmichClient.ping(): PingDto = get("/server/ping")
-suspend fun ImmichClient.serverFeatures(): ServerFeaturesDto = get("/server/features")
-suspend fun ImmichClient.serverConfig(): ServerConfigDto = get("/server/config")
 suspend fun ImmichClient.serverVersion(): ServerVersionDto = get("/server/version")
 suspend fun ImmichClient.serverAbout(): ServerAboutDto = get("/server/about")
 suspend fun ImmichClient.serverStorage(): ServerStorageDto = get("/server/storage")
 suspend fun ImmichClient.serverStats(): ServerStatsDto = get("/server/statistics")
-
-/** From Immich 3.4 on (passkeys in it). */
-suspend fun ImmichClient.publicConfig(): PublicConfigDto = get("/public/config")
 
 // ---------- Auth ----------
 
@@ -221,12 +216,12 @@ suspend fun ImmichClient.updatePerson(id: String, vararg fields: Pair<String, An
 /** Folds [ids] into [into]: their faces become that person's. */
 suspend fun ImmichClient.mergePeople(into: String, ids: Collection<String>): List<BulkIdResultDto> =
     try {
-        send("POST", "/people/$into/merge", obj("ids" to ids.toList()))
-    } catch (e: ApiException) {
-        // Immich 3.2.1 added POST /people/merge (the first id is the one that stays) and marked the
-        // per-person address above as deprecated; use the new one once the old one is gone.
-        if (e.code != 404) throw e
+        // From Immich 3.2.1 on; the first id is the one that stays.
         send("POST", "/people/merge", obj("ids" to (listOf(into) + ids)))
+    } catch (e: ApiException) {
+        // Not there yet: nothing was done. The older address is to go in a next version.
+        if (!e.noSuchRoute) throw e
+        send("POST", "/people/$into/merge", obj("ids" to ids.toList()))
     }
 
 /** Hides or shows several people in one request. */

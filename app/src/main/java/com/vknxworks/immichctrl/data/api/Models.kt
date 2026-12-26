@@ -202,12 +202,6 @@ data class ServerConfigDto(
 )
 
 @Serializable
-data class PasskeyConfigDto(val enabled: Boolean = false)
-
-@Serializable
-data class PublicConfigDto(val passkey: PasskeyConfigDto = PasskeyConfigDto())
-
-@Serializable
 data class PasskeyDto(val id: String, val name: String? = null, val createdAt: String = "", val usedAt: String? = null)
 
 @Serializable

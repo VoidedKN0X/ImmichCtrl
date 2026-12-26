@@ -10,13 +10,11 @@ import androidx.lifecycle.ProcessLifecycleOwner
 import com.vknxworks.immichctrl.data.admin.AdminAlertsWorker
 import com.vknxworks.immichctrl.data.api.ImmichClient
 import com.vknxworks.immichctrl.data.api.NoAuth
-import com.vknxworks.immichctrl.data.api.publicConfig
 import com.vknxworks.immichctrl.data.api.majorVersion
 import com.vknxworks.immichctrl.data.api.AuthType
 import com.vknxworks.immichctrl.data.api.ServerConfigDto
 import com.vknxworks.immichctrl.data.api.ServerFeaturesDto
-import com.vknxworks.immichctrl.data.api.serverConfig
-import com.vknxworks.immichctrl.data.api.serverFeatures
+import com.vknxworks.immichctrl.data.api.serverSettings
 import com.vknxworks.immichctrl.data.auth.SessionManager
 import com.vknxworks.immichctrl.data.backup.BackupDb
 import com.vknxworks.immichctrl.data.backup.BackupManager
@@ -310,10 +308,11 @@ class AppContainer(val context: Context) {
                 _serverConfig.value = ServerConfigDto()
                 _passkeys.value = false
                 if (s == null) return@collect
-                runCatching { s.client.serverFeatures() }.onSuccess { _features.value = it }
-                runCatching { s.client.serverConfig() }.onSuccess { _serverConfig.value = it }
-                if ((majorVersion(s.account.serverVersion) ?: 0) >= 4 && s.account.authType != AuthType.API_KEY) {
-                    runCatching { s.client.publicConfig() }.onSuccess { _passkeys.value = it.passkey.enabled }
+                val major = majorVersion(s.account.serverVersion)
+                runCatching { s.client.serverSettings(major, signedIn = true) }.onSuccess {
+                    _features.value = it.features
+                    _serverConfig.value = it.config
+                    _passkeys.value = (major ?: 0) >= 4 && s.account.authType != AuthType.API_KEY && it.passkeys == true
                 }
             }
         }
