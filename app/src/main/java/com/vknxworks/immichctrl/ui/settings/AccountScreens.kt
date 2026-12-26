@@ -69,6 +69,7 @@ import com.vknxworks.immichctrl.data.api.ApiKeyDto
 import com.vknxworks.immichctrl.data.api.ApiPermissions
 import com.vknxworks.immichctrl.data.api.AuthType
 import com.vknxworks.immichctrl.data.api.NotificationDto
+import com.vknxworks.immichctrl.data.api.PasskeyDto
 import com.vknxworks.immichctrl.data.api.SessionDto
 import com.vknxworks.immichctrl.data.api.apiKeys
 import com.vknxworks.immichctrl.data.api.createApiKey
@@ -76,6 +77,9 @@ import com.vknxworks.immichctrl.data.api.currentApiKey
 import com.vknxworks.immichctrl.data.api.deleteApiKey
 import com.vknxworks.immichctrl.data.api.deleteNotifications
 import com.vknxworks.immichctrl.data.api.deleteOtherSessions
+import com.vknxworks.immichctrl.data.api.deletePasskey
+import com.vknxworks.immichctrl.data.api.passkeys
+import com.vknxworks.immichctrl.data.api.renamePasskey
 import com.vknxworks.immichctrl.data.api.deleteSession
 import com.vknxworks.immichctrl.data.api.markNotifications
 import com.vknxworks.immichctrl.data.api.notifications
@@ -219,6 +223,85 @@ fun SessionsScreen() {
 private fun sessionName(d: SessionDto): String {
     val parts = listOf(d.deviceType, d.deviceOS).map { it.trim() }.filter { it.isNotEmpty() }
     return if (parts.isEmpty()) stringResource(R.string.session_unknown_device) else parts.joinToString(stringResource(R.string.list_separator_wide))
+}
+
+// ---------------------------------------------------------------------------------------------
+// Passkeys
+// ---------------------------------------------------------------------------------------------
+
+/** You › Passkeys: the ones made for this account, with rename and delete. The server's own page makes a new one. */
+@Composable
+fun PasskeysScreen() {
+    val context = LocalContext.current
+    val c = context.container
+    val session by c.sessions.active.collectAsStateWithLifecycle()
+    val list = rememberLoader("passkeys") { c.api.passkeys() }
+    var renaming by remember { mutableStateOf<PasskeyDto?>(null) }
+    var deleting by remember { mutableStateOf<PasskeyDto?>(null) }
+
+    // Back from the browser, where one may have been made.
+    com.vknxworks.immichctrl.ui.components.WhileOnScreen { back -> if (back) list.reload(silent = true) }
+
+    Column(Modifier.fillMaxSize()) {
+        ScreenTopBar(stringResource(R.string.passkeys))
+        when (val s = list.state) {
+            is Load.Loading -> LoadingView()
+            is Load.Err -> ErrorView(s.message) { list.reload() }
+            is Load.Ok -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 24.dp)) {
+                Group(footer = stringResource(R.string.passkeys_footer)) {
+                    if (s.value.isEmpty()) GroupRow(stringResource(R.string.passkeys_none), icon = Icons.Outlined.Key)
+                    s.value.forEach { k ->
+                        GroupRow(
+                            k.name ?: stringResource(R.string.passkey),
+                            listOfNotNull(
+                                shortDate(k.createdAt)?.let { stringResource(R.string.passkey_made_on, it) },
+                                k.usedAt?.let { shortDate(it) }?.let { stringResource(R.string.passkey_used_on, it) },
+                            ).joinToString(stringResource(R.string.list_separator_wide)).ifEmpty { null },
+                            icon = Icons.Outlined.Key,
+                            onClick = { renaming = k },
+                            trailing = {
+                                IconButton(onClick = { deleting = k }) {
+                                    Icon(Icons.Outlined.DeleteOutline, stringResource(R.string.passkey_delete), tint = MaterialTheme.colorScheme.error)
+                                }
+                            },
+                        )
+                    }
+                }
+                Group {
+                    GroupRow(stringResource(R.string.passkey_make), stringResource(R.string.passkey_make_sub), icon = Icons.Filled.Add, onClick = {
+                        val base = session?.account?.serverUrl ?: return@GroupRow
+                        com.vknxworks.immichctrl.data.security.expectAppReturn(context)
+                        runCatching { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("$base/user-settings?isOpen=passkeys"))) }
+                            .onFailure { c.toast(Strings.str(R.string.no_browser)) }
+                    })
+                }
+            }
+        }
+    }
+
+    renaming?.let { k ->
+        TextInputDialog(stringResource(R.string.passkey_rename), stringResource(R.string.name), stringResource(R.string.save), initial = k.name.orEmpty(), onDismiss = { renaming = null }) { name ->
+            renaming = null
+            c.runTask(Strings.str(R.string.passkey_renamed)) {
+                c.api.renamePasskey(k.id, name.trim())
+                list.reload(silent = true)
+            }
+        }
+    }
+    deleting?.let { k ->
+        ConfirmDialog(
+            stringResource(R.string.passkey_delete_title, k.name ?: stringResource(R.string.passkey)),
+            stringResource(R.string.passkey_delete_body),
+            stringResource(R.string.passkey_delete),
+            onDismiss = { deleting = null },
+        ) {
+            deleting = null
+            c.runTask(Strings.str(R.string.passkey_deleted)) {
+                c.api.deletePasskey(k.id)
+                list.reload(silent = true)
+            }
+        }
+    }
 }
 
 // ---------------------------------------------------------------------------------------------

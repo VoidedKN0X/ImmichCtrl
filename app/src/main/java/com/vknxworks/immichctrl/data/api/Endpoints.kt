@@ -56,7 +56,19 @@ suspend fun ImmichClient.serverAbout(): ServerAboutDto = get("/server/about")
 suspend fun ImmichClient.serverStorage(): ServerStorageDto = get("/server/storage")
 suspend fun ImmichClient.serverStats(): ServerStatsDto = get("/server/statistics")
 
+/** From Immich 3.4 on (passkeys in it). */
+suspend fun ImmichClient.publicConfig(): PublicConfigDto = get("/public/config")
+
 // ---------- Auth ----------
+
+/** From Immich 4 on: the code from the server's passkey page, together with what it was asked with. */
+suspend fun ImmichClient.passkeyLogin(code: String, verifier: String): LoginResponse =
+    send("POST", "/auth/exchange", obj("code" to code, "codeVerifier" to verifier))
+
+suspend fun ImmichClient.passkeys(): List<PasskeyDto> = get("/passkeys")
+suspend fun ImmichClient.renamePasskey(id: String, name: String?) =
+    sendUnit("PATCH", "/passkeys/$id", obj("name" to (name ?: Null)))
+suspend fun ImmichClient.deletePasskey(id: String) = sendUnit("DELETE", "/passkeys/$id")
 
 suspend fun ImmichClient.login(email: String, password: String): LoginResponse =
     send("POST", "/auth/login", obj("email" to email, "password" to password))

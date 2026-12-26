@@ -219,7 +219,7 @@ private fun androidx.navigation.NavDestination.blockedInReadOnly(): Boolean =
         hasRoute(NetworkingRoute::class) || hasRoute(LockedRoute::class) ||
         hasRoute(SharedLinksRoute::class) || hasRoute(FreeUpSpaceRoute::class) || hasRoute(PickAssetsRoute::class) ||
         hasRoute(EditorRoute::class) || hasRoute(DuplicatesRoute::class) || hasRoute(TrimRoute::class) ||
-        hasRoute(SessionsRoute::class) || hasRoute(ApiKeysRoute::class) || hasRoute(NotificationsRoute::class)
+        hasRoute(SessionsRoute::class) || hasRoute(ApiKeysRoute::class) || hasRoute(PasskeysRoute::class) || hasRoute(NotificationsRoute::class)
 
 private data class TopDest(val route: Any, val item: TabItem)
 
@@ -541,6 +541,7 @@ private fun AppNavHost(navController: NavHostController) {
         composable<NetworkingRoute> { NetworkingScreen() }
         composable<SessionsRoute> { com.vknxworks.immichctrl.ui.settings.SessionsScreen() }
         composable<ApiKeysRoute> { com.vknxworks.immichctrl.ui.settings.ApiKeysScreen() }
+        composable<PasskeysRoute> { com.vknxworks.immichctrl.ui.settings.PasskeysScreen() }
         composable<NotificationsRoute> { com.vknxworks.immichctrl.ui.settings.NotificationsScreen() }
         composable<AddAccountRoute> {
             SignInScreen(onDone = { navController.popBackStack(PhotosRoute, false) }, onCancel = { if (navController.previousBackStackEntry != null) navController.popBackStack() })

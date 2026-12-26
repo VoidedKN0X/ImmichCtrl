@@ -10,6 +10,9 @@ import androidx.lifecycle.ProcessLifecycleOwner
 import com.vknxworks.immichctrl.data.admin.AdminAlertsWorker
 import com.vknxworks.immichctrl.data.api.ImmichClient
 import com.vknxworks.immichctrl.data.api.NoAuth
+import com.vknxworks.immichctrl.data.api.publicConfig
+import com.vknxworks.immichctrl.data.api.majorVersion
+import com.vknxworks.immichctrl.data.api.AuthType
 import com.vknxworks.immichctrl.data.api.ServerConfigDto
 import com.vknxworks.immichctrl.data.api.ServerFeaturesDto
 import com.vknxworks.immichctrl.data.api.serverConfig
@@ -187,6 +190,10 @@ class AppContainer(val context: Context) {
     private val _serverConfig = MutableStateFlow(ServerConfigDto())
     val serverConfig: StateFlow<ServerConfigDto> = _serverConfig.asStateFlow()
 
+    /** The server lets apps sign in with a passkey: Immich 4 or newer, and turned on there. */
+    private val _passkeys = MutableStateFlow(false)
+    val passkeys: StateFlow<Boolean> = _passkeys.asStateFlow()
+
     /** Something to open, from a notification or another app ("memory:<id>", "asset:<id>", "admin"). */
     val openRequests = MutableStateFlow<String?>(null)
 
@@ -298,9 +305,13 @@ class AppContainer(val context: Context) {
                 // Never another server's settings (its map provider, external domain for shared links...).
                 _features.value = ServerFeaturesDto()
                 _serverConfig.value = ServerConfigDto()
+                _passkeys.value = false
                 if (s == null) return@collect
                 runCatching { s.client.serverFeatures() }.onSuccess { _features.value = it }
                 runCatching { s.client.serverConfig() }.onSuccess { _serverConfig.value = it }
+                if ((majorVersion(s.account.serverVersion) ?: 0) >= 4 && s.account.authType != AuthType.API_KEY) {
+                    runCatching { s.client.publicConfig() }.onSuccess { _passkeys.value = it.passkey.enabled }
+                }
             }
         }
         // Offline albums whose list can't be opened: asked again, and with the key lost, their lists are fetched again.

@@ -123,6 +123,7 @@ fun YouScreen() {
     val stats = rememberLoader("you-stats") { c.api.assetStats(visibility = "timeline") }
     val storage = rememberLoader("you-storage") { c.api.serverStorage() }
     // The server's inbox; null on Immich versions without one (the row is left out then).
+    val passkeys by c.passkeys.collectAsStateWithLifecycle()
     val inbox = rememberLoader("you-notifications") { loadNotifications(c) }
     // Coming back from the inbox: the unread count may have changed.
     androidx.compose.runtime.LaunchedEffect(Unit) { inbox.reload(silent = true) }
@@ -275,6 +276,7 @@ fun YouScreen() {
                         when (acc.authType) {
                             AuthType.API_KEY -> Strings.str(R.string.signed_in_with_an_api_key)
                             AuthType.OAUTH -> Strings.str(R.string.signed_in_with_oauth)
+                            AuthType.PASSKEY -> Strings.str(R.string.signed_in_with_a_passkey)
                             AuthType.PASSWORD -> null
                         },
                     ).joinToString(Strings.str(R.string.list_separator_wide)).ifEmpty { null },
@@ -312,6 +314,9 @@ fun YouScreen() {
                 GroupRow(stringResource(R.string.servers_and_accounts), icon = Icons.Outlined.SwapHoriz, showChevron = true, onClick = { nav.navigate(AccountsRoute) })
                 GroupRow(stringResource(R.string.signed_in_devices), stringResource(R.string.signed_in_devices_subtitle), icon = androidx.compose.material.icons.Icons.Outlined.Devices, showChevron = true, onClick = { nav.navigate(com.vknxworks.immichctrl.ui.nav.SessionsRoute) })
                 GroupRow(stringResource(R.string.api_keys), stringResource(R.string.api_keys_subtitle), icon = androidx.compose.material.icons.Icons.Outlined.Key, showChevron = true, onClick = { nav.navigate(com.vknxworks.immichctrl.ui.nav.ApiKeysRoute) })
+                if (passkeys) {
+                    GroupRow(stringResource(R.string.passkeys), stringResource(R.string.passkeys_subtitle), icon = androidx.compose.material.icons.Icons.Outlined.Key, showChevron = true, onClick = { nav.navigate(com.vknxworks.immichctrl.ui.nav.PasskeysRoute) })
+                }
                 if (acc.authType == AuthType.PASSWORD) {
                     GroupRow(stringResource(R.string.change_password), icon = Icons.Outlined.Password, onClick = { changingPassword = true })
                 }

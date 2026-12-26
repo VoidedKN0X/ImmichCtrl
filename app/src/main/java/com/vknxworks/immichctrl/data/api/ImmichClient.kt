@@ -79,7 +79,7 @@ val ApiJson = Json {
 
 private val JsonType = "application/json; charset=utf-8".toMediaType()
 
-enum class AuthType { PASSWORD, API_KEY, OAUTH }
+enum class AuthType { PASSWORD, API_KEY, OAUTH, PASSKEY }
 
 /** Request tag: never attach saved credentials to this request. */
 object NoAuth

@@ -26,6 +26,18 @@ class ServerRoutesTest {
     /** Tried only after another route turned out to be missing. */
     private val instead = mapOf("POST /people/merge" to "POST /people/{id}/merge")
 
+    /** Only asked of a server from this version on: the app checks the version first. */
+    private val since = mapOf(
+        "GET /public/config" to (4 to 0), "POST /auth/exchange" to (4 to 0), "GET /passkeys" to (4 to 0),
+        "PATCH /passkeys/{id}" to (4 to 0), "DELETE /passkeys/{id}" to (4 to 0),
+    )
+
+    private fun askedOf(version: String, route: String): Boolean {
+        val (major, minor) = since[route] ?: return true
+        val (hasMajor, hasMinor) = majorMinor(version)!!
+        return hasMajor > major || (hasMajor == major && hasMinor >= minor)
+    }
+
     private val calls: Set<Call> = File("src/main/java").walkTopDown().filter { it.extension == "kt" }.flatMap { f ->
         val src = f.readText()
         fun path(s: String) = s.replace(Regex("""\$\{[^}]*\}|\$\w+"""), "{id}")
@@ -40,7 +52,7 @@ class ServerRoutesTest {
         assertTrue("${versions.keys}", versions.keys.map { majorVersion(it) }.containsAll((2..NEWEST_MAJOR).toList()))
         val missing = versions.flatMap { (version, routes) ->
             calls.map { c -> (if (c.method == UPDATE) updateMethod(majorVersion(version)!!) else c.method) + " " + c.path to c.file }
-                .filter { (route, _) -> route !in routes && instead[route] !in routes }
+                .filter { (route, _) -> askedOf(version, route) && route !in routes && instead[route] !in routes }
                 .map { (route, file) -> "$version: $route ($file)" }
         }
         assertEquals(emptyList<String>(), missing)

@@ -202,6 +202,15 @@ data class ServerConfigDto(
 )
 
 @Serializable
+data class PasskeyConfigDto(val enabled: Boolean = false)
+
+@Serializable
+data class PublicConfigDto(val passkey: PasskeyConfigDto = PasskeyConfigDto())
+
+@Serializable
+data class PasskeyDto(val id: String, val name: String? = null, val createdAt: String = "", val usedAt: String? = null)
+
+@Serializable
 data class ServerVersionDto(val major: Int = 0, val minor: Int = 0, val patch: Int = 0) {
     override fun toString() = "v$major.$minor.$patch"
 }

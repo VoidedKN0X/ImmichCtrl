@@ -2,6 +2,7 @@ package com.vknxworks.immichctrl.data.auth
 
 import android.content.Context
 import android.net.Uri
+import android.os.SystemClock
 import android.util.Base64
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
@@ -19,6 +20,8 @@ import com.vknxworks.immichctrl.data.api.majorVersion
 import com.vknxworks.immichctrl.data.api.me
 import com.vknxworks.immichctrl.data.api.oauthAuthorize
 import com.vknxworks.immichctrl.data.api.oauthCallback
+import com.vknxworks.immichctrl.data.api.passkeyLogin
+import com.vknxworks.immichctrl.data.api.publicConfig
 import com.vknxworks.immichctrl.data.api.ping
 import com.vknxworks.immichctrl.data.api.serverConfig
 import com.vknxworks.immichctrl.data.api.serverFeatures
@@ -97,7 +100,12 @@ data class ServerProbe(
     val features: ServerFeaturesDto,
     val config: ServerConfigDto,
     val version: String?,
+    /** Passkeys are turned on at the server (only asked from Immich 4 on). */
+    val passkeys: Boolean = false,
 )
+
+/** A passkey sign-in for an account that is signed in already: only replaced after a yes. */
+class PasskeyReplaces(val account: Account, internal val probe: ServerProbe, internal val login: LoginResponse)
 
 data class ActiveSession(val account: Account, val client: ImmichClient)
 
@@ -174,6 +182,10 @@ class SessionManager(
     /** Result of an OAuth sign-in that finished in the browser, for the sign-in screen to show. */
     private val _oauthError = MutableStateFlow<String?>(null)
     val oauthError: StateFlow<String?> = _oauthError.asStateFlow()
+
+    private var pendingPasskey: PasskeyAsk? = null
+    private val _passkeyReplaces = MutableStateFlow<PasskeyReplaces?>(null)
+    val passkeyReplaces: StateFlow<PasskeyReplaces?> = _passkeyReplaces.asStateFlow()
 
     private val httpRule = com.vknxworks.immichctrl.data.net.HttpRule(context)
 
@@ -378,7 +390,8 @@ class SessionManager(
         val features = runCatching { client.serverFeatures() }.getOrDefault(ServerFeaturesDto())
         val config = runCatching { client.serverConfig() }.getOrDefault(ServerConfigDto())
         val version = runCatching { client.serverVersion().toString() }.getOrNull()
-        return ServerProbe(client.baseUrl, headers, features, config, version)
+        val passkeys = (majorVersion(version) ?: 0) >= 4 && runCatching { client.publicConfig().passkey.enabled }.getOrDefault(false)
+        return ServerProbe(client.baseUrl, headers, features, config, version, passkeys)
     }
 
     suspend fun signInWithPassword(probe: ServerProbe, email: String, password: String): Account {
@@ -414,16 +427,14 @@ class SessionManager(
     suspend fun startOAuth(probe: ServerProbe): String {
         val verifier = randomToken(48)
         val state = randomToken(24)
-        val challenge = Base64.encodeToString(
-            MessageDigest.getInstance("SHA-256").digest(verifier.toByteArray(Charsets.US_ASCII)),
-            Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING,
-        )
+        val challenge = challengeOf(verifier)
         val anon = ImmichClient(probe.baseUrl, "", AuthType.OAUTH, http).also { it.extraHeaders = probe.headers }
         val url = anon.oauthAuthorize(OAUTH_REDIRECT, state, challenge).url
         // Only ever open a web page in the browser, whatever the server sends.
         val scheme = Uri.parse(url).scheme?.lowercase()
         if (scheme != "https" && scheme != "http") throw ApiException(Strings.str(R.string.the_server_sent_an_invalid_sign_in))
         pendingOAuth = PendingOAuth(probe, state, verifier)
+        pendingPasskey = null
         _oauthError.value = null
         return url
     }
@@ -449,6 +460,75 @@ class SessionManager(
 
     fun clearOAuthError() {
         _oauthError.value = null
+    }
+
+    private fun challengeOf(verifier: String): String = Base64.encodeToString(
+        MessageDigest.getInstance("SHA-256").digest(verifier.toByteArray(Charsets.US_ASCII)),
+        Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING,
+    )
+
+    /** Starts a passkey sign-in; returns the server's page for it, to open in the browser. */
+    fun startPasskey(probe: ServerProbe): String {
+        val verifier = randomToken(48)
+        pendingPasskey = PasskeyAsk(probe, verifier, SystemClock.elapsedRealtime())
+        pendingOAuth = null
+        _passkeyReplaces.value = null
+        _oauthError.value = null
+        return passkeyPage(probe.baseUrl, challengeOf(verifier))
+    }
+
+    /** The user doesn't wait for the browser any more: what still comes from it doesn't count. */
+    fun stopPasskey() {
+        pendingPasskey = null
+    }
+
+    /** Called with the link the server's page ends in. Counts once, and only for the sign-in that was just started here. */
+    fun completePasskey(callback: Uri) {
+        val asked = pendingPasskey ?: return
+        pendingPasskey = null
+        val answer = asked.read(
+            runCatching { callback.getQueryParameter("code") }.getOrNull(),
+            runCatching { callback.getQueryParameter("error") }.getOrNull(),
+            SystemClock.elapsedRealtime(),
+        )
+        val code = when (answer) {
+            is PasskeyAnswer.Code -> answer.code
+            PasskeyAnswer.Cancelled -> return sayPasskey(R.string.passkey_cancelled)
+            PasskeyAnswer.Failed -> return sayPasskey(R.string.passkey_failed)
+            PasskeyAnswer.TooLate -> return sayPasskey(R.string.passkey_too_late)
+        }
+        scope.launch {
+            try {
+                val anon = ImmichClient(asked.probe.baseUrl, "", AuthType.PASSKEY, http)
+                val login = anon.passkeyLogin(code, asked.verifier)
+                val there = _accounts.value.firstOrNull { it.key == "${anon.baseUrl}|${login.userId}" }
+                // A sign-in that doesn't work any more may be replaced: that is what the user came for.
+                if (there != null && _shut.value?.account?.key != there.key) {
+                    _passkeyReplaces.value = PasskeyReplaces(there, asked.probe, login)
+                } else {
+                    finishLogin(asked.probe, login, AuthType.PASSKEY)
+                }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: ApiException) {
+                // "Invalid code": it ends after a minute.
+                _oauthError.value = if (e.code == 401) Strings.str(R.string.passkey_too_late) else e.message
+            } catch (e: Throwable) {
+                _oauthError.value = Strings.str(R.string.passkey_failed)
+            }
+        }
+    }
+
+    private fun sayPasskey(text: Int) {
+        _oauthError.value = Strings.str(text)
+    }
+
+    /** The answer to [passkeyReplaces]: use the new sign-in, or end it at the server and keep the one there is. */
+    suspend fun replaceWithPasskey(yes: Boolean) {
+        val r = _passkeyReplaces.value ?: return
+        _passkeyReplaces.value = null
+        if (yes) finishLogin(r.probe, r.login, AuthType.PASSKEY)
+        else runCatching { ImmichClient(r.probe.baseUrl, r.login.accessToken, AuthType.PASSKEY, http).logout() }
     }
 
     private suspend fun finishLogin(probe: ServerProbe, login: LoginResponse, type: AuthType): Account {

@@ -70,6 +70,9 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vknxworks.immichctrl.container
+import com.vknxworks.immichctrl.data.auth.PageBrowser
+import com.vknxworks.immichctrl.data.auth.PasskeyOffer
+import com.vknxworks.immichctrl.data.auth.passkeyOffer
 import com.vknxworks.immichctrl.data.auth.HttpFallbackNeeded
 import com.vknxworks.immichctrl.data.auth.ServerProbe
 import com.vknxworks.immichctrl.ui.components.ConfirmDialog
@@ -101,6 +104,9 @@ fun SignInScreen(onDone: () -> Unit, onCancel: (() -> Unit)?, known: com.vknxwor
     var error by remember { mutableStateOf<String?>(null) }
     var offerHttp by remember { mutableStateOf<String?>(null) }
     var waitingForOAuth by remember { mutableStateOf(false) }
+    /** A browser that can't keep the passkey page apart: asked about first. */
+    var askBrowser by remember { mutableStateOf<PageBrowser?>(null) }
+    val passkeyReplaces by c.sessions.passkeyReplaces.collectAsStateWithLifecycle()
 
     val active by c.sessions.active.collectAsStateWithLifecycle()
     val startKey = remember { c.sessions.active.value?.account?.key }
@@ -121,6 +127,12 @@ fun SignInScreen(onDone: () -> Unit, onCancel: (() -> Unit)?, known: com.vknxwor
         }
     }
 
+    /** A client certificate is only known for an account that is there already. */
+    fun offerOf(p: ServerProbe): PasskeyOffer = passkeyOffer(
+        p.baseUrl, p.version, p.passkeys, headers = p.headers.isNotEmpty(),
+        clientCert = c.sessions.accounts.value.any { it.serverUrl == p.baseUrl && it.clientCert != null },
+    )
+
     fun findServer(target: String) {
         busy = true
         error = null
@@ -129,7 +141,7 @@ fun SignInScreen(onDone: () -> Unit, onCancel: (() -> Unit)?, known: com.vknxwor
                 val p = c.sessions.probe(target, parseHeaders(headerText))
                 probe = p
                 address = p.baseUrl
-                if (!p.features.passwordLogin && !p.features.oauth) useApiKey = true
+                if (!p.features.passwordLogin && !p.features.oauth && offerOf(p) == PasskeyOffer.NO) useApiKey = true
             } catch (e: HttpFallbackNeeded) {
                 offerHttp = e.httpUrl
             } catch (e: kotlinx.coroutines.CancellationException) {
@@ -178,6 +190,62 @@ fun SignInScreen(onDone: () -> Unit, onCancel: (() -> Unit)?, known: com.vknxwor
                 busy = false
             }
         }
+    }
+
+    fun openPasskeyPage(browser: PageBrowser) {
+        val p = probe ?: return
+        error = null
+        val url = c.sessions.startPasskey(p)
+        com.vknxworks.immichctrl.data.security.expectAppReturn(context)
+        try {
+            browser.open(context, url)
+            waitingForOAuth = true
+        } catch (_: android.content.ActivityNotFoundException) {
+            c.sessions.stopPasskey()
+            error = Strings.str(R.string.no_browser)
+        }
+    }
+
+    fun passkey() {
+        val browser = PageBrowser.find(context)
+        if (browser.apart) openPasskeyPage(browser) else askBrowser = browser
+    }
+
+    askBrowser?.let { browser ->
+        ConfirmDialog(
+            stringResource(R.string.passkey_same_browser_title),
+            stringResource(R.string.passkey_same_browser),
+            stringResource(R.string.go_on),
+            onDismiss = { askBrowser = null },
+        ) {
+            askBrowser = null
+            openPasskeyPage(browser)
+        }
+    }
+
+    passkeyReplaces?.let { r ->
+        fun answer(yes: Boolean) {
+            waitingForOAuth = false
+            busy = true
+            scope.launch {
+                try {
+                    c.sessions.replaceWithPasskey(yes)
+                    if (yes) onDone()
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
+                } catch (e: Throwable) {
+                    error = e.friendlyMessage()
+                } finally {
+                    busy = false
+                }
+            }
+        }
+        ConfirmDialog(
+            stringResource(R.string.passkey_replace_title),
+            stringResource(R.string.passkey_replace, r.account.email, r.account.serverName),
+            stringResource(R.string.passkey_replace_yes),
+            onDismiss = { answer(false) },
+        ) { answer(true) }
     }
 
     offerHttp?.let { httpUrl ->
@@ -354,7 +422,7 @@ fun SignInScreen(onDone: () -> Unit, onCancel: (() -> Unit)?, known: com.vknxwor
                     Spinner()
                     if (waitingForOAuth) {
                         Text(stringResource(R.string.finish_signing_in_in_your_browser), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        TextButton(onClick = { waitingForOAuth = false }) { Text(stringResource(R.string.lock_cancel)) }
+                        TextButton(onClick = { waitingForOAuth = false; c.sessions.stopPasskey() }) { Text(stringResource(R.string.lock_cancel)) }
                     }
                 } else {
                     if (useApiKey || p.features.passwordLogin) {
@@ -377,6 +445,25 @@ fun SignInScreen(onDone: () -> Unit, onCancel: (() -> Unit)?, known: com.vknxwor
                             Spacer(Modifier.width(8.dp))
                             Text(p.config.oauthButtonText.ifBlank { Strings.str(R.string.sign_in_with_oauth) }, style = MaterialTheme.typography.titleMedium)
                         }
+                    }
+                    when (if (useApiKey) PasskeyOffer.NO else offerOf(p)) {
+                        PasskeyOffer.YES -> OutlinedButton(
+                            onClick = ::passkey,
+                            shape = androidx.compose.foundation.shape.RoundedCornerShape(18.dp),
+                            colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(containerColor = com.vknxworks.immichctrl.ui.theme.CtrlColors.Surface, contentColor = com.vknxworks.immichctrl.ui.theme.CtrlColors.Text),
+                            border = androidx.compose.foundation.BorderStroke(1.dp, com.vknxworks.immichctrl.ui.theme.CtrlColors.ControlBorder),
+                            modifier = Modifier.fillMaxWidth().height(56.dp),
+                        ) {
+                            Icon(Icons.Filled.Key, null, Modifier.size(20.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text(stringResource(R.string.sign_in_with_a_passkey), style = MaterialTheme.typography.titleMedium)
+                        }
+                        PasskeyOffer.NEEDS_DIRECT_ACCESS -> Text(
+                            stringResource(R.string.passkey_needs_direct_access),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        PasskeyOffer.NO -> Unit
                     }
                     TextButton(onClick = { useApiKey = !useApiKey; error = null }, modifier = Modifier.align(Alignment.CenterHorizontally)) {
                         Icon(Icons.Filled.Key, null, Modifier.size(18.dp))

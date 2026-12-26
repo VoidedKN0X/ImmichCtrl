@@ -64,4 +64,5 @@ import kotlinx.serialization.Serializable
 // Account
 @Serializable data object SessionsRoute
 @Serializable data object ApiKeysRoute
+@Serializable data object PasskeysRoute
 @Serializable data object NotificationsRoute

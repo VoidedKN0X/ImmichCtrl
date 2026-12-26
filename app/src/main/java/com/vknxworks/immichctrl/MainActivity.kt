@@ -139,6 +139,7 @@ class MainActivity : FragmentActivity() {
         intent.getStringExtra(EXTRA_OPEN)?.takeIf { OPEN_REQUEST.matches(it) }?.let { c.openRequests.value = it }
         val data = intent.data
         when {
+            intent.action == Intent.ACTION_VIEW && data?.scheme == "app.immich" && data.path == "/passkey-callback" -> c.sessions.completePasskey(data)
             // Back from the browser after an OAuth sign-in.
             intent.action == Intent.ACTION_VIEW && data?.scheme == "app.immich" -> c.sessions.completeOAuth(data)
             // "Open with ImmichCtrl": look at it first, then upload if wanted.

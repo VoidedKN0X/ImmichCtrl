@@ -25,6 +25,18 @@
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" tools:node="remove" />
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" tools:node="remove" />
 
+    <!-- Which browser opens a page, and whether it can keep the passkey page apart from its own sign-ins. -->
+    <queries>
+        <intent>
+            <action android:name="android.support.customtabs.action.CustomTabsService" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <category android:name="android.intent.category.BROWSABLE" />
+            <data android:scheme="http" />
+        </intent>
+    </queries>
+
     <!-- Android 16 and newer: explicit intents from other apps (the launcher, browsers, share and "Open with")
          must match one of the intent filters below; intents without an action are
          refused. ImmichCtrl's own intents (notifications) aren't affected. -->
@@ -57,7 +69,7 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
-            <!-- OAuth sign-in returns here (the redirect Immich's mobile apps use). -->
+            <!-- OAuth and passkey sign-in return here (the redirect Immich's mobile apps use). -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
