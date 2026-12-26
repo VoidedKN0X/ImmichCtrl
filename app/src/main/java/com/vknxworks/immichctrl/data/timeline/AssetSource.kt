@@ -1,5 +1,7 @@
 package com.vknxworks.immichctrl.data.timeline
 
+import com.vknxworks.immichctrl.data.api.SearchPage
+import com.vknxworks.immichctrl.data.api.SearchPlace
 import com.vknxworks.immichctrl.ui.components.friendlyMessage
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -357,15 +359,14 @@ class ListSource(
 class PagedSource(
     key: String,
     scope: CoroutineScope,
-    private val fetch: suspend (page: Int) -> Pair<List<Asset>, Boolean>,
+    private val fetch: suspend (place: SearchPlace?) -> SearchPage,
 ) : AssetSource(key, scope) {
-    private var page = 1
-    private var hasMore = true
+    private var next: SearchPlace? = null
     private var job: Job? = null
     var loadingMore by mutableStateOf(false)
         private set
 
-    override val canLoadMore: Boolean get() = hasMore && state is SourceState.Ready
+    override val canLoadMore: Boolean get() = next != null && state is SourceState.Ready
 
     init {
         refresh()
@@ -373,14 +374,14 @@ class PagedSource(
 
     override fun refresh(silent: Boolean) {
         job?.cancel()
-        page = 1
-        hasMore = true
+        next = null
         if (!silent || state !is SourceState.Ready) state = SourceState.Loading
         refreshing = silent
         job = scope.launch {
             try {
-                val (items, more) = fetch(1)
-                hasMore = more
+                val first = fetch(null)
+                val items = first.items.map { it.toAsset() }
+                next = first.next
                 buckets = listOf(Bucket("all", null, items.size, items))
                 state = SourceState.Ready
             } catch (e: CancellationException) {
@@ -394,13 +395,14 @@ class PagedSource(
     }
 
     override fun loadMore() {
-        if (!hasMore || loadingMore || state !is SourceState.Ready) return
+        val from = next ?: return
+        if (loadingMore || state !is SourceState.Ready) return
         loadingMore = true
         job = scope.launch {
             try {
-                val (items, more) = fetch(page + 1)
-                page++
-                hasMore = more && items.isNotEmpty()
+                val page = fetch(from)
+                val items = page.items.map { it.toAsset() }
+                next = page.next.takeIf { items.isNotEmpty() }
                 val current = buckets.firstOrNull()?.assets.orEmpty()
                 val seen = current.mapTo(HashSet()) { it.id }
                 val merged = current + items.filterNot { it.id in seen }
@@ -408,7 +410,7 @@ class PagedSource(
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Throwable) {
-                hasMore = false
+                next = null
             } finally {
                 loadingMore = false
             }

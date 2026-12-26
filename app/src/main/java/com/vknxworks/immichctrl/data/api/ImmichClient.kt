@@ -108,6 +108,9 @@ class ImmichClient(
     /** Set once the server version is known; some requests differ between versions. */
     @Volatile var serverMajor: Int = NEWEST_MAJOR
 
+    /** The version as the server told it; null while it isn't known. For what came with a smaller version. */
+    @Volatile var version: String? = null
+
     val authHeader: Pair<String, String>
         get() = if (authType == AuthType.API_KEY) "x-api-key" to secret else "Authorization" to "Bearer $secret"
 

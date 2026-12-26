@@ -1,5 +1,7 @@
 package com.vknxworks.immichctrl.ui.photos
 
+import com.vknxworks.immichctrl.data.api.SearchPage
+import com.vknxworks.immichctrl.data.api.SearchPlace
 import com.vknxworks.immichctrl.ui.components.runTask
 import androidx.compose.runtime.CompositionLocalProvider
 import com.vknxworks.immichctrl.ui.components.LocalHazeState
@@ -70,7 +72,7 @@ fun rememberList(key: String, fetch: suspend () -> List<Asset>): ListSource =
     rememberSource(key) { scope -> ListSource(key, scope, fetch) }
 
 @Composable
-fun rememberPaged(key: String, fetch: suspend (Int) -> Pair<List<Asset>, Boolean>): PagedSource =
+fun rememberPaged(key: String, fetch: suspend (SearchPlace?) -> SearchPage): PagedSource =
     rememberSource(key) { scope -> PagedSource(key, scope, fetch) }
 
 /**

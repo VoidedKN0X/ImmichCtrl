@@ -186,12 +186,6 @@ suspend fun ImmichClient.setAlbumUserRole(id: String, userId: String, role: Stri
 
 // ---------- Search ----------
 
-suspend fun ImmichClient.smartSearch(query: String, page: Int = 1, size: Int = 100, extra: Map<String, Any?> = emptyMap()): SearchResponseDto =
-    send("POST", "/search/smart", obj("query" to query, "page" to page, "size" to size, *extra.toList().toTypedArray()))
-
-suspend fun ImmichClient.metadataSearch(page: Int = 1, size: Int = 100, fields: Map<String, Any?>): SearchResponseDto =
-    send("POST", "/search/metadata", obj("page" to page, "size" to size, "withExif" to true, *fields.toList().toTypedArray()))
-
 suspend fun ImmichClient.explore(): List<ExploreDto> = get("/search/explore")
 suspend fun ImmichClient.searchPeople(name: String): List<PersonDto> = get("/search/person", "name" to name, "withHidden" to false)
 suspend fun ImmichClient.searchPlaces(name: String): List<PlaceDto> = get("/search/places", "name" to name)

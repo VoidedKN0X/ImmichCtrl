@@ -472,6 +472,7 @@ class SessionManager(
 
     private suspend fun add(account: Account, client: ImmichClient) = mutex.withLock {
         client.serverMajor = majorVersion(account.serverVersion) ?: com.vknxworks.immichctrl.data.api.NEWEST_MAJOR
+        client.version = account.serverVersion
         persist(_accounts.value.filterNot { it.key == account.key } + account, account.key)
         _active.value = ActiveSession(_accounts.value.last(), client)
         _shut.value = null
@@ -539,6 +540,7 @@ class SessionManager(
         val me = runCatching { asked.client.me() }.getOrNull() ?: return
         val version = runCatching { asked.client.serverVersion().toString() }.getOrNull() ?: asked.account.serverVersion
         asked.client.serverMajor = majorVersion(version) ?: asked.client.serverMajor
+        asked.client.version = version
         mutex.withLock {
             // Meanwhile locked, signed out or another account: nothing to say it about.
             val s = _active.value?.takeIf { it.client === asked.client } ?: return@withLock
@@ -555,6 +557,7 @@ class SessionManager(
         CleartextPolicy.allowServer(acc.serverUrl)
         return ImmichClient(acc.serverUrl, secret, acc.authType, http).also {
             it.serverMajor = majorVersion(acc.serverVersion) ?: com.vknxworks.immichctrl.data.api.NEWEST_MAJOR
+            it.version = acc.serverVersion
         }
     }
 

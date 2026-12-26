@@ -53,7 +53,7 @@ import com.vknxworks.immichctrl.data.api.MapMarkerDto
 import com.vknxworks.immichctrl.data.api.asset
 import com.vknxworks.immichctrl.data.api.explore
 import com.vknxworks.immichctrl.data.api.mapMarkersBetween
-import com.vknxworks.immichctrl.data.api.metadataSearch
+import com.vknxworks.immichctrl.data.api.searchPage
 import com.vknxworks.immichctrl.data.timeline.ListSource
 import com.vknxworks.immichctrl.data.timeline.Sources
 import com.vknxworks.immichctrl.ui.components.AssetThumb
@@ -144,9 +144,8 @@ fun PlacesScreen() {
 @Composable
 fun PlaceScreen(city: String) {
     val c = LocalContext.current.container
-    val source = rememberPaged("place:$city") { page ->
-        val res = c.api.metadataSearch(page, 200, mapOf("city" to city, "order" to "desc"))
-        res.assets.items.map { it.toAsset() } to (res.assets.nextPage != null)
+    val source = rememberPaged("place:$city") { place ->
+        c.api.searchPage(mapOf("city" to city, "order" to "desc"), place)
     }
     SourceGrid(source, SelectionContext.TIMELINE, topBar = { ScreenTopBar(city) })
 }

@@ -64,9 +64,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vknxworks.immichctrl.container
 import com.vknxworks.immichctrl.data.api.explore
-import com.vknxworks.immichctrl.data.api.metadataSearch
+import com.vknxworks.immichctrl.data.api.searchPage
 import com.vknxworks.immichctrl.data.api.people
-import com.vknxworks.immichctrl.data.api.smartSearch
+import com.vknxworks.immichctrl.data.api.smartPage
 import com.vknxworks.immichctrl.data.settings.GroupBy
 import com.vknxworks.immichctrl.ui.components.AssetThumb
 import com.vknxworks.immichctrl.ui.components.LocalBottomClearance
@@ -172,16 +172,15 @@ fun SearchScreen() {
         // Text searches use the chosen mode; filters on their own search by metadata.
         val smart = mode == Mode.SMART && query.isNotEmpty()
         val key = "search:${mode.name}:${filters.hashCode()}:$query"
-        val source = rememberPaged(key) { page ->
+        val source = rememberPaged(key) { place ->
             val params = filters.params(smart)
-            val res = when {
-                smart -> c.api.smartSearch(query, page, 100, params)
-                query.isEmpty() -> c.api.metadataSearch(page, 100, params)
-                mode == Mode.DESCRIPTION -> c.api.metadataSearch(page, 100, params + ("description" to query))
-                mode == Mode.TEXT -> c.api.metadataSearch(page, 100, params + ("ocr" to query))
-                else -> c.api.metadataSearch(page, 100, params + ("originalFileName" to query))
+            when {
+                smart -> c.api.smartPage(query, null, params, place)
+                query.isEmpty() -> c.api.searchPage(params, place, 100)
+                mode == Mode.DESCRIPTION -> c.api.searchPage(params + ("description" to query), place, 100)
+                mode == Mode.TEXT -> c.api.searchPage(params + ("ocr" to query), place, 100)
+                else -> c.api.searchPage(params + ("originalFileName" to query), place, 100)
             }
-            res.assets.items.map { it.toAsset() } to (res.assets.nextPage != null)
         }
         // Tapping Search again goes back to the first results; the search itself stays.
         val resultsState = androidx.compose.foundation.lazy.rememberLazyListState()

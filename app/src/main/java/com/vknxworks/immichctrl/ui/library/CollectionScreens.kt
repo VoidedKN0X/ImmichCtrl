@@ -64,7 +64,7 @@ import com.vknxworks.immichctrl.data.api.emptyTrash
 import com.vknxworks.immichctrl.data.api.folderAssets
 import com.vknxworks.immichctrl.data.api.folderPaths
 import com.vknxworks.immichctrl.data.api.lockSession
-import com.vknxworks.immichctrl.data.api.metadataSearch
+import com.vknxworks.immichctrl.data.api.searchPage
 import com.vknxworks.immichctrl.data.api.partners
 import com.vknxworks.immichctrl.data.api.removePartner
 import com.vknxworks.immichctrl.data.api.restoreAllTrash
@@ -134,9 +134,8 @@ fun CollectionScreen(kind: String) {
         )
         "trash" -> TrashScreen()
         "videos" -> SourceGrid(
-            rememberPaged("videos") { page ->
-                val r = c.api.metadataSearch(page, 200, mapOf("type" to "VIDEO", "order" to "desc", "visibility" to "timeline"))
-                r.assets.items.map { it.toAsset() } to (r.assets.nextPage != null)
+            rememberPaged("videos") { place ->
+                c.api.searchPage(mapOf("type" to "VIDEO", "order" to "desc", "visibility" to "timeline"), place)
             },
             SelectionContext.TIMELINE,
             topBar = { ScreenTopBar(stringResource(R.string.videos)) },
@@ -146,10 +145,9 @@ fun CollectionScreen(kind: String) {
             if (c.api.serverMajor >= 3) rememberTimeline(
                 "recent-v3",
                 TimelineQuery(visibility = "timeline", orderBy = "createdAt", order = "desc"),
-            ) else rememberPaged("recent") { page ->
+            ) else rememberPaged("recent") { place ->
                 val since = Instant.now().minus(30, ChronoUnit.DAYS).toString()
-                val r = c.api.metadataSearch(page, 200, mapOf("createdAfter" to since, "order" to "desc", "visibility" to "timeline"))
-                r.assets.items.map { it.toAsset() } to (r.assets.nextPage != null)
+                c.api.searchPage(mapOf("createdAfter" to since, "order" to "desc", "visibility" to "timeline"), place)
             },
             SelectionContext.TIMELINE,
             topBar = { ScreenTopBar(stringResource(R.string.recently_added)) },

@@ -380,6 +380,7 @@ data class AlbumDto(
 data class SearchAssetsDto(
     val items: List<AssetDto> = emptyList(),
     val nextPage: String? = null,
+    val nextCursor: String? = null,
 )
 
 @Serializable
