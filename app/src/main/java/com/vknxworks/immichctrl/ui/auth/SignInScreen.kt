@@ -275,14 +275,17 @@ fun SignInScreen(onDone: () -> Unit, onCancel: (() -> Unit)?, known: com.vknxwor
         }
     }
 
-    BackHandler(enabled = probe != null || onCancel != null) {
-        if (probe != null) {
-            probe = null
-            error = null
-        } else {
-            onCancel?.invoke()
-        }
+    /** Back to the server's address: an answer from the browser that comes after this no longer signs in with a passkey. */
+    fun otherServer() {
+        probe = null
+        error = null
+        waitingForOAuth = false
+        c.sessions.stopPasskey()
     }
+
+    fun back() = if (probe != null) otherServer() else onCancel?.invoke()
+
+    BackHandler(enabled = probe != null || onCancel != null) { back() }
 
     Box(
         Modifier.fillMaxSize().pulseBackground().systemBarsPadding().imePadding(),
@@ -301,7 +304,7 @@ fun SignInScreen(onDone: () -> Unit, onCancel: (() -> Unit)?, known: com.vknxwor
                     com.vknxworks.immichctrl.ui.components.CtrlSquareButton(
                         Icons.AutoMirrored.Outlined.ArrowBack,
                         stringResource(R.string.back),
-                        onClick = { if (probe != null) probe = null else onCancel?.invoke() },
+                        onClick = { back() },
                     )
                     Spacer(Modifier.width(14.dp))
                 }
@@ -388,7 +391,7 @@ fun SignInScreen(onDone: () -> Unit, onCancel: (() -> Unit)?, known: com.vknxwor
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-                    TextButton(onClick = { probe = null; waitingForOAuth = false; c.sessions.stopPasskey() }) { Text(stringResource(R.string.change)) }
+                    TextButton(onClick = ::otherServer) { Text(stringResource(R.string.change)) }
                 }
                 HttpWarning(p.baseUrl)
                 if (p.config.loginPageMessage.isNotBlank()) {
