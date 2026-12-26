@@ -76,14 +76,14 @@ class BackupManager(
     }
 
     /**
-     * "Try again" brought the settings or the sign-in back: a check that couldn't start without them waits for its next
-     * try, which can take hours. It goes out now, still only on Wi-Fi or while charging when that is chosen.
+     * "Try again" brought the settings or the sign-in back. A check that couldn't start without them waits for its next
+     * try, which can take hours, and the one for new photos is armed again without the photos it had seen. So the regular
+     * check goes out now, still only on Wi-Fi or while charging when that is chosen.
      */
     private suspend fun catchUp() {
         val s = settings.current()
         if (!s.backupEnabled) return
-        val waits = wm.getWorkInfosForUniqueWorkFlow(PERIODIC).first().any { it.state == WorkInfo.State.ENQUEUED && it.runAttemptCount > 0 }
-        if (waits) wm.enqueueUniquePeriodicWork(PERIODIC, ExistingPeriodicWorkPolicy.CANCEL_AND_REENQUEUE, periodic(s))
+        wm.enqueueUniquePeriodicWork(PERIODIC, ExistingPeriodicWorkPolicy.CANCEL_AND_REENQUEUE, periodic(s))
     }
 
     private fun constraints(s: AppSettings) = Constraints.Builder()
