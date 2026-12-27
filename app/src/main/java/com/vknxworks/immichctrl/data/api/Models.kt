@@ -557,7 +557,7 @@ data class PingDto(val res: String = "")
 data class EditDto(val action: String, val parameters: JsonElement)
 
 @Serializable
-data class EditsDto(val assetId: String = "", val edits: List<EditDto> = emptyList())
+data class EditsDto(val assetId: String = "", /** (An answer without them isn't "no edits".) */ val edits: List<EditDto>)
 
 /** Recognised text; corners are fractions of the image (0..1) on current servers. */
 @Serializable

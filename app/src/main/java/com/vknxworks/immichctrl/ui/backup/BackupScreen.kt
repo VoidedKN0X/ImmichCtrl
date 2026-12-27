@@ -213,6 +213,9 @@ fun BackupScreen() {
                             if (cnt.total > 0) CtrlProgress(progress = { cnt.done.toFloat() / cnt.total }, modifier = Modifier.fillMaxWidth())
                             if (cnt.remaining > 0) cnt.last?.let { LastTry(it) }
                         }
+                        if (settings.albumSync && cnt?.albumsLeft == true) {
+                            Text(stringResource(R.string.not_all_in_albums, stringResource(R.string.reorganise_into_albums)), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
+                        }
                         PillButton(
                             stringResource(R.string.back_up_now),
                             onClick = { c.backup.backupNow() },

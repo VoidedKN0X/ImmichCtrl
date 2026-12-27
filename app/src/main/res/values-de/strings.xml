@@ -511,6 +511,13 @@
     <string name="uploading">%1$s wird hochgeladen</string>
     <string name="restored_2">%1$s wiederhergestellt</string>
     <string name="already_in">Bereits in %1$s</string>
+    <string name="edits_unreadable">Die Bearbeitungen dieses Fotos konnten nicht gelesen werden, daher lässt sich hier gerade nichts ändern.</string>
+    <string name="edit_photo_unreadable">Das Foto konnte nicht geladen werden, daher lässt sich hier gerade nichts ändern.</string>
+    <string name="edits_undo_all">Alle Bearbeitungen rückgängig machen</string>
+    <string name="edits_undo_all_body">Das Foto wird auf das Original zurückgesetzt. Die Bearbeitungen lassen sich nicht wiederherstellen.</string>
+    <string name="not_all_in_album">Nicht alles ist in seinem Album gelandet.</string>
+    <string name="not_all_in_albums">Nicht jedes gesicherte Foto ist in seinem Album gelandet. Tippe auf „%1$s“, um es erneut zu versuchen.</string>
+    <string name="not_added_to">Nicht zu %2$s hinzugefügt: %1$s</string>
     <string name="added_to">%1$s zu %2$s hinzugefügt</string>
     <string name="removed_from_the_album">Aus dem Album entfernt</string>
     <string name="preparing_to_share">Teilen wird vorbereitet…</string>

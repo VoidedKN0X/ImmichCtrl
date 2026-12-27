@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.annotation.StringRes
 import com.vknxworks.immichctrl.R
 import com.vknxworks.immichctrl.data.api.ApiException
+import com.vknxworks.immichctrl.data.api.BulkIdResultDto
 import com.vknxworks.immichctrl.data.api.WebPageException
 import java.io.IOException
 
@@ -82,8 +83,22 @@ class BackupReports(private val context: Context) {
 
     fun last(account: String): BackupReport? = BackupReport.decode(prefs.getString(key(account), null))
     fun save(account: String, report: BackupReport) = prefs.edit().putString(key(account), report.encode()).apply()
-    fun forget(account: String) = prefs.edit().remove(key(account)).apply()
+    fun forget(account: String) = prefs.edit().remove(key(account)).remove(albumsKey(account)).apply()
+
+    /** Photos went up, but didn't (all) get into the albums they belong in: said until "Reorganise into albums" went through. */
+    fun albumsLeft(account: String): Boolean = prefs.getBoolean(albumsKey(account), false)
+    fun saveAlbumsLeft(account: String, left: Boolean) {
+        if (albumsLeft(account) != left) prefs.edit().putBoolean(albumsKey(account), left).apply()
+    }
+    private fun albumsKey(account: String) = "albums_left_$account"
 }
+
+/**
+ * Whether the server took all photos into the album. Ones that are in it already are fine, and so are ones that aren't
+ * there for you: Immich says "no_permission" of a photo that was deleted or is in the locked folder.
+ */
+internal fun allFiled(answer: List<BulkIdResultDto>): Boolean =
+    answer.all { it.success || it.error == "duplicate" || it.error == "no_permission" || it.error == "not_found" }
 
 /** Counts, during one run, what keeps files back. */
 class BackupTally {

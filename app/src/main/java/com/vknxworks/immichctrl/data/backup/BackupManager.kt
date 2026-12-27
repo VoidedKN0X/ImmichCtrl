@@ -32,7 +32,7 @@ import java.time.Duration
 import java.util.UUID
 import java.util.concurrent.TimeUnit
 
-data class BackupCounts(val total: Int, val done: Int, val last: BackupReport? = null) {
+data class BackupCounts(val total: Int, val done: Int, val last: BackupReport? = null, val albumsLeft: Boolean = false) {
     val remaining: Int get() = (total - done).coerceAtLeast(0)
 }
 
@@ -265,7 +265,7 @@ class BackupManager(
         val items = LocalMedia.items(context, if (s.backupEverything) null else s.backupAlbums, s.excludedAlbums, s.backupVideos)
             .filter { rules.wants(it.isVideo, it.size, it.takenMs) }
         val done = db.uploaded(account)
-        BackupCounts(items.size, items.count { db.isDone(done, it) }, reports.last(account))
+        BackupCounts(items.size, items.count { db.isDone(done, it) }, reports.last(account), reports.albumsLeft(account))
     }
 
     /** The last backup of the albums kept something back that still isn't on the server. In the server's trash and waiting for Wi-Fi are no trouble. */

@@ -514,6 +514,13 @@
     <string name="uploading">%1$s uploaden</string>
     <string name="restored_2">%1$s teruggezet</string>
     <string name="already_in">Zit al in %1$s</string>
+    <string name="edits_unreadable">De bewerkingen van deze foto konden niet worden gelezen, dus hier kan nu niets worden veranderd.</string>
+    <string name="edit_photo_unreadable">De foto kon niet worden geladen, dus hier kan nu niets worden veranderd.</string>
+    <string name="edits_undo_all">Alle bewerkingen ongedaan maken</string>
+    <string name="edits_undo_all_body">De foto gaat terug naar het origineel. De bewerkingen kunnen niet worden teruggehaald.</string>
+    <string name="not_all_in_album">Niet alles kwam in het album terecht.</string>
+    <string name="not_all_in_albums">Niet elke geback-upte foto kwam in het juiste album terecht. Tik op “%1$s” om het opnieuw te proberen.</string>
+    <string name="not_added_to">Niet toegevoegd aan %2$s: %1$s</string>
     <string name="added_to">%1$s toegevoegd aan %2$s</string>
     <string name="removed_from_the_album">Uit het album verwijderd</string>
     <string name="preparing_to_share">Delen voorbereiden…</string>

@@ -388,8 +388,8 @@ suspend fun ImmichClient.albumMapMarkers(id: String): List<MapMarkerDto> = get("
 
 suspend fun ImmichClient.edits(id: String): EditsDto = get("/assets/$id/edits")
 
-suspend fun ImmichClient.setEdits(id: String, edits: List<JsonObject>): EditsDto =
-    send("PUT", "/assets/$id/edits", obj("edits" to edits))
+suspend fun ImmichClient.setEdits(id: String, edits: List<JsonObject>) =
+    sendUnit("PUT", "/assets/$id/edits", obj("edits" to edits))
 
 suspend fun ImmichClient.revertEdits(id: String) = sendUnit("DELETE", "/assets/$id/edits")
 

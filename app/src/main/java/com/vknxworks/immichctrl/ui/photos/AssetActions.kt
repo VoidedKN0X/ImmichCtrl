@@ -291,7 +291,8 @@ fun AppContainer.addToAlbum(albumId: String, albumName: String, assets: Collecti
         if (remote.isNotEmpty()) {
             val res = api.addToAlbum(albumId, remote)
             val added = res.count { it.success }
-            toast(if (added == 0) Strings.str(R.string.already_in, albumName) else Strings.str(R.string.added_to, countLabel(added, R.plurals.count_items), albumName))
+            val refused = res.count { !it.success && it.error != "duplicate" }
+            toast(if (refused > 0) Strings.str(R.string.not_added_to, countLabel(refused, R.plurals.count_items), albumName) else if (added == 0) Strings.str(R.string.already_in, albumName) else Strings.str(R.string.added_to, countLabel(added, R.plurals.count_items), albumName))
         }
         if (phone.isNotEmpty()) {
             val n = backup.uploadShared(phone, albumId)

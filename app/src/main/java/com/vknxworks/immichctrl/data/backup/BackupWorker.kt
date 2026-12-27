@@ -93,7 +93,7 @@ class BackupWorker(context: Context, params: WorkerParameters) : CoroutineWorker
                 when (mode) {
                     MODE_SHARED -> uploadShared(session.client)
                     MODE_SYNC_ALBUMS -> {
-                        syncAlbums(session.client, session.account.key, null)
+                        c.backupReports.saveAlbumsLeft(session.account.key, !syncAlbums(session.client, session.account.key, null))
                         Result.success()
                     }
                     else -> backup(session.client, session.account.key, mode)
@@ -208,6 +208,8 @@ class BackupWorker(context: Context, params: WorkerParameters) : CoroutineWorker
                 ServerCopy.SAFE -> {
                     c.backupDb.markUploaded(accountKey, item, assetId)
                     assetId?.let { synced.getOrPut(item.bucketName) { ArrayList() } += it }
+                    // Until they are in their albums: the run can be ended before that.
+                    if (settings.albumSync && assetId != null) c.backupReports.saveAlbumsLeft(accountKey, true)
                     val old = before[item.id]
                     if (fresh && assetId != null && old != null && old != assetId) edited += Triple(item, assetId, old)
                     if (fresh) uploaded++ else if (!c.backupDb.isDone(done, item)) skipped++
@@ -219,11 +221,20 @@ class BackupWorker(context: Context, params: WorkerParameters) : CoroutineWorker
         val processed = AtomicInteger(0)
         // Set by the first upload that loses the connection or the sign-in, so the ones still waiting don't each try too.
         val lost = AtomicBoolean(false)
+        // What an earlier run left out of the albums stays left out, whatever comes of this one.
+        val leftBefore = c.backupReports.albumsLeft(accountKey)
+        /** Files this run's photos. False: they aren't all in their albums. */
+        suspend fun file(): Boolean {
+            if (!settings.albumSync || synced.isEmpty()) return true
+            val filed = !client.refused && syncAlbums(client, accountKey, synced)
+            c.backupReports.saveAlbumsLeft(accountKey, leftBefore || !filed)
+            return filed
+        }
         /** The run ends here because of [why]: later again by itself, except when only you can do something about it. */
         suspend fun end(why: Why): Result {
-            if (settings.albumSync && !client.refused) syncAlbums(client, accountKey, synced)
+            val filed = file()
             // It says that the sign-in is refused: no second notification about that.
-            if (finish(uploaded, skipped, tally) && why == Why.SIGNED_OUT && c.sessions.refusedSignIns.stands(client)) c.sessions.refusedSignIns.told(client)
+            if (finish(uploaded, skipped, tally, filed) && why == Why.SIGNED_OUT && c.sessions.refusedSignIns.stands(client)) c.sessions.refusedSignIns.told(client)
             return if (why == Why.NO_CONNECTION || why == Why.WEB_PAGE || why == Why.SERVER_ERROR) Result.retry() else Result.success()
         }
         /** The server couldn't be asked about the files, so none of the ones left is sent. */
@@ -346,8 +357,7 @@ class BackupWorker(context: Context, params: WorkerParameters) : CoroutineWorker
         }
         // Everything was asked about (nothing skipped for Wi-Fi, not stopped half-way): the one-time check is done.
         if (recheck && !isStopped && all) markRecheckDone(accountKey)
-        if (settings.albumSync) syncAlbums(client, accountKey, synced)
-        finish(uploaded, skipped, tally)
+        finish(uploaded, skipped, tally, file())
         return Result.success(workDataOf(KEY_UPLOADED to uploaded, KEY_FAILED to tally.failed))
     }
 
@@ -383,9 +393,9 @@ class BackupWorker(context: Context, params: WorkerParameters) : CoroutineWorker
     /**
      * Puts backed-up photos into server albums named like the phone albums they came from, creating
      * the albums when needed. [only] limits it to this run's uploads; null re-files everything
-     * backed up from this phone ("Reorganise into albums").
+     * backed up from this phone ("Reorganise into albums"). False: not all of them got into their album.
      */
-    private suspend fun syncAlbums(client: ImmichClient, accountKey: String, only: Map<String, List<String>>?) {
+    private suspend fun syncAlbums(client: ImmichClient, accountKey: String, only: Map<String, List<String>>?): Boolean {
         val c = applicationContext.container
         val byAlbum: Map<String, List<String>> = only ?: withContext(Dispatchers.IO) {
             val remote = c.backupDb.remoteIds(accountKey)
@@ -393,19 +403,22 @@ class BackupWorker(context: Context, params: WorkerParameters) : CoroutineWorker
                 .groupBy({ it.bucketName }, { remote[it.id] })
                 .mapValues { (_, v) -> v.filterNotNull() }
         }
-        if (byAlbum.values.all { it.isEmpty() }) return
-        try {
+        if (byAlbum.values.all { it.isEmpty() }) return true
+        return try {
             val me = c.sessions.active.value?.account?.userId
             val existing = client.albums().filter { it.ownerUserId == me }.associateBy { it.albumName }
+            var all = true
             for ((name, ids) in byAlbum) {
                 if (name.isBlank() || ids.isEmpty()) continue
                 val album = existing[name] ?: client.createAlbum(name)
-                ids.chunked(500).forEach { client.addToAlbum(album.id, it) }
+                ids.chunked(500).forEach { if (!allFiled(client.addToAlbum(album.id, it))) all = false }
             }
+            all
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
-        } catch (e: Throwable) {
-            // Album sync is a bonus: the photos themselves are already uploaded.
+        } catch (_: Exception) {
+            // Album sync is a bonus: the photos themselves are already uploaded, so it is only said.
+            false
         }
     }
 
@@ -414,7 +427,7 @@ class BackupWorker(context: Context, params: WorkerParameters) : CoroutineWorker
     private fun markRecheckDone(account: String) = recheckPrefs().edit().putBoolean("rechecked_v1_$account", true).apply()
 
     /** Tells how it went. False: there was nothing to tell, or notifications aren't allowed. */
-    private suspend fun finish(uploaded: Int, skipped: Int, tally: BackupTally): Boolean {
+    private suspend fun finish(uploaded: Int, skipped: Int, tally: BackupTally, filed: Boolean = true): Boolean {
         val failed = tally.failed
         val inTrash = tally.inTrash
         val news = tally.news
@@ -434,7 +447,8 @@ class BackupWorker(context: Context, params: WorkerParameters) : CoroutineWorker
             if (skipped > 0) add(Strings.str(R.string.already_on_the_server, skipped))
             if (failed > 0) add(Strings.str(R.string.couldn_t_be_uploaded, failed))
             if (inTrash > 0) add(Strings.str(R.string.in_the_servers_trash, inTrash))
-        }.joinToString(", ") + kept.keys.filter { it != Why.IN_TRASH }.joinToString("") { "\n" + Strings.str(it.text) }
+        }.joinToString(", ") + kept.keys.filter { it != Why.IN_TRASH }.joinToString("") { "\n" + Strings.str(it.text) } +
+            if (filed) "" else "\n" + Strings.str(R.string.not_all_in_album)
         nm.notify(
             DONE_ID,
             NotificationCompat.Builder(applicationContext, CHANNEL)
@@ -497,8 +511,14 @@ class BackupWorker(context: Context, params: WorkerParameters) : CoroutineWorker
                 tally.add(Why.UNREADABLE)
             }
         }
-        if (albumId != null && ids.isNotEmpty()) runCatching { client.addToAlbum(albumId, ids) }
-        finish(ids.size, 0, tally)
+        val filed = try {
+            albumId == null || ids.isEmpty() || allFiled(client.addToAlbum(albumId, ids))
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            false
+        }
+        finish(ids.size, 0, tally, filed)
         return Result.success(workDataOf(KEY_UPLOADED to ids.size))
     }
 

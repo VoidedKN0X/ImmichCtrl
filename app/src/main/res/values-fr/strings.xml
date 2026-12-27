@@ -511,6 +511,13 @@
     <string name="uploading">Envoi de %1$s</string>
     <string name="restored_2">Restauré : %1$s</string>
     <string name="already_in">Déjà dans %1$s</string>
+    <string name="edits_unreadable">Les modifications de cette photo n\'ont pas pu être lues : rien ne peut être changé ici pour le moment.</string>
+    <string name="edit_photo_unreadable">La photo n\'a pas pu être chargée : rien ne peut être changé ici pour le moment.</string>
+    <string name="edits_undo_all">Annuler toutes les modifications</string>
+    <string name="edits_undo_all_body">La photo revient à l\'original. Les modifications ne peuvent pas être récupérées.</string>
+    <string name="not_all_in_album">Tout n\'a pas pu être placé dans son album.</string>
+    <string name="not_all_in_albums">Certaines photos sauvegardées n\'ont pas été placées dans leur album. Touchez « %1$s » pour réessayer.</string>
+    <string name="not_added_to">Impossible d\'ajouter à %2$s : %1$s</string>
     <string name="added_to">Ajouté à %2$s : %1$s</string>
     <string name="removed_from_the_album">Retiré de l\'album</string>
     <string name="preparing_to_share">Préparation du partage…</string>

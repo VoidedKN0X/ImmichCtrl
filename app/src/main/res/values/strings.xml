@@ -514,6 +514,13 @@
     <string name="uploading">Uploading %1$s</string>
     <string name="restored_2">Restored %1$s</string>
     <string name="already_in">Already in %1$s</string>
+    <string name="edits_unreadable">The edits of this photo couldn\'t be read, so nothing can be changed here now.</string>
+    <string name="edit_photo_unreadable">The photo couldn\'t be loaded, so nothing can be changed here now.</string>
+    <string name="edits_undo_all">Undo all edits</string>
+    <string name="edits_undo_all_body">The photo goes back to the original. The edits can\'t be brought back.</string>
+    <string name="not_all_in_album">Not everything got into its album.</string>
+    <string name="not_all_in_albums">Not every backed-up photo got into its album. Tap “%1$s” to try again.</string>
+    <string name="not_added_to">Couldn\'t be added to %2$s: %1$s</string>
     <string name="added_to">Added %1$s to %2$s</string>
     <string name="removed_from_the_album">Removed from the album</string>
     <string name="preparing_to_share">Preparing to share…</string>

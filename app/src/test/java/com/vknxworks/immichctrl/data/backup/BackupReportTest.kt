@@ -1,6 +1,7 @@
 package com.vknxworks.immichctrl.data.backup
 
 import com.vknxworks.immichctrl.data.api.ApiException
+import com.vknxworks.immichctrl.data.api.BulkIdResultDto
 import com.vknxworks.immichctrl.data.api.WebPageException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -115,6 +116,14 @@ class BackupReportTest {
         tally.add(Why.TOO_LARGE)
         tally.add(Why.UNREADABLE)
         assertEquals(2, tally.failed)
+    }
+
+    /** Immich says "no_permission" of a photo that was deleted on the server. */
+    @Test fun photosThatDidntGetIntoTheirAlbum() {
+        fun answer(vararg errors: String?) = errors.map { BulkIdResultDto("a", success = it == null, error = it) }
+        assertTrue(allFiled(answer(null, "duplicate", "no_permission", "not_found")))
+        assertFalse(allFiled(answer(null, "unknown")))
+        assertFalse(allFiled(listOf(BulkIdResultDto("a", success = false))))
     }
 
     /** A failed run would take the one waiting behind it, for new photos, down with it. */
