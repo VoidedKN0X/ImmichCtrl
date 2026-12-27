@@ -63,7 +63,11 @@ fun <S : AssetSource> rememberSource(key: String, create: (CoroutineScope) -> S)
 fun rememberTimeline(key: String, query: TimelineQuery, withLocal: Boolean = false): TimelineSource {
     val c = LocalContext.current.container
     return rememberSource(key) { scope ->
-        TimelineSource(key, c.api, query, scope, local = if (withLocal) suspend { c.local.snapshot() } else null, sync = c.sync)
+        val first = c.api
+        val account = c.sessions.active.value?.account?.key
+        // Never the sign-in of another account: this one is still drawn for a moment while they change.
+        val client = { c.sessions.active.value?.takeIf { it.account.key == account }?.client ?: first }
+        TimelineSource(key, client, query, scope, local = if (withLocal) suspend { c.local.snapshot() } else null, sync = c.sync)
     }
 }
 

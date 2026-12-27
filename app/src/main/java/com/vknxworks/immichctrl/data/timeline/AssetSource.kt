@@ -164,7 +164,8 @@ abstract class AssetSource(val key: String, protected val scope: CoroutineScope)
  */
 class TimelineSource(
     key: String,
-    private val client: ImmichClient,
+    /** Asked for with each request: after signing in again the account is the same, but the sign-in is another. */
+    private val client: () -> ImmichClient,
     private val query: TimelineQuery,
     scope: CoroutineScope,
     private val local: (suspend () -> LocalSnapshot)? = null,
@@ -194,10 +195,10 @@ class TimelineSource(
     }
 
     private suspend fun fetchBuckets(d: SyncDb?): List<com.vknxworks.immichctrl.data.api.TimeBucketDto> =
-        if (d != null) withContext(Dispatchers.IO) { d.buckets(query) } else client.timeBuckets(query)
+        if (d != null) withContext(Dispatchers.IO) { d.buckets(query) } else client().timeBuckets(query)
 
     private suspend fun fetchBucket(d: SyncDb?, bucket: String): List<Asset> =
-        if (d != null) withContext(Dispatchers.IO) { d.bucket(query, bucket) } else gate.withPermit { client.timeBucket(query, bucket) }
+        if (d != null) withContext(Dispatchers.IO) { d.bucket(query, bucket) } else gate.withPermit { client().timeBucket(query, bucket) }
 
     private var snapshot = LocalSnapshot()
     private val loading = ConcurrentHashMap.newKeySet<String>()
@@ -224,7 +225,7 @@ class TimelineSource(
                     // The copy couldn't be read (account switch, reset): ask the server.
                     if (d == null) throw e
                     d = null
-                    client.timeBuckets(query)
+                    client().timeBuckets(query)
                 }
                 val switched = (db != null) != (d != null)
                 db = d

@@ -317,7 +317,15 @@ class AppContainer(val context: Context) {
         }
         // By client, not by account: after signing in again it is the same account, but the old client stays refused.
         sessions.refusedSignIns.onAgain = live::again
-        appScope.launch { sessions.active.distinctUntilChangedBy { it?.client }.collect { live.setClient(it?.client) } }
+        appScope.launch {
+            var before: String? = null
+            sessions.active.distinctUntilChangedBy { it?.client }.collect { s ->
+                live.setClient(s?.client)
+                // The same account signed in again: what is open may still show what the refused sign-in got.
+                if (s != null && s.account.key == before) withContext(Dispatchers.Main) { Sources.refreshAll() }
+                before = s?.account?.key
+            }
+        }
         // Offline albums whose list can't be opened: asked again, and with the key lost, their lists are fetched again.
         appScope.launch(Dispatchers.IO) {
             offline.shut.map { it.isNotEmpty() }.distinctUntilChanged().collectLatest { some ->

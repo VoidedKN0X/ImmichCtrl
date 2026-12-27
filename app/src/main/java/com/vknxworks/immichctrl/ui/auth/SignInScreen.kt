@@ -110,7 +110,7 @@ fun SignInScreen(onDone: () -> Unit, onCancel: (() -> Unit)?, known: com.vknxwor
     val passkeyReplaces by c.sessions.passkeyReplaces.collectAsStateWithLifecycle()
 
     val active by c.sessions.active.collectAsStateWithLifecycle()
-    val startKey = remember { c.sessions.active.value?.account?.key }
+    val startClient = remember { c.sessions.active.value?.client }
     val oauthError by c.sessions.oauthError.collectAsStateWithLifecycle()
 
     // Really left, by Back, Cancel or signing in. Not when the lock page takes its place for a while, and not when
@@ -124,8 +124,9 @@ fun SignInScreen(onDone: () -> Unit, onCancel: (() -> Unit)?, known: com.vknxwor
     }
 
     // OAuth finishes in the background when the browser hands back to the app.
-    LaunchedEffect(active?.account?.key) {
-        if (waitingForOAuth && active != null && active?.account?.key != startKey) {
+    // By client, not by account: the same account may have been signed in again.
+    LaunchedEffect(active?.client) {
+        if (waitingForOAuth && active != null && active?.client !== startClient) {
             waitingForOAuth = false
             onDone()
         }
