@@ -5,15 +5,15 @@ import android.content.Context
 import android.content.pm.ServiceInfo
 import android.net.Uri
 import androidx.core.app.NotificationCompat
-import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingWorkPolicy
 import androidx.work.ForegroundInfo
-import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
+import com.vknxworks.immichctrl.data.net.behindSignInPage
+import com.vknxworks.immichctrl.data.net.anyNetwork
 import com.vknxworks.immichctrl.R
 import com.vknxworks.immichctrl.container
 import com.vknxworks.immichctrl.data.api.ApiJson
@@ -190,7 +190,7 @@ class OfflineStore(private val context: Context, private val keys: DataKeyStore)
 
     private fun enqueue(albumId: String) {
         val req = OneTimeWorkRequestBuilder<OfflineWorker>()
-            .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+            .setConstraints(anyNetwork())
             .setInputData(workDataOf(OfflineWorker.KEY_ALBUM to albumId))
             .addTag(OfflineWorker.TAG)
             .build()
@@ -240,6 +240,7 @@ class OfflineStore(private val context: Context, private val keys: DataKeyStore)
 class OfflineWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
         val c = applicationContext.container
+        if (behindSignInPage(applicationContext)) return Result.retry()
         // The settings can't be read, and the accounts with them: nothing is known of them now.
         if (!c.sessions.loadedOrNot()) return Result.retry()
         // Locked, or the saved sign-in can't be opened now: later again.
@@ -248,6 +249,8 @@ class OfflineWorker(context: Context, params: WorkerParameters) : CoroutineWorke
         val store = c.offline
         val dir = store.dir(albumId) ?: return Result.success()
         if (!store.isOffline(albumId)) return Result.success()
+        // The first run is what you tapped; the ones after that come by themselves.
+        if (runAttemptCount > 0 && c.sessions.refusedSignIns.stands(client)) return Result.failure()
         return try {
             val album = client.album(albumId)
             val q = TimelineQuery(albumId = albumId)
@@ -273,6 +276,7 @@ class OfflineWorker(context: Context, params: WorkerParameters) : CoroutineWorke
                             }
                         }
                     } catch (e: com.vknxworks.immichctrl.data.api.ApiException) {
+                        if (client.refused) throw e
                         // One item the server can't give (e.g. a video not transcoded yet) shouldn't stop the album.
                         return@forEachIndexed
                     }
@@ -289,7 +293,7 @@ class OfflineWorker(context: Context, params: WorkerParameters) : CoroutineWorke
             throw e
         } catch (e: Throwable) {
             done()
-            Result.retry()
+            if (client.refused) Result.failure() else Result.retry()
         }
     }
 

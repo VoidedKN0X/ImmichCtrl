@@ -4,41 +4,36 @@ All notable changes to ImmichCtrl. Builds 0.2.5 and earlier were numbered by Git
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
-## v0.26.0 (2026-12-26)
-
-### Added
-- **Share people with other users of your server** (Immich 4 or newer): **Library > People > Share people** shows your group, whom you invited and who invites you. In a group, the photos of everybody are looked through for the same faces. Share one person from that person's menu, or all of them at once, and choose what the other may do: see the name, change it, or also merge and delete.
-- Joining and leaving a group keep your people and their names. **Recognise all faces again** doesn't, for everybody in the group, so it's asked first.
-- A person's page says who shares that person with you, and with whom you do.
-
-## v0.25.0 (2026-12-26)
-
-### Added
-- **Video quality** (Settings > Viewer, when your server has real-time transcoding turned on): play videos in a smaller version that the server makes while you watch, with less data. "Adapts to the connection", or up to 1080p, 720p or 480p. The original stays the default, and it plays instead, with a message, when the server can't make a smaller one.
-
-## v0.24.0 (2026-12-26)
-
-### Added
-- **Big videos are backed up in parts** (Immich 4 or newer, files from 32 MB): when the connection is lost, the backup goes on where it was instead of starting the file again, also after the app was closed. A file still only counts as backed up once the server has all of it and has compared it with its checksum. Older servers get files in one go, as before.
-
-## v0.23.0 (2026-12-26)
+## v0.23.0 (2026-12-27)
 
 ### Added
 - **Keep a memory**: tap the bookmark while it plays, and it stays under **Library > Kept memories**. The server deletes memories that aren't kept after a while.
 - **An album on the map**, in the album's menu (Immich 3 or newer).
 - **Who added how many photos** to a shared album, under its members.
 - **Stack edited photos** (Backup, off until you turn it on): a photo you edit on the phone after it was backed up goes on top of the first version on the server, instead of next to it. Only when it clearly is the same photo.
+- **Big videos are backed up in parts** (Immich 4 or newer, files from 32 MB): when the connection is lost, the backup goes on where it was instead of starting the file again, also after the app was closed. A file still only counts as backed up once the server has all of it and has compared it with its checksum. Older servers get files in one go, as before.
+- **Video quality** (Settings > Viewer, when your server has real-time transcoding turned on): play videos in a smaller version that the server makes while you watch, with less data. "Adapts to the connection", or up to 1080p, 720p or 480p. The original stays the default, and it plays instead, with a message, when the server can't make a smaller one.
+- **Share people with other users of your server** (Immich 4 or newer): **Library > People > Share people** shows your group, whom you invited and who invites you. In a group, the photos of everybody are looked through for the same faces. Share one person from that person's menu, or all of them at once, and choose what the other may do: see the name, change it, or also merge and delete.
+- Joining and leaving a group keep your people and their names. **Recognise all faces again** doesn't, for everybody in the group, so it's asked first.
+- A person's page says who shares that person with you, and with whom you do.
 
 ### Changed
 - **Turning on fingerprint unlock asks for your PIN first.** That way nobody can add their own finger while the app happens to be open. If it is on already, nothing changes.
 - What your server has turned on (trash, search, map, sign-in) is asked for in the way Immich 4 has for it. The older way is going to disappear from Immich; servers before 4 are still asked that way. Merging people does the same.
 
 ### Fixed
+- A page from a proxy or a hotel's Wi-Fi no longer stops the timeline's own copy on the phone until the app is started again. Only Immich's own answer does.
+- **"Back up now", an upload and saving an album for offline viewing start while your internet is down.** On a Wi-Fi without internet they waited, also when the server was right there at home.
+- **A sign-in that Immich refused is no longer sent again by itself.** While the app was open it tried to connect again every two seconds, and the page for administrators asked every four; in the background the backup, the notices for administrators and the saving of an album went on asking too. A server that blocks an address after a few tries could lock you out. Now they stop until you sign in again, or tap "Back up now" yourself. A notification says so. A page from something in between (a proxy, a hotel's network) isn't taken for a refusal.
+- **A video that stopped because the connection was lost goes on when you tap Play**, from the same place. The button did nothing until you left the video.
 - When the next part of a search or list can't be loaded, that is said now, with "Retry". It looked like the end of the results.
 - If ImmichCtrl locked in the very moment your PIN was being checked to change it or to turn the lock off, the lock page stayed in front, but your saved sign-ins were readable to the app behind it. Found by reading the code. It stays locked now.
+- If the phone's secure storage didn't answer for a moment while the lock was being turned off, a saved sign-in could get lost with the lock. It is read once now, and the lock stays on when that fails. Found by reading the code.
 - Turning the lock off is refused when the app locks at that same moment, so that nothing it protects can get lost.
 - Back and Cancel no longer leave a PIN page while your PIN is being checked or saved. The page says "Saving…" meanwhile.
 - The PIN keys no longer move when a longer message comes or goes.
+- After a wrong PIN, some of the keys you had pressed lost their background.
+- With the phone on its side, the PIN keys were below the edge of the screen. They now stand beside the dots.
 
 ## v0.22.0 (2026-12-26)
 

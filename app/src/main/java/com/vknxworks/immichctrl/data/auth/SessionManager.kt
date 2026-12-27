@@ -142,6 +142,9 @@ class SessionManager(
      */
     var backgroundUse: (Account) -> Boolean = { false }
 
+    /** What the background work must not send again. */
+    val refusedSignIns = RefusedSignIn(context.getSharedPreferences("refused_sign_in", Context.MODE_PRIVATE)) { RefusedNotice.cancel(context) }
+
     private val accountsKey = stringPreferencesKey("accounts")
     private val activeKey = stringPreferencesKey("active_account")
     private val safe = settings.safe
@@ -584,6 +587,9 @@ class SessionManager(
     private suspend fun add(account: Account, client: ImmichClient) = mutex.withLock {
         client.serverMajor = majorVersion(account.serverVersion) ?: com.vknxworks.immichctrl.data.api.NEWEST_MAJOR
         client.version = account.serverVersion
+        client.onRefused = refusedSignIns::note
+        // Also when it's the same API key as before: the server has just taken it.
+        refusedSignIns.forget(client)
         val before = _accounts.value.firstOrNull { it.key == account.key }
         persist(_accounts.value.filterNot { it.key == account.key } + account.withConnectionOf(before), account.key)
         _active.value = ActiveSession(_accounts.value.last(), client)
@@ -650,6 +656,7 @@ class SessionManager(
     suspend fun refreshActive() {
         val asked = _active.value ?: return
         val me = runCatching { asked.client.me() }.getOrNull() ?: return
+        refusedSignIns.forget(asked.client)
         val version = runCatching { asked.client.serverVersion().toString() }.getOrNull() ?: asked.account.serverVersion
         asked.client.serverMajor = majorVersion(version) ?: asked.client.serverMajor
         asked.client.version = version
@@ -670,6 +677,7 @@ class SessionManager(
         return ImmichClient(acc.serverUrl, secret, acc.authType, http).also {
             it.serverMajor = majorVersion(acc.serverVersion) ?: com.vknxworks.immichctrl.data.api.NEWEST_MAJOR
             it.version = acc.serverVersion
+            it.onRefused = refusedSignIns::note
         }
     }
 

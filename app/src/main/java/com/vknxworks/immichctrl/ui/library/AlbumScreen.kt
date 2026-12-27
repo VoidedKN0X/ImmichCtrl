@@ -157,7 +157,7 @@ private fun AlbumContent(a: AlbumDto, onChanged: () -> Unit, onGone: () -> Unit)
     var linkOptions by remember { mutableStateOf(false) }
     val offlineAlbums by c.offline.albums.collectAsStateWithLifecycle()
     val isOffline = offlineAlbums.any { it.albumId == a.id }
-    val readOnly = c.settings.settings.value.readOnly
+    val readOnly = c.settings.settings.collectAsStateWithLifecycle().value.readOnly
 
     var askPin by remember { mutableStateOf(false) }
     fun pin() {
@@ -509,7 +509,7 @@ private fun ActivitySheet(a: AlbumDto, onDismiss: () -> Unit) {
 fun PickAssetsScreen(albumId: String) {
     val c = LocalContext.current.container
     val nav = LocalNavigator.current
-    val settings = c.settings.settings.value
+    val settings by c.settings.settings.collectAsStateWithLifecycle()
     val album = rememberLoader("album:$albumId") { c.api.album(albumId) }
     val source = rememberTimeline("pick:$albumId", TimelineQuery(visibility = "timeline", withPartners = false, withStacked = true, order = "desc"))
     val selection = remember { Selection() }

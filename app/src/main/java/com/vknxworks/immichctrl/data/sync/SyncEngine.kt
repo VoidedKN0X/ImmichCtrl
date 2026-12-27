@@ -284,7 +284,8 @@ class SyncEngine(private val context: Context, private val scope: CoroutineScope
         } catch (e: CancellationException) {
             throw e
         } catch (e: ApiException) {
-            if (e.code in setOf(400, 403, 404, 405, 501)) {
+            // Only when Immich itself says so: after a page from a proxy or a hotel's Wi-Fi the next try can be fine.
+            if (e.own && e.code in setOf(400, 403, 404, 405, 501)) {
                 val refused = synchronized(this) {
                     if (db === d) {
                         db = null

@@ -1,5 +1,6 @@
 package com.vknxworks.immichctrl.ui.photos
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vknxworks.immichctrl.data.api.asset
 import com.vknxworks.immichctrl.data.api.isAtLeast
 import com.vknxworks.immichctrl.data.api.tagsOf
@@ -578,7 +579,7 @@ fun SelectionBar(
             ConfirmDialog(
                 if (onlyPhone) stringResource(R.string.delete_from_this_phone, n) else stringResource(R.string.move_to_the_trash, n),
                 if (onlyPhone) stringResource(R.string.they_aren_t_backed_up_so_this)
-                else stringResource(if (anyLocal) R.string.trash_restore_days_local else R.string.trash_restore_days, c.serverConfig.value.trashDays),
+                else stringResource(if (anyLocal) R.string.trash_restore_days_local else R.string.trash_restore_days, c.serverConfig.collectAsStateWithLifecycle().value.trashDays),
                 if (onlyPhone) stringResource(R.string.lock_delete) else stringResource(R.string.move_to_trash),
                 onDismiss = { confirmDelete = null },
             ) { c.trash(assets, false); confirmDelete = null; done() }

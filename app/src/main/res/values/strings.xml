@@ -114,6 +114,8 @@
     <string name="immich_is_available">Immich %1$s is available</string>
     <string name="runs">%1$s runs %2$s</string>
     <string name="immich_server_alert">Immich server alert</string>
+    <string name="refused_notice_title">Sign in to Immich again</string>
+    <string name="refused_notice_text">Immich refused the saved sign-in. Until you sign in again, nothing is backed up or checked in the background.</string>
     <string name="not_signed_in_2">Not signed in: %1$s</string>
     <string name="your_session_has_expired_sign_in">Your session has expired. Sign in again.</string>
     <string name="you_don_t_have_permission_to_do_that">You don\'t have permission to do that</string>

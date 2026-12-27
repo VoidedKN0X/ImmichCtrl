@@ -180,7 +180,7 @@ private fun TrashScreen() {
         header = {
             item(key = "trash-note") {
                 Text(
-                    stringResource(R.string.items_here_are_deleted_for_good, c.serverConfig.value.trashDays),
+                    stringResource(R.string.items_here_are_deleted_for_good, c.serverConfig.collectAsStateWithLifecycle().value.trashDays),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
@@ -361,7 +361,7 @@ fun SharedLinksScreen() {
         }
     }
     open?.let { l ->
-        val url = Exporter.sharedLinkUrl(c.api, c.serverConfig.value.externalDomain, l.key, l.slug)
+        val url = Exporter.sharedLinkUrl(c.api, c.serverConfig.collectAsStateWithLifecycle().value.externalDomain, l.key, l.slug)
         ModalBottomSheet(onDismissRequest = { open = null }, containerColor = MaterialTheme.colorScheme.surfaceContainer, shape = CtrlShapes.Sheet) {
             Column(Modifier.navigationBarsPadding().padding(bottom = 8.dp)) {
                 SheetTitle(l.album?.albumName ?: countLabel(l.assets.size, R.plurals.count_photos), url)

@@ -14,6 +14,7 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import androidx.work.workDataOf
+import com.vknxworks.immichctrl.data.net.anyNetwork
 import com.vknxworks.immichctrl.data.auth.SessionManager
 import com.vknxworks.immichctrl.data.settings.AppSettings
 import com.vknxworks.immichctrl.data.settings.SettingsRepository
@@ -139,7 +140,7 @@ class BackupManager(
     fun backupNow() {
         com.vknxworks.immichctrl.data.NotifyPermission.want()
         val req = OneTimeWorkRequestBuilder<BackupWorker>()
-            .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+            .setConstraints(anyNetwork())
             .setInputData(workDataOf(BackupWorker.KEY_MODE to BackupWorker.MODE_MANUAL, BackupWorker.KEY_ACCOUNT to activeKey()))
             .setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
             .addTag(TAG)
@@ -158,7 +159,7 @@ class BackupManager(
         // WorkManager input is capped at 10 KB, so big selections go as several jobs.
         ids.chunked(500).forEach { chunk ->
             val req = OneTimeWorkRequestBuilder<BackupWorker>()
-                .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+                .setConstraints(anyNetwork())
                 .setInputData(
                     workDataOf(
                         BackupWorker.KEY_MODE to BackupWorker.MODE_ITEMS,
@@ -176,7 +177,7 @@ class BackupManager(
     /** Files everything backed up from this phone into server albums named like the phone's albums. */
     fun syncAlbumsNow() {
         val req = OneTimeWorkRequestBuilder<BackupWorker>()
-            .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+            .setConstraints(anyNetwork())
             .setInputData(workDataOf(BackupWorker.KEY_MODE to BackupWorker.MODE_SYNC_ALBUMS, BackupWorker.KEY_ACCOUNT to activeKey()))
             .addTag(TAG)
             .build()
@@ -231,6 +232,7 @@ class BackupManager(
         // WorkManager input is capped at 10 KB, so many files go as several jobs.
         paths.chunked(40).forEach { chunk ->
             val req = OneTimeWorkRequestBuilder<BackupWorker>()
+                // (Not on a Wi-Fi without internet: what a page in between answered would count, and the copy of the file is gone then.)
                 .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
                 .setInputData(
                     workDataOf(

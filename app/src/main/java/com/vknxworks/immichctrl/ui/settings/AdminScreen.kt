@@ -93,7 +93,7 @@ fun AdminScreen() {
         if (back) queues.reload(silent = true)
         while (true) {
             delay(4_000)
-            queues.reload(silent = true)
+            if (c.sessions.active.value?.client?.refused != true) queues.reload(silent = true)
         }
     }
 

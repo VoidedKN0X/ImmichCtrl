@@ -114,6 +114,8 @@
     <string name="immich_is_available">Immich %1$s is beschikbaar</string>
     <string name="runs">%1$s draait %2$s</string>
     <string name="immich_server_alert">Waarschuwing van de Immich-server</string>
+    <string name="refused_notice_title">Meld je opnieuw aan bij Immich</string>
+    <string name="refused_notice_text">Immich weigerde de bewaarde aanmelding. Tot je je opnieuw aanmeldt, wordt er op de achtergrond niets geback-upt of gecontroleerd.</string>
     <string name="not_signed_in_2">Niet aangemeld: %1$s</string>
     <string name="your_session_has_expired_sign_in">Je sessie is verlopen. Meld je opnieuw aan.</string>
     <string name="you_don_t_have_permission_to_do_that">Je hebt geen toestemming om dat te doen</string>

@@ -72,6 +72,7 @@ fun SettingsFileGroup() {
             // What only counts while your settings can't be read isn't yours: no file then.
             val own = c.settings.ownOrNull()
             if (own == null) {
+                withContext(Dispatchers.IO) { com.vknxworks.immichctrl.data.ChosenFile.deleteIfEmpty(context.contentResolver, uri) }
                 Toast.makeText(context, R.string.settings_unreadable, Toast.LENGTH_LONG).show()
                 return@launch
             }

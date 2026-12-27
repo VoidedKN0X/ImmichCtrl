@@ -64,7 +64,8 @@ class LiveUpdates(private val http: OkHttpClient, private val scope: CoroutineSc
     private fun restart() {
         stop()
         val c = client ?: return
-        if (!foreground) return
+        // Refused: Immich lets it connect and hangs up at once, so this would go on every two seconds.
+        if (!foreground || c.refused) return
         // OkHttp upgrades an http(s) request to a websocket; the app's interceptors add credentials.
         val req = Request.Builder().url(c.apiUrl + "/socket.io/?EIO=4&transport=websocket").build()
         socket = http.newWebSocket(req, Listener())

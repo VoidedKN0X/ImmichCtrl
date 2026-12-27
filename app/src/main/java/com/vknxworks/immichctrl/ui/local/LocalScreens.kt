@@ -94,6 +94,7 @@ fun LocalAlbumsScreen() {
     val nav = LocalNavigator.current
     var tick by remember { mutableStateOf(0) }
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { tick++ }
+    val settings by c.settings.settings.collectAsStateWithLifecycle()
     val hasAccess = remember(tick) { LocalMedia.hasPermission(context) }
     val albums = rememberLoader("local-albums-$tick") { withContext(Dispatchers.IO) { if (hasAccess) LocalMedia.albums(context) else emptyList() } }
 
@@ -128,7 +129,7 @@ fun LocalAlbumsScreen() {
                         }
                         Text(a.name, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp, start = 2.dp))
                         Text(
-                            if (a.id in c.settings.settings.value.backupAlbums || c.settings.settings.value.backupEverything) stringResource(R.string.count_backed_up, countLabel(a.count, R.plurals.count_items)) else countLabel(a.count, R.plurals.count_items),
+                            if (a.id in settings.backupAlbums || settings.backupEverything) stringResource(R.string.count_backed_up, countLabel(a.count, R.plurals.count_items)) else countLabel(a.count, R.plurals.count_items),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(start = 2.dp, bottom = 4.dp),
@@ -153,7 +154,8 @@ fun LocalAlbumScreen(bucketId: String, name: String) {
         SelectionContext.LOCAL,
         topBar = {
             ScreenTopBar(name) {
-                if (notBackedUp.isNotEmpty() && !c.settings.settings.value.readOnly && c.sessions.active.value != null) {
+                val signedIn = c.sessions.active.collectAsStateWithLifecycle().value != null
+                if (notBackedUp.isNotEmpty() && !c.settings.settings.collectAsStateWithLifecycle().value.readOnly && signedIn) {
                     IconButton(onClick = { c.upload(notBackedUp) }) { Icon(Icons.Outlined.CloudUpload, stringResource(R.string.upload_all_not_backed_up, notBackedUp.size)) }
                 }
             }

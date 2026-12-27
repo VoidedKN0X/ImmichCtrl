@@ -111,6 +111,8 @@
     <string name="immich_is_available">Immich %1$s ist verfügbar</string>
     <string name="runs">%1$s läuft mit %2$s</string>
     <string name="immich_server_alert">Immich-Serverwarnung</string>
+    <string name="refused_notice_title">Melde dich neu bei Immich an</string>
+    <string name="refused_notice_text">Immich hat die gespeicherte Anmeldung abgelehnt. Bis du dich neu anmeldest, wird im Hintergrund nichts gesichert oder geprüft.</string>
     <string name="not_signed_in_2">Nicht angemeldet: %1$s</string>
     <string name="your_session_has_expired_sign_in">Deine Sitzung ist abgelaufen. Melde dich erneut an.</string>
     <string name="you_don_t_have_permission_to_do_that">Dafür hast du keine Berechtigung</string>

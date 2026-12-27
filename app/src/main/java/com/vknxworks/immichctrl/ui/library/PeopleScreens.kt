@@ -1,5 +1,6 @@
 package com.vknxworks.immichctrl.ui.library
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vknxworks.immichctrl.ui.theme.CtrlShapes
 import com.vknxworks.immichctrl.data.api.peopleShared
 import androidx.compose.foundation.clickable
@@ -155,7 +156,7 @@ fun PeopleScreen() {
                     Icon(Icons.AutoMirrored.Outlined.CallMerge, stringResource(R.string.people_merge_selected))
                 }
                 IconButton(onClick = { stopSelecting() }) { Icon(Icons.Outlined.Close, stringResource(R.string.close)) }
-            } else if (!c.settings.settings.value.readOnly) {
+            } else if (!c.settings.settings.collectAsStateWithLifecycle().value.readOnly) {
                 if (c.sharesPeople) IconButton(onClick = { nav.navigate(com.vknxworks.immichctrl.ui.nav.SharedPeopleRoute) }) { Icon(Icons.Outlined.GroupAdd, stringResource(R.string.share_people)) }
                 if (all.isNotEmpty()) IconButton(onClick = { selecting = true }) { Icon(Icons.Outlined.Checklist, stringResource(R.string.people_select)) }
             }

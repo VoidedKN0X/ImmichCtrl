@@ -11,6 +11,8 @@ import androidx.work.CoroutineWorker
 import androidx.work.ForegroundInfo
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
+import com.vknxworks.immichctrl.data.auth.RefusedNotice
+import com.vknxworks.immichctrl.data.net.behindSignInPage
 import com.vknxworks.immichctrl.R
 import com.vknxworks.immichctrl.container
 import com.vknxworks.immichctrl.data.api.createStack
@@ -62,6 +64,7 @@ class BackupWorker(context: Context, params: WorkerParameters) : CoroutineWorker
 
     override suspend fun doWork(): Result {
         val c = applicationContext.container
+        if (behindSignInPage(applicationContext)) return Result.retry()
         // The settings can't be read, and the accounts with them: nothing is known of them now.
         if (!c.sessions.loadedOrNot()) return Result.retry()
         // The saved sign-in can't be opened (now): the backup waits for it.
@@ -76,6 +79,13 @@ class BackupWorker(context: Context, params: WorkerParameters) : CoroutineWorker
         }
         return lock.withLock {
             try {
+                // Refused before, and still the same sign-in: only a tap asks again. What was said about it stays.
+                if ((mode == MODE_AUTO || mode == MODE_TRIGGER) && c.sessions.refusedSignIns.stands(session.client)) {
+                    // Another check may have been refused first (the one for admins): then nobody has said yet that the backup waits.
+                    val s = c.settings.current()
+                    if (s.backupEnabled && (s.backupAccount ?: session.account.key) == session.account.key) RefusedNotice.tell(applicationContext, session.client, CHANNEL)
+                    return@withLock Result.success()
+                }
                 runCatching {
                     val v = session.client.serverVersion().toString()
                     session.client.serverMajor = majorVersion(v) ?: session.client.serverMajor
@@ -211,8 +221,9 @@ class BackupWorker(context: Context, params: WorkerParameters) : CoroutineWorker
         val lost = AtomicBoolean(false)
         /** The run ends here because of [why]: later again by itself, except when only you can do something about it. */
         suspend fun end(why: Why): Result {
-            if (settings.albumSync) syncAlbums(client, accountKey, synced)
-            finish(uploaded, skipped, tally)
+            if (settings.albumSync && !client.refused) syncAlbums(client, accountKey, synced)
+            // It says that the sign-in is refused: no second notification about that.
+            if (finish(uploaded, skipped, tally) && why == Why.SIGNED_OUT && c.sessions.refusedSignIns.stands(client)) c.sessions.refusedSignIns.told(client)
             return if (why == Why.NO_CONNECTION || why == Why.WEB_PAGE || why == Why.SERVER_ERROR) Result.retry() else Result.success()
         }
         /** The server couldn't be asked about the files, so none of the ones left is sent. */
@@ -402,7 +413,8 @@ class BackupWorker(context: Context, params: WorkerParameters) : CoroutineWorker
     private fun recheckDone(account: String): Boolean = recheckPrefs().getBoolean("rechecked_v1_$account", false)
     private fun markRecheckDone(account: String) = recheckPrefs().edit().putBoolean("rechecked_v1_$account", true).apply()
 
-    private suspend fun finish(uploaded: Int, skipped: Int, tally: BackupTally) {
+    /** Tells how it went. False: there was nothing to tell, or notifications aren't allowed. */
+    private suspend fun finish(uploaded: Int, skipped: Int, tally: BackupTally): Boolean {
         val failed = tally.failed
         val inTrash = tally.inTrash
         val news = tally.news
@@ -412,10 +424,10 @@ class BackupWorker(context: Context, params: WorkerParameters) : CoroutineWorker
         if (uploaded > 0) withContext(Dispatchers.Main) { Sources.refreshAll() }
         val nm = applicationContext.getSystemService(NotificationManager::class.java)
         nm.cancel(NOTIFICATION_ID)
-        if (uploaded == 0 && news.isEmpty()) return
+        if (uploaded == 0 && news.isEmpty()) return false
         // The same files that can't be backed up are reported once, not after every automatic run.
         val problems = BackupReport(0, news).encode()
-        if (uploaded == 0 && recheckPrefs().getString("last_problems", null) == problems) return
+        if (uploaded == 0 && recheckPrefs().getString("last_problems", null) == problems) return false
         recheckPrefs().edit().putString("last_problems", problems).apply()
         val text = buildList {
             if (uploaded > 0) add(Strings.str(R.string.backed_up, uploaded))
@@ -434,6 +446,7 @@ class BackupWorker(context: Context, params: WorkerParameters) : CoroutineWorker
                 .setAutoCancel(true)
                 .build(),
         )
+        return nm.areNotificationsEnabled()
     }
 
     // ---------------- Shared to the app ----------------

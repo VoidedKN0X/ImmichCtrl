@@ -196,6 +196,10 @@ Apart from your own Immich server, ImmichCtrl only contacts:
 
 Nothing else: no ads, no analytics.
 
+## Security
+
+Found a security problem? Please don't open a public issue: [report it privately](https://github.com/VoidedKN0X/ImmichCtrl/security/advisories/new). [SECURITY.md](SECURITY.md) says what counts, which versions get fixes and how releases are built and protected.
+
 ## How ImmichCtrl is made
 
 ImmichCtrl is a one-person project by VoidedKN0X (VKNXWorks). Much of the code is written with the help of AI (Claude, by Anthropic). I decide what the app does, review the changes and use the app myself. Every change is listed in the [changelog](CHANGELOG.md), and you can read every line of code here.
@@ -223,8 +227,6 @@ Every library and Gradle plugin download is checked against the SHA-256 checksum
 ## Support the project
 
 ImmichCtrl is free and open source. If it's useful to you, tap **Support ImmichCtrl** under **About** on the You page (tap your profile picture) to sponsor development on [GitHub Sponsors](https://github.com/sponsors/VoidedKN0X). Found a problem or have an idea? Tap **Report a bug** in the same section, or open an issue. Bug reports and ideas go through the [issue forms](https://github.com/VoidedKN0X/ImmichCtrl/issues/new/choose). Starring the repo helps too.
-
-Found a security problem? Please don't open a public issue; see [SECURITY.md](SECURITY.md).
 
 ## The Ctrl series
 

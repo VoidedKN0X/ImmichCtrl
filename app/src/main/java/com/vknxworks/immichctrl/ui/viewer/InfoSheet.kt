@@ -134,7 +134,7 @@ private fun InfoContent(
     val focus = LocalFocusManager.current
     val mine = d.ownerId == c.me
     // Read-only mode: show details, offer no edits.
-    val canEdit = mine && !c.settings.settings.value.readOnly
+    val canEdit = mine && !c.settings.settings.collectAsStateWithLifecycle().value.readOnly
     val exif = d.exifInfo
     var description by remember(d.id) { mutableStateOf(exif?.description.orEmpty()) }
     var rating by remember(d.id) { mutableStateOf(exif?.rating ?: 0) }
@@ -231,7 +231,8 @@ private fun InfoContent(
             InfoRow(Icons.Outlined.Place, stringResource(R.string.no_location), stringResource(R.string.tap_to_add_one), onClick = onEditLocation)
         }
         // Only with "Map in photo details" on: the map loads by itself and its tiles come from a map provider.
-        val miniMap by LocalContext.current.container.settings.stored.map { it.miniMap }.collectAsStateWithLifecycle(initialValue = false)
+        val stored = LocalContext.current.container.settings.stored
+        val miniMap by remember(stored) { stored.map { it.miniMap } }.collectAsStateWithLifecycle(initialValue = false)
         if (lat != null && lon != null && miniMap) {
             MiniMap(lat, lon, Modifier.padding(horizontal = 24.dp, vertical = 8.dp).fillMaxWidth().height(160.dp).clip(MaterialTheme.shapes.medium))
         }

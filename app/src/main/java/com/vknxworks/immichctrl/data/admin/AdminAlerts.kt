@@ -15,6 +15,7 @@ import androidx.work.NetworkType
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import com.vknxworks.immichctrl.data.auth.RefusedNotice
 import com.vknxworks.immichctrl.MainActivity
 import com.vknxworks.immichctrl.R
 import com.vknxworks.immichctrl.container
@@ -38,6 +39,11 @@ class AdminAlertsWorker(context: Context, params: WorkerParameters) : CoroutineW
         val s = c.sessions.active.value ?: return Result.success()
         val settings = c.settings.current()
         if (!s.account.isAdmin || !settings.adminAlerts) return Result.success()
+        // Opening the app asks once more. Until then a notification says so, once.
+        if (c.sessions.refusedSignIns.stands(s.client)) {
+            RefusedNotice.tell(applicationContext, s.client, CHANNEL)
+            return Result.success()
+        }
         val key = s.account.key
         val prefs = c.settings.safe
         val stored = prefs.data.first()
@@ -77,6 +83,7 @@ class AdminAlertsWorker(context: Context, params: WorkerParameters) : CoroutineW
                 prefs.edit { it[seenKey] = latest }
             }
         }
+        if (c.sessions.refusedSignIns.stands(s.client)) RefusedNotice.tell(applicationContext, s.client, CHANNEL)
         return Result.success()
     }
 

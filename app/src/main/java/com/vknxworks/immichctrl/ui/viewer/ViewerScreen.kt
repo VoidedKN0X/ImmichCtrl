@@ -388,7 +388,7 @@ fun ViewerScreen(sourceKey: String, startIndex: Int, startId: String) {
                                 IslandAction(Icons.Outlined.Info, stringResource(R.string.details)) { info = true }
                             }
                             a.isLocalOnly -> {
-                                if (c.sessions.active.value != null) IslandAction(Icons.Outlined.CloudUpload, stringResource(R.string.upload)) { c.upload(listOf(a)) }
+                                if (c.sessions.active.collectAsStateWithLifecycle().value != null) IslandAction(Icons.Outlined.CloudUpload, stringResource(R.string.upload)) { c.upload(listOf(a)) }
                                 IslandAction(Icons.Outlined.Share, stringResource(R.string.share)) { shareFlow.start(c, listOf(a)) }
                                 if (a.isVideo && a.localUri != null) IslandAction(Icons.Outlined.ContentCut, stringResource(R.string.trim_title)) {
                                     nav.navigate(com.vknxworks.immichctrl.ui.nav.TrimRoute(localUri = a.localUri, name = a.fileName, takenMs = a.takenAtMs))
@@ -562,7 +562,7 @@ fun ViewerScreen(sourceKey: String, startIndex: Int, startId: String) {
         } else {
             ConfirmDialog(
                 stringResource(R.string.move_to_the_trash_2),
-                stringResource(R.string.you_can_restore_it_from_the_trash_in, c.serverConfig.value.trashDays),
+                stringResource(R.string.you_can_restore_it_from_the_trash_in, c.serverConfig.collectAsStateWithLifecycle().value.trashDays),
                 stringResource(R.string.move_to_trash),
                 onDismiss = { confirmDelete = null },
             ) { c.trash(listOf(a), false); confirmDelete = null }

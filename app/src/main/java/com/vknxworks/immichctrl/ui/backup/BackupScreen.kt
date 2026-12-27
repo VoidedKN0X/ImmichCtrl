@@ -251,7 +251,7 @@ fun BackupScreen() {
             }
 
             Group(stringResource(R.string.automatic_backup), footer = stringResource(R.string.new_photos_are_uploaded_in_the)) {
-                val me = c.sessions.active.value?.account?.key
+                val me = c.sessions.active.collectAsStateWithLifecycle().value?.account?.key
                 val otherAccount = settings.backupEnabled && settings.backupAccount != null && settings.backupAccount != me
                 GroupSwitch(
                     stringResource(R.string.back_up_automatically),

@@ -25,11 +25,12 @@ import okhttp3.Response
 import java.io.IOException
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
+import com.vknxworks.immichctrl.data.auth.RefusedSignIn
 import com.vknxworks.immichctrl.Strings
 import com.vknxworks.immichctrl.R
 
 /** A real answer from the server that says no (wrong password, not found, not allowed). */
-class ApiException(message: String, val code: Int = 0, val redirected: Boolean = false, val noSuchRoute: Boolean = false) : Exception(message)
+class ApiException(message: String, val code: Int = 0, val redirected: Boolean = false, val noSuchRoute: Boolean = false, /** In Immich's own form; a page from something in between isn't. */ val own: Boolean = false) : Exception(message)
 
 /** The newest Immich this app has been tested with. A newer or unknown one is spoken to like this one. */
 const val NEWEST_MAJOR = 4
@@ -111,6 +112,12 @@ class ImmichClient(
     /** The version as the server told it; null while it isn't known. For what came with a smaller version. */
     @Volatile var version: String? = null
 
+    /** Immich itself refused this sign-in since the app started: nothing sends it again by itself. */
+    @Volatile var refused: Boolean = false
+
+    /** Called when Immich refuses this sign-in. */
+    var onRefused: ((ImmichClient) -> Unit)? = null
+
     val authHeader: Pair<String, String>
         get() = if (authType == AuthType.API_KEY) "x-api-key" to secret else "Authorization" to "Bearer $secret"
 
@@ -148,8 +155,12 @@ class ImmichClient(
             // Reading a body reads from the network: never on the main thread (NetworkOnMainThreadException).
             val body = withContext(Dispatchers.IO) { resp.body?.string().orEmpty() }
             resp.close()
+            if (secret.isNotBlank() && RefusedSignIn.isRefusal(resp.code, serverMessage(body))) {
+                refused = true
+                onRefused?.invoke(this)
+            }
             val noRoute = saysNoSuchRoute(resp.code, serverMessage(body), call.request().method)
-            throw ApiException(errorMessage(resp.code, body), resp.code, noSuchRoute = noRoute)
+            throw ApiException(errorMessage(resp.code, body), resp.code, noSuchRoute = noRoute, own = serverMessage(body) != null)
         }
         return resp
     }

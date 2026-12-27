@@ -325,7 +325,7 @@ private fun Story(memories: List<MemoryDto>, start: Int, onDone: () -> Unit) {
                     Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(16.dp).glass(com.vknxworks.immichctrl.ui.theme.CtrlShapes.Card).padding(horizontal = 8.dp, vertical = 4.dp),
                 ) {
                     IconButton(onClick = { paused = !paused }) { Icon(if (paused) Icons.Filled.PlayArrow else Icons.Filled.Pause, if (paused) stringResource(R.string.play) else stringResource(R.string.pause)) }
-                    if (!c.settings.settings.value.readOnly) IconButton(onClick = {
+                    if (!c.settings.settings.collectAsStateWithLifecycle().value.readOnly) IconButton(onClick = {
                         val keep = !isKept
                         c.runTask(Strings.str(if (keep) R.string.memory_kept else R.string.memory_not_kept)) {
                             c.api.keepMemory(memory.id, keep)
@@ -382,7 +382,7 @@ fun ExternalViewScreen() {
                     .glass(com.vknxworks.immichctrl.ui.theme.CtrlShapes.Card).padding(horizontal = 8.dp, vertical = 4.dp),
                 horizontalArrangement = Arrangement.spacedBy(2.dp),
             ) {
-                if (!c.settings.settings.value.readOnly) {
+                if (!c.settings.settings.collectAsStateWithLifecycle().value.readOnly) {
                     IconButton(onClick = { (context as? MainActivity)?.uploadShared(listOf(uri)); close() }) { Icon(Icons.Outlined.CloudUpload, stringResource(R.string.upload)) }
                     IconButton(onClick = { pickAlbum = true }) { Icon(Icons.Outlined.LibraryAdd, stringResource(R.string.upload_to_an_album)) }
                 }

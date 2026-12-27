@@ -1,5 +1,6 @@
 package com.vknxworks.immichctrl
 
+import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Intent
 import android.graphics.Color
@@ -38,6 +39,7 @@ class MainActivity : FragmentActivity() {
 
     /** The system dialog for deleting or trashing photos on the phone. */
     private var pendingDevice: DeviceActions.Request? = null
+    @SuppressLint("InvalidFragmentVersionForActivityResult") // lint sees the 1.2.5 that biometric asks for; the app has 1.8.2
     private val deviceRequest = registerForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
         pendingDevice?.onResult?.invoke(result.resultCode == Activity.RESULT_OK)
         pendingDevice = null

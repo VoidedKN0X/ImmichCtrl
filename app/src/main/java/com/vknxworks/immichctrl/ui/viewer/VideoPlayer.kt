@@ -1,7 +1,13 @@
+// media3 marks what the quality choice and the seek steps need as "may change": looked at again with each new version of it.
+@file:OptIn(markerClass = [UnstableApi::class])
+
 package com.vknxworks.immichctrl.ui.viewer
 
+import androidx.annotation.OptIn
+import androidx.media3.common.util.UnstableApi
 import kotlinx.coroutines.launch
 import androidx.media3.exoplayer.hls.HlsManifest
+import androidx.media3.exoplayer.hls.playlist.HlsPlaylistTracker
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.MimeTypes
 import com.vknxworks.immichctrl.ui.components.toast
@@ -55,6 +61,23 @@ internal fun longSide(q: VideoQuality): Int? = q.lines.takeIf { it > 0 }?.let { 
 
 /** The number the server gave to this watching, out of the address of a part. */
 internal fun streamSession(url: String?): String? = url?.let { Regex("/video/stream/([0-9a-fA-F-]{36})/").find(it)?.groupValues?.get(1) }
+
+/**
+ * Whether the smaller version ended because the server can't give it. A connection that was lost isn't that: who chose a
+ * smaller version to save data must not get the whole original for it.
+ */
+internal fun serverCant(code: Int, cause: Throwable?): Boolean = when (code) {
+    PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED, PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT, PlaybackException.ERROR_CODE_TIMEOUT -> false
+    // Any other trouble with reading. The list that doesn't grow any more, or starts anew, did come from the server.
+    PlaybackException.ERROR_CODE_IO_UNSPECIFIED -> cause is HlsPlaylistTracker.PlaylistStuckException || cause is HlsPlaylistTracker.PlaylistResetException
+    else -> true
+}
+
+/** Plays, also after an error had stopped it: from the same place. */
+private fun Player.goOn() {
+    if (playbackState == Player.STATE_IDLE) prepare()
+    play()
+}
 
 /**
  * Plays an asset's video (or a live photo's motion part) through the app's HTTP client, so the
@@ -127,7 +150,7 @@ fun VideoPlayer(
             }
 
             override fun onPlayerError(error: PlaybackException) {
-                if (!streaming) return
+                if (!streaming || !serverCant(error.errorCode, error.cause)) return
                 // The server can't make a smaller version of this one, or stopped: the original, from the same place.
                 streaming = false
                 val place = player.currentPosition
@@ -150,7 +173,7 @@ fun VideoPlayer(
     // same place, if it was playing.
     var goOn by remember(player) { mutableStateOf(false) }
     LifecycleStartEffect(player) {
-        if (goOn) player.play()
+        if (goOn) player.goOn()
         goOn = false
         onStopOrDispose {
             goOn = player.playWhenReady
@@ -166,7 +189,8 @@ fun VideoPlayer(
     LaunchedEffect(muted) { player.volume = if (muted) 0f else 1f }
     LaunchedEffect(active) {
         if (active) {
-            if (streaming && player.playbackState == Player.STATE_IDLE) player.prepare()
+            // The smaller version hasn't been asked for yet, or an error had stopped it.
+            if (player.playbackState == Player.STATE_IDLE) player.prepare()
             if (autoPlay) player.play()
         } else {
             player.pause()
@@ -226,7 +250,7 @@ fun VideoControls(player: Player, modifier: Modifier = Modifier) {
             if (player.isPlaying) player.pause()
             else {
                 if (player.playbackState == Player.STATE_ENDED) player.seekTo(0)
-                player.play()
+                player.goOn()
             }
         }) {
             Icon(if (playing) Icons.Filled.Pause else Icons.Filled.PlayArrow, if (playing) stringResource(R.string.pause) else stringResource(R.string.play))
