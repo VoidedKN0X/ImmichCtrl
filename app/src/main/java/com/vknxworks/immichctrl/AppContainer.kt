@@ -300,7 +300,6 @@ class AppContainer(val context: Context) {
         appScope.launch {
             sessions.active.distinctUntilChangedBy { it?.account?.key }.collect { s ->
                 Sources.clear()
-                live.setClient(s?.client)
                 offline.setAccount(s?.account?.key)
                 local.changed()
                 // Never another server's settings (its map provider, external domain for shared links...).
@@ -316,6 +315,9 @@ class AppContainer(val context: Context) {
                 }
             }
         }
+        // By client, not by account: after signing in again it is the same account, but the old client stays refused.
+        sessions.refusedSignIns.onAgain = live::again
+        appScope.launch { sessions.active.distinctUntilChangedBy { it?.client }.collect { live.setClient(it?.client) } }
         // Offline albums whose list can't be opened: asked again, and with the key lost, their lists are fetched again.
         appScope.launch(Dispatchers.IO) {
             offline.shut.map { it.isNotEmpty() }.distinctUntilChanged().collectLatest { some ->

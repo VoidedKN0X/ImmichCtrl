@@ -10,12 +10,17 @@ import java.security.MessageDigest
  * the old one. Kept over a restart: the backup and the notices for admins also run without the app being opened.
  */
 class RefusedSignIn(private val prefs: SharedPreferences, private val onForget: () -> Unit = {}) {
+    /** Called when a sign-in that was refused since the app started got through again. */
+    var onAgain: ((ImmichClient) -> Unit)? = null
+
     fun note(client: ImmichClient) = prefs.edit().putBoolean(mark(client), true).apply()
 
     fun forget(client: ImmichClient) {
+        val was = client.refused
         client.refused = false
         if (prefs.contains(mark(client))) prefs.edit().remove(mark(client)).remove(TOLD).apply()
         onForget()
+        if (was) onAgain?.invoke(client)
     }
 
     fun stands(client: ImmichClient): Boolean = client.refused || prefs.contains(mark(client))

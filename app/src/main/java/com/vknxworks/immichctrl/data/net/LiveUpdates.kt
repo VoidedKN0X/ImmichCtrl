@@ -40,6 +40,12 @@ class LiveUpdates(private val http: OkHttpClient, private val scope: CoroutineSc
         restart()
     }
 
+    /** The server takes [c]'s sign-in again. */
+    @Synchronized
+    fun again(c: ImmichClient) {
+        if (c === client) reconnect()
+    }
+
     /** Connects again, e.g. after the user switched between the home and public address. */
     @Synchronized
     fun reconnect() {
