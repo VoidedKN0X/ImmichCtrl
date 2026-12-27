@@ -68,7 +68,7 @@ fun SettingsFileGroup() {
 
     val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri: Uri? ->
         if (uri == null) return@rememberLauncherForActivityResult
-        scope.launch {
+        c.appScope.launch(Dispatchers.Main) {
             // What only counts while your settings can't be read isn't yours: no file then.
             val own = c.settings.ownOrNull()
             if (own == null) {
@@ -79,9 +79,11 @@ fun SettingsFileGroup() {
             val ok = runCatching {
                 val text = SettingsBackups.export(own, BuildConfig.VERSION_NAME, OffsetDateTime.now().toString())
                 withContext(Dispatchers.IO) {
-                    (context.contentResolver.openOutputStream(uri, "wt") ?: throw IOException("no stream")).use { it.write(text.toByteArray()) }
+                    com.vknxworks.immichctrl.data.ChosenFile.write(context.contentResolver, uri) { it.write(text.toByteArray()) }
                 }
             }.isSuccess
+            // Nothing got as far as the file: a new one is still empty then.
+            if (!ok) withContext(Dispatchers.IO) { com.vknxworks.immichctrl.data.ChosenFile.deleteIfEmpty(context.contentResolver, uri) }
             Toast.makeText(context, if (ok) R.string.settings_file_saved else R.string.settings_file_save_failed, Toast.LENGTH_LONG).show()
         }
     }
