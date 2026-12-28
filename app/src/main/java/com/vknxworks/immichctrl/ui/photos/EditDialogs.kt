@@ -30,6 +30,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
+import androidx.compose.material3.TimePickerLayoutType
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
@@ -79,7 +80,7 @@ fun DateTimeDialog(initial: LocalDateTime, onDismiss: () -> Unit, onPick: (Strin
         CtrlAlertDialog(
             onDismissRequest = onDismiss,
             title = { Text(stringResource(R.string.time_taken)) },
-            text = { TimePicker(timeState) },
+            text = { TimePicker(timeState, layoutType = TimePickerLayoutType.Vertical) },
             confirmButton = {
                 TextButton(onClick = {
                     val date = Instant.ofEpochMilli(dateState.selectedDateMillis ?: 0L).atZone(ZoneOffset.UTC).toLocalDate()
