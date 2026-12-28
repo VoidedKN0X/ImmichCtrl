@@ -442,7 +442,7 @@ fun ApiKeysScreen() {
             onDismissRequest = { },
             title = { Text(stringResource(R.string.api_key_secret_title)) },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     com.vknxworks.immichctrl.data.security.SecureDialog()
                     Text(stringResource(R.string.api_key_secret_body))
                     SelectionContainer { Text(value, style = CtrlType.Mono, color = CtrlColors.Text) }

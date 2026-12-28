@@ -1,4 +1,6 @@
 package com.vknxworks.immichctrl.ui.nav
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import com.vknxworks.immichctrl.ui.components.runTask
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.navigationBars
@@ -179,7 +181,7 @@ fun AppRoot() {
             com.vknxworks.immichctrl.ui.components.CtrlAlertDialog(
                 onDismissRequest = { c.device.notice.value = null },
                 title = { androidx.compose.material3.Text(stringResource(R.string.stays_title)) },
-                text = { androidx.compose.material3.Text(text) },
+                text = { androidx.compose.material3.Text(text, modifier = Modifier.verticalScroll(rememberScrollState())) },
                 confirmButton = { androidx.compose.material3.TextButton(onClick = { c.device.notice.value = null }) { androidx.compose.material3.Text(stringResource(android.R.string.ok)) } },
             )
         }

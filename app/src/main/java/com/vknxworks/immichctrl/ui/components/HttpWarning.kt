@@ -1,5 +1,7 @@
 package com.vknxworks.immichctrl.ui.components
 
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.LockOpen
 import androidx.compose.material3.Icon
@@ -11,6 +13,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.vknxworks.immichctrl.R
@@ -30,7 +33,7 @@ fun PublicHttpWarning() {
         onDismissRequest = { seen = true },
         icon = { Icon(Icons.Outlined.LockOpen, null, tint = MaterialTheme.colorScheme.error) },
         title = { Text(stringResource(R.string.http_public_title)) },
-        text = { Text(stringResource(R.string.http_public_body, h)) },
+        text = { Text(stringResource(R.string.http_public_body, h), modifier = Modifier.verticalScroll(rememberScrollState())) },
         confirmButton = { TextButton(onClick = { seen = true }) { Text(stringResource(R.string.http_public_ok)) } },
     )
 }

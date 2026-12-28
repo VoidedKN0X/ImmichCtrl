@@ -40,6 +40,7 @@ To publish a new version: bump `versionCode` and `versionName` in `app/build.gra
 - The PIN keys no longer move when a longer message comes or goes.
 - After a wrong PIN, some of the keys you had pressed lost their background.
 - With the phone on its side, the PIN keys were below the edge of the screen. They now stand beside the dots.
+- With very large text, or with the phone on its side, the text of a question that doesn't fit can be scrolled. Its last words were cut off.
 
 ## v0.22.0 (2026-12-26)
 

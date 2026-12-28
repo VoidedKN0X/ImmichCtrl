@@ -156,7 +156,7 @@ fun ShareSizeDialog(onDismiss: () -> Unit, onPick: (large: Boolean, remember: Bo
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.share_as)) },
         text = {
-            Column {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
                 Text(ShareSize.ORIGINAL.label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.fillMaxWidth().clickable { onPick(false, keep) }.padding(vertical = 12.dp))
                 Text(ShareSize.LARGE.label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.fillMaxWidth().clickable { onPick(true, keep) }.padding(vertical = 12.dp))
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.clickable { keep = !keep }) {
