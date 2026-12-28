@@ -555,6 +555,7 @@ fun TagsScreen() {
 fun TagScreen(id: String, name: String) {
     val c = LocalContext.current.container
     val nav = LocalNavigator.current
+    val readOnly = c.settings.settings.collectAsStateWithLifecycle().value.readOnly
     var menu by remember { mutableStateOf(false) }
     var renaming by remember { mutableStateOf(false) }
     var confirm by remember { mutableStateOf(false) }
@@ -563,7 +564,7 @@ fun TagScreen(id: String, name: String) {
         SelectionContext.TIMELINE,
         topBar = {
             ScreenTopBar(name) {
-                IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, stringResource(R.string.more)) }
+                if (!readOnly) IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, stringResource(R.string.more)) }
             }
         },
     )

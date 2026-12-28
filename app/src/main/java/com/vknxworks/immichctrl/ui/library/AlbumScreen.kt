@@ -184,7 +184,7 @@ private fun AlbumContent(a: AlbumDto, onChanged: () -> Unit, onGone: () -> Unit)
             ScreenTopBar(a.albumName.ifBlank { Strings.str(R.string.untitled) }) {
                 if (canEdit && !readOnly) IconButton(onClick = { addMenu = true }) { Icon(Icons.Outlined.AddPhotoAlternate, stringResource(R.string.add_photos)) }
                 if (isOwner && !readOnly) IconButton(onClick = { sharing = true }) { Icon(Icons.Outlined.PersonAddAlt, stringResource(R.string.share)) }
-                if (a.shared && a.isActivityEnabled) IconButton(onClick = { activity = true }) { Icon(Icons.AutoMirrored.Outlined.Comment, stringResource(R.string.activity)) }
+                if (a.shared && a.isActivityEnabled && !readOnly) IconButton(onClick = { activity = true }) { Icon(Icons.AutoMirrored.Outlined.Comment, stringResource(R.string.activity)) }
                 IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, stringResource(R.string.more)) }
             }
         },
@@ -192,8 +192,8 @@ private fun AlbumContent(a: AlbumDto, onChanged: () -> Unit, onGone: () -> Unit)
             com.vknxworks.immichctrl.ui.components.MessageView(
                 Icons.Outlined.PhotoLibrary,
                 stringResource(R.string.this_album_is_empty),
-                if (canEdit) stringResource(R.string.add_photos_from_your_library_or_this) else null,
-                actionLabel = if (canEdit) stringResource(R.string.add_photos) else null,
+                if (canEdit && !readOnly) stringResource(R.string.add_photos_from_your_library_or_this) else null,
+                actionLabel = if (canEdit && !readOnly) stringResource(R.string.add_photos) else null,
                 onAction = { addMenu = true },
             )
         },

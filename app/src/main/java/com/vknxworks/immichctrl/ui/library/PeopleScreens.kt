@@ -306,6 +306,7 @@ fun PersonScreen(id: String) {
     val person = rememberLoader("person:$id") { c.api.person(id) }
     val stats = rememberLoader("person-stats:$id") { c.api.personStats(id) }
     val source = rememberTimeline("person:$id", TimelineQuery(personId = id, visibility = "timeline", withStacked = true))
+    val readOnly = c.settings.settings.collectAsStateWithLifecycle().value.readOnly
     var menu by remember { mutableStateOf(false) }
     var naming by remember { mutableStateOf(false) }
     var birthday by remember { mutableStateOf(false) }
@@ -323,7 +324,7 @@ fun PersonScreen(id: String) {
         context = SelectionContext.TIMELINE,
         topBar = {
             ScreenTopBar(p?.name?.ifBlank { Strings.str(R.string.unnamed_person) } ?: "") {
-                IconButton(onClick = { menu = true }, enabled = p != null) { Icon(Icons.Filled.MoreVert, stringResource(R.string.more)) }
+                if (!readOnly) IconButton(onClick = { menu = true }, enabled = p != null) { Icon(Icons.Filled.MoreVert, stringResource(R.string.more)) }
             }
         },
         header = {
@@ -333,9 +334,9 @@ fun PersonScreen(id: String) {
                     Spacer(Modifier.width(16.dp))
                     Column(Modifier.weight(1f)) {
                         Text(
-                            p?.name?.ifBlank { null } ?: stringResource(R.string.add_a_name),
+                            p?.name?.ifBlank { null } ?: stringResource(if (readOnly) R.string.unnamed_person else R.string.add_a_name),
                             style = MaterialTheme.typography.titleLarge,
-                            modifier = Modifier.clickable { naming = true },
+                            modifier = Modifier.clickable(enabled = !readOnly) { naming = true },
                         )
                         val age = p?.birthDate?.let { runCatching { Period.between(LocalDate.parse(it.take(10)), LocalDate.now()).years }.getOrNull() }
                         Text(

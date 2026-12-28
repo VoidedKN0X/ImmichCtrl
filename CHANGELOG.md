@@ -4,7 +4,7 @@ All notable changes to ImmichCtrl. Builds 0.2.5 and earlier were numbered by Git
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
-## v0.23.0 (2026-12-27)
+## v0.23.0 (2026-12-28)
 
 ### Added
 - **Keep a memory**: tap the bookmark while it plays, and it stays under **Library > Kept memories**. The server deletes memories that aren't kept after a while.
@@ -30,6 +30,7 @@ To publish a new version: bump `versionCode` and `versionName` in `app/build.gra
 - In the editor, a photo without a known size could be cropped in the wrong place. Only turning and mirroring are offered then. Found by reading the code.
 - **When backed-up photos don't get into their albums, that is said**, in the notification and on the Backup page, until "Reorganise into albums" has gone through. Nothing was said before.
 - When the server doesn't take a photo into an album you picked, ImmichCtrl no longer says that it was already in there.
+- **In read-only mode, people, tags and comments can't be changed any more.** From a photo's details you could still open a person or a tag and rename, hide, merge or delete it there, and write a comment in a shared album. The buttons for that are gone while read-only mode is on, and so are the comments.
 - **A video that stopped because the connection was lost goes on when you tap Play**, from the same place. The button did nothing until you left the video.
 - When the next part of a search or list can't be loaded, that is said now, with "Retry". It looked like the end of the results.
 - If ImmichCtrl locked in the very moment your PIN was being checked to change it or to turn the lock off, the lock page stayed in front, but your saved sign-ins were readable to the app behind it. Found by reading the code. It stays locked now.
