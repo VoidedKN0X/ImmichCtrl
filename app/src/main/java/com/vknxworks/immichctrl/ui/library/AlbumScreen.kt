@@ -184,7 +184,7 @@ private fun AlbumContent(a: AlbumDto, onChanged: () -> Unit, onGone: () -> Unit)
             ScreenTopBar(a.albumName.ifBlank { Strings.str(R.string.untitled) }) {
                 if (canEdit && !readOnly) IconButton(onClick = { addMenu = true }) { Icon(Icons.Outlined.AddPhotoAlternate, stringResource(R.string.add_photos)) }
                 if (isOwner && !readOnly) IconButton(onClick = { sharing = true }) { Icon(Icons.Outlined.PersonAddAlt, stringResource(R.string.share)) }
-                if (a.shared && a.isActivityEnabled && !readOnly) IconButton(onClick = { activity = true }) { Icon(Icons.AutoMirrored.Outlined.Comment, stringResource(R.string.activity)) }
+                if (a.shared && a.isActivityEnabled) IconButton(onClick = { activity = true }) { Icon(Icons.AutoMirrored.Outlined.Comment, stringResource(R.string.activity)) }
                 IconButton(onClick = { menu = true }) { Icon(Icons.Filled.MoreVert, stringResource(R.string.more)) }
             }
         },
@@ -253,7 +253,7 @@ private fun AlbumContent(a: AlbumDto, onChanged: () -> Unit, onGone: () -> Unit)
         ) {
             Column(Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 8.dp)) {
                 SheetTitle(a.albumName, a.ownerUser?.name?.let { if (isOwner) null else Strings.str(R.string.shared_by, it) })
-                ActionItem(Icons.Outlined.OfflinePin, if (isOffline) stringResource(R.string.remove_offline_copy) else stringResource(R.string.make_available_offline)) {
+                if (!readOnly) ActionItem(Icons.Outlined.OfflinePin, if (isOffline) stringResource(R.string.remove_offline_copy) else stringResource(R.string.make_available_offline)) {
                     menu = false
                     if (isOffline) c.offline.remove(a.id) else {
                         if (c.offline.sync(a.id, a.albumName)) c.toast(Strings.str(R.string.saving_for_offline_viewing, a.albumName))
@@ -436,6 +436,8 @@ private fun ShareAlbumSheet(a: AlbumDto, onDismiss: () -> Unit, onChanged: () ->
 private fun ActivitySheet(a: AlbumDto, onDismiss: () -> Unit) {
     val c = LocalContext.current.container
     val list = rememberLoader("activity:${a.id}") { c.api.activities(a.id).sortedBy { it.createdAt } }
+    // Reading only: nothing to write, like or take away.
+    val readOnly = c.settings.settings.collectAsStateWithLifecycle().value.readOnly
     var text by remember { mutableStateOf("") }
     var removing by remember { mutableStateOf<ActivityDto?>(null) }
     val myLike = list.value?.firstOrNull { it.type == "like" && it.assetId == null && it.user.id == c.me }
@@ -444,7 +446,7 @@ private fun ActivitySheet(a: AlbumDto, onDismiss: () -> Unit) {
         Column(Modifier.navigationBarsPadding().imePadding()) {
             Row(Modifier.fillMaxWidth().padding(start = 24.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.activity), style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
-                IconButton(onClick = {
+                if (!readOnly) IconButton(onClick = {
                     c.runTask {
                         if (myLike != null) c.api.deleteActivity(myLike.id) else c.api.addActivity(a.id, null, null)
                         list.reload(silent = true)
@@ -461,7 +463,7 @@ private fun ActivitySheet(a: AlbumDto, onDismiss: () -> Unit) {
                     items(s.value, key = { it.id }) { act ->
                         Row(
                             Modifier.fillMaxWidth()
-                                .combinedClickable(onClick = {}, onLongClick = { if (act.user.id == c.me) removing = act })
+                                .combinedClickable(onClick = {}, onLongClick = { if (act.user.id == c.me && !readOnly) removing = act })
                                 .padding(horizontal = 24.dp, vertical = 8.dp),
                             verticalAlignment = Alignment.Top,
                         ) {
@@ -484,7 +486,7 @@ private fun ActivitySheet(a: AlbumDto, onDismiss: () -> Unit) {
                     }
                 }
             }
-            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (!readOnly) Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 OutlinedTextField(text, { text = it }, placeholder = { Text(stringResource(R.string.say_something)) }, modifier = Modifier.weight(1f), maxLines = 4, shape = CtrlShapes.Field, colors = ctrlFieldColors())
                 IconButton(onClick = {
                     val t = text.trim()
