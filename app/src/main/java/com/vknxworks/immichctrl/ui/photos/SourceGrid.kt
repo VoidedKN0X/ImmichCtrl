@@ -18,6 +18,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -106,6 +107,8 @@ fun SourceGrid(
     val scope = rememberCoroutineScope()
     val selection = remember { Selection() }
 
+    // Read-only mode turned on while photos are selected: nothing stays selected to act on.
+    LaunchedEffect(settings.readOnly) { if (settings.readOnly) selection.clear() }
     BackHandler(enabled = selection.active) { selection.clear() }
     DisposableEffect(selection.active) {
         hideTabs.value = selection.active
@@ -135,7 +138,7 @@ fun SourceGrid(
                 header = header,
             )
         }
-        if (selection.active) {
+        if (selection.active && !settings.readOnly) {
             CompositionLocalProvider(LocalHazeState provides haze) {
                 SelectionBar(
                     selection,
