@@ -1,7 +1,11 @@
 package com.vknxworks.immichctrl.ui.components
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.sp
 import com.vknxworks.immichctrl.ui.theme.islandTrack
 import com.vknxworks.immichctrl.ui.theme.islandBar
@@ -448,7 +452,7 @@ fun CtrlAlertDialog(
         modifier = modifier.border(1.dp, CtrlColors.CardBorder, CtrlShapes.Hero),
         dismissButton = dismissButton,
         icon = icon,
-        title = title,
+        title = title?.let { titleWithRoom(it, text != null) },
         text = text,
         shape = CtrlShapes.Hero,
         containerColor = CtrlColors.Surface,
@@ -457,6 +461,14 @@ fun CtrlAlertDialog(
         textContentColor = CtrlColors.Muted,
         tonalElevation = 0.dp,
     )
+}
+
+/** A title takes at most a quarter of the window, and scrolls beyond that: with the largest text and the phone on its side it left no room for the text below. */
+@Composable
+private fun titleWithRoom(title: @Composable () -> Unit, hasText: Boolean): @Composable () -> Unit {
+    if (!hasText) return title
+    val most = with(LocalDensity.current) { (LocalWindowInfo.current.containerSize.height / 4).toDp() }
+    return { Box(Modifier.heightIn(max = most).verticalScroll(rememberScrollState())) { title() } }
 }
 
 /**
