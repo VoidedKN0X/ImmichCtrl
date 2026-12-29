@@ -1153,7 +1153,7 @@
     <string name="why_server_error">de server gaf een fout.</string>
     <string name="why_unreadable">konden op deze telefoon niet worden gelezen.</string>
     <string name="why_unexpected">een onverwachte fout.</string>
-    <string name="first_unexpected">Eerst: %1$s (%2$s). De volgende back-up probeert het opnieuw.</string>
+    <string name="first_unexpected">Eerste bestand: %1$s (%2$s). De volgende back-up probeert het opnieuw.</string>
     <string name="why_in_trash">in de prullenbak van de server. Zet ze daar terug.</string>
     <string name="why_waits_for_wifi">wachten op wifi.</string>
     <string name="why_no_connection">De verbinding met de server viel weg. ImmichCtrl probeert het vanzelf opnieuw.</string>

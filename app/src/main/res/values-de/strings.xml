@@ -1137,7 +1137,7 @@
     <string name="why_server_error">Der Server hatte einen Fehler.</string>
     <string name="why_unreadable">auf diesem Telefon nicht lesbar.</string>
     <string name="why_unexpected">ein unerwarteter Fehler.</string>
-    <string name="first_unexpected">Zuerst: %1$s (%2$s). Die nächste Sicherung versucht es noch einmal.</string>
+    <string name="first_unexpected">Erste Datei: %1$s (%2$s). Die nächste Sicherung versucht es noch einmal.</string>
     <string name="why_in_trash">im Papierkorb des Servers. Dort wiederherstellen.</string>
     <string name="why_waits_for_wifi">Wartet auf WLAN.</string>
     <string name="why_no_connection">Die Verbindung zum Server ist abgebrochen. ImmichCtrl versucht es von selbst erneut.</string>

@@ -1153,7 +1153,7 @@
     <string name="why_server_error">the server had an error.</string>
     <string name="why_unreadable">couldn\'t be read on this phone.</string>
     <string name="why_unexpected">an unexpected error.</string>
-    <string name="first_unexpected">First: %1$s (%2$s). The next backup tries again.</string>
+    <string name="first_unexpected">First file: %1$s (%2$s). The next backup tries again.</string>
     <string name="why_in_trash">in the server\'s trash. Restore them there.</string>
     <string name="why_waits_for_wifi">waiting for Wi-Fi.</string>
     <string name="why_no_connection">The connection to the server was lost. ImmichCtrl tries again by itself.</string>

@@ -66,16 +66,16 @@ class BackupReportTest {
         assertEquals(report, BackupReport.decode(report.encode()))
     }
 
-    @Test fun threeUnexpectedErrorsInARowEndTheRun() {
+    /** A few bad files side by side never end the run; ten without anything else in between do. */
+    @Test fun onlyTenUnexpectedErrorsInARowEndTheRun() {
         val tally = BackupTally()
-        assertFalse(tally.unexpected("1.jpg", IllegalStateException()))
-        assertFalse(tally.unexpected("2.jpg", IllegalStateException()))
+        for (n in 1..9) assertFalse(tally.unexpected("$n.jpg", IllegalStateException()))
         tally.expected()
-        assertFalse(tally.unexpected("3.jpg", IllegalStateException()))
-        assertFalse(tally.unexpected("4.jpg", IllegalStateException()))
-        assertTrue(tally.unexpected("5.jpg", IllegalStateException()))
+        for (n in 10..18) assertFalse(tally.unexpected("$n.jpg", IllegalStateException()))
+        assertNull(tally.ended)
+        assertTrue(tally.unexpected("19.jpg", IllegalStateException()))
         tally.afterUploads(lost = Why.OTHER, check = null, unsure = 0)
-        assertEquals(mapOf(Why.UNEXPECTED to 5, Why.OTHER to 1), tally.report(0).why)
+        assertEquals(mapOf(Why.UNEXPECTED to 19, Why.OTHER to 1), tally.report(0).why)
         assertEquals("1.jpg", tally.report(0).first!!.name)
     }
 

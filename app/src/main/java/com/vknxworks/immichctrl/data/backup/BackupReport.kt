@@ -139,7 +139,7 @@ class BackupTally {
 
     /**
      * The upload of [name] ended in an error nobody thought of. It is tried again next time, and the others go on. True:
-     * the run has to end here, because it was the third in a row, so it isn't the file.
+     * the run has to end here, because it was the last of [IN_A_ROW] in a row, so it isn't the file.
      */
     @Synchronized
     fun unexpected(name: String, e: Throwable): Boolean {
@@ -184,7 +184,8 @@ class BackupTally {
     @get:Synchronized
     val inTrash: Int get() = counts[Why.IN_TRASH] ?: 0
 
-    private companion object {
-        const val IN_A_ROW = 3
+    internal companion object {
+        /** Enough that a few bad files side by side don't keep the ones after them from being backed up. */
+        const val IN_A_ROW = 10
     }
 }
