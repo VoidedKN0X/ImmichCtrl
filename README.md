@@ -83,6 +83,7 @@ Part of the [Ctrl series](#the-ctrl-series) by VKNXWorks.
 - Sign in with email and password, a passkey (Immich 4 or newer), OAuth or an API key; tablet and foldable layout
 - **Back up and restore settings** to a file you keep: preferences only, never sign-in details or the app lock, and a restore shows what it would change first
 - A note when the server's Immich version is older or newer than ImmichCtrl has been tested with
+- **Short vibrations** when you switch tabs, flip a switch or type your PIN; a firmer one when you hold a photo and after a wrong PIN. They are Android's own touch feedback, which has its setting in Android
 - **English, Dutch, French and German**, following the phone's language (no language setting in the app; Android's own per-app language setting works)
 
 ## Requirements
@@ -186,7 +187,7 @@ Updating from a version before 0.3.9 with the old app lock (your phone's screen 
 
 ## Privacy
 
-**Telemetry-free.** ImmichCtrl has no analytics, crash reporting, usage stats or tracking of any kind. It only talks to the servers you add, plus the map provider below when maps are on. The video player hands no playback diagnostics to Android's media diagnostics service.
+**Telemetry-free.** ImmichCtrl has no analytics, crash reporting, usage stats or tracking of any kind. It only talks to your own Immich server, and to the map server it names (`tiles.immich.cloud` if it names none) when maps are on. The video player hands no playback diagnostics to Android's media diagnostics service.
 
 ### Other servers the app talks to
 
