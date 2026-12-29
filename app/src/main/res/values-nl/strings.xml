@@ -87,7 +87,7 @@
     <string name="lock_choose_intro">Minstens %1$d cijfers, anders dan de pincode van je telefoon. Als je ze vergeet, kun je er alleen nog in door je af te melden en opnieuw aan te melden.</string>
     <string name="lock_migrate_intro">De app-vergrendeling van ImmichCtrl heeft nu een eigen pincode, los van die van je telefoon. Je aanmelding is ermee versleuteld terwijl de app vergrendeld is.</string>
     <string name="lock_app_subtitle">Vraag een pincode (en als je wilt je vingerafdruk) bij het openen van ImmichCtrl. Zolang de app vergrendeld is, blijft je aanmelding versleuteld met de pincode.</string>
-    <string name="privacy_footer">ImmichCtrl heeft geen analytics of tracking. De app praat alleen met je eigen Immich-server (en met de kaarttegels ervan wanneer kaarten aanstaan). Zolang automatische back-up (of serverwaarschuwingen op een beheerdersaccount) aanstaat, blijft de aanmelding van dat account op de achtergrond bruikbaar voor back-ups en waarschuwingen. Elke andere aanmelding blijft versleuteld met de pincode terwijl de app vergrendeld is.</string>
+    <string name="privacy_footer">ImmichCtrl heeft geen analytics of tracking. De app praat alleen met je eigen Immich-server, en met de kaartserver die deze opgeeft (tiles.immich.cloud als die er geen opgeeft) wanneer kaarten aanstaan. Zolang automatische back-up (of serverwaarschuwingen op een beheerdersaccount) aanstaat, blijft de aanmelding van dat account op de achtergrond bruikbaar voor back-ups en waarschuwingen. Elke andere aanmelding blijft versleuteld met de pincode terwijl de app vergrendeld is.</string>
 
     <!-- Moved from code -->
     <string name="not_signed_in">Niet aangemeld</string>

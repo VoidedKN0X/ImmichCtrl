@@ -87,7 +87,7 @@
     <string name="lock_choose_intro">At least %1$d digits, different from your phone\'s PIN. If you forget it, the only way back in is to sign out and sign in again.</string>
     <string name="lock_migrate_intro">ImmichCtrl\'s app lock now has its own PIN, separate from your phone\'s. Your login is encrypted with it while the app is locked.</string>
     <string name="lock_app_subtitle">Ask for an app PIN (and optionally your fingerprint) when opening ImmichCtrl. While locked, your login stays encrypted with the PIN.</string>
-    <string name="privacy_footer">ImmichCtrl has no analytics or tracking. It only talks to your own Immich server (and its map tiles when maps are on). While automatic backup (or admin alerts on an admin account) is on, that account\'s login stays usable in the background for backups and alerts. Every other login stays encrypted with the PIN while the app is locked.</string>
+    <string name="privacy_footer">ImmichCtrl has no analytics or tracking. It only talks to your own Immich server, and to the map server it names (tiles.immich.cloud if it names none) when maps are on. While automatic backup (or admin alerts on an admin account) is on, that account\'s login stays usable in the background for backups and alerts. Every other login stays encrypted with the PIN while the app is locked.</string>
 
     <!-- Moved from code -->
     <string name="not_signed_in">Not signed in</string>
