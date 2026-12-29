@@ -243,20 +243,27 @@ fun AssetGrid(
 
     val fastScroll = remember { FastScroll() }
 
-    // A loaded month has other rows than its grey ones, and more of them. The list by itself keeps the number of the row
-    // then, which after a jump is months away: what is shown stays where it was, and under a held handle its share of the grid.
+    // A loaded month has other rows than its grey ones, and more of them. The list by itself then keeps the number of the row
+    // when its first row is gone, or has moved by more than about a hundred rows (it looks no further), and that number is
+    // months away: what is shown stays where it was, and under a held handle its share of the grid.
     val lastItems = remember(source, state) { arrayOf(gridItems) }
     SideEffect {
         val old = lastItems[0]
         if (old === gridItems) return@SideEffect
         lastItems[0] = gridItems
+        val first = state.firstVisibleItemIndex - headerCount
         val row = when {
             fastScroll.dragging -> fastScroll.row(gridItems.size)
-            // Nothing moves on purpose under a finger that is selecting, nor in a list that is moving.
-            dragAnchor != null || state.isScrollInProgress -> null
-            else -> heldRow(old, gridItems, state.firstVisibleItemIndex - headerCount)
+            // Nothing moves on purpose under a finger that is selecting.
+            dragAnchor != null -> null
+            else -> heldRow(old, gridItems, first)
         }
-        row?.let { state.requestScrollToItem(headerCount + it) }
+        row ?: return@SideEffect
+        val same = gridItems.getOrNull(row)?.key == old.getOrNull(first)?.key
+        // Setting the place ends a fling, so a moving list is only helped where it would go on months away. A finger that
+        // scrolls keeps its hold: its drag goes before the stop (MutatePriority), and goes on from the new place.
+        if (state.isScrollInProgress && !fastScroll.dragging && listFinds(first, row)) return@SideEffect
+        state.requestScrollToItem(headerCount + row, if (same) state.firstVisibleItemScrollOffset else 0)
     }
 
     val content: @Composable () -> Unit = {
@@ -589,12 +596,26 @@ private fun Modifier.fastScrollDrag(fast: FastScroll, total: Int, headerItems: I
 }
 
 /**
- * Where a grid goes that stood at the grey row [first] of [old], once its month has loaded in [new]: as far into the same
- * month. Null when the list finds its place by itself, because that row is still there.
+ * How far a lazy list surely looks for its first row when rows were added or taken away: LazyListScrollPosition (Compose
+ * foundation) searches the block of 30 rows around the old place and 100 more on each side.
+ */
+private const val LIST_LOOKS = 100
+
+/**
+ * Whether the list by itself ends up at [row], where its first row [first] belongs now, or near enough: when that was a grey
+ * row that is gone, the list keeps the number, which this close is much the same month.
+ */
+internal fun listFinds(first: Int, row: Int): Boolean = abs(row - first) <= LIST_LOOKS
+
+/**
+ * Where a grid goes in [new] that stood at row [first] of [old]: to the same row, or, when that was a grey one and its month
+ * has loaded, as far into the same month. Null when there is nothing to do or nothing to go by.
  */
 internal fun heldRow(old: List<GridItem>, new: List<GridItem>, first: Int): Int? {
-    val was = old.getOrNull(first) as? PlaceholderRow ?: return null
-    if (new.any { it.key == was.key }) return null
+    val was = old.getOrNull(first) ?: return null
+    val same = new.indexOfFirst { it.key == was.key }
+    if (same >= 0) return same.takeIf { it != first }
+    if (was !is PlaceholderRow) return null
     val top = (first downTo 0).firstOrNull { old[it] is MonthHeader } ?: return null
     val now = new.indexOfFirst { it.key == old[top].key }
     if (now < 0) return null
