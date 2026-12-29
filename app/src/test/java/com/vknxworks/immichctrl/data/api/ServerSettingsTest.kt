@@ -100,6 +100,19 @@ class ServerSettingsTest {
         assertFalse(ask(3) { if (it == "/server/config") throw IOException() else sample(it) }.first.features.trash)
     }
 
+    @Test fun beforeDeletingTheTrashHasToBeKnown() {
+        fun asked(major: Int, forTrash: Boolean = true, answer: (String) -> JsonObject) = runCatching { runBlocking { serverSettings(major, true, forTrash) { answer(it) } } }
+        for (major in listOf(3, 4)) {
+            // Only the part about the trash doesn't come: at the start that is no error, before deleting it is.
+            val broken = { path: String -> if (path == "/config") throw ApiException("no", 403) else if (path == "/server/config") sample(path) else throw IOException("none") }
+            assertTrue(asked(major, answer = broken).isFailure)
+            assertFalse(asked(major, answer = { sample(it) }).getOrThrow().features.trash)
+        }
+        assertTrue(asked(3, forTrash = false) { if (it == "/server/config") sample(it) else throw IOException("none") }.isSuccess)
+        // A server that never says it: as before, not taken for off.
+        assertTrue(asked(3) { JsonObject(emptyMap()) }.getOrThrow().features.trash)
+    }
+
     @Test fun deletingIsForGoodWhereTheTrashIsOff() {
         assertTrue(forGood(asked = false, anyOnServer = true, serverTrash = false))
         assertFalse(forGood(asked = false, anyOnServer = true, serverTrash = true))

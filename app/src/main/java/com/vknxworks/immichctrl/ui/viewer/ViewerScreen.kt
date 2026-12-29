@@ -137,6 +137,7 @@ import com.vknxworks.immichctrl.ui.photos.setFavorite
 import com.vknxworks.immichctrl.ui.photos.setLocation
 import com.vknxworks.immichctrl.ui.photos.setVisibility
 import com.vknxworks.immichctrl.ui.photos.shareLink
+import com.vknxworks.immichctrl.ui.photos.rememberTrashCheck
 import com.vknxworks.immichctrl.ui.photos.trash
 import com.vknxworks.immichctrl.data.api.forGood
 import com.vknxworks.immichctrl.ui.photos.upload
@@ -187,6 +188,7 @@ fun ViewerScreen(sourceKey: String, startIndex: Int, startId: String) {
     var pickPlace by remember { mutableStateOf(false) }
     var linkOptions by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf<Boolean?>(null) }
+    val trashCheck = rememberTrashCheck()
     var playLive by remember { mutableStateOf(false) }
     var overlay by remember { mutableStateOf(Overlay.NONE) }
     var ocrLines by remember { mutableStateOf<List<OcrDto>?>(null) }
@@ -197,6 +199,7 @@ fun ViewerScreen(sourceKey: String, startIndex: Int, startId: String) {
     val pageAsset: Asset? = source.assetAt(pager.currentPage)
     // A photo picked from the stack strip takes the place of the stack's cover.
     val current: Asset? = stackShown ?: pageAsset
+    fun shownId(): String? = (stackShown ?: source.assetAt(pager.currentPage))?.id
     val isTrash = sourceKey == "trash"
     val isLocked = sourceKey == "locked"
     val albumId = sourceKey.removePrefix("album:").takeIf { sourceKey.startsWith("album:") }
@@ -405,7 +408,7 @@ fun ViewerScreen(sourceKey: String, startIndex: Int, startId: String) {
                             isLocked -> {
                                 IslandAction(Icons.Outlined.LockOpen, stringResource(R.string.lock_unlock)) { c.setVisibility(listOf(a), "timeline", Strings.str(R.string.moved_out_of_the_locked_folder)) }
                                 IslandAction(Icons.Outlined.Info, stringResource(R.string.details)) { info = true }
-                                IslandAction(Icons.Outlined.Delete, stringResource(R.string.lock_delete)) { confirmDelete = false }
+                                IslandAction(Icons.Outlined.Delete, stringResource(R.string.lock_delete), trashCheck.asking) { trashCheck.ask(::shownId) { confirmDelete = false } }
                                 IslandAction(Icons.Filled.MoreHoriz, stringResource(R.string.more)) { more = true }
                             }
                             else -> {
@@ -420,8 +423,10 @@ fun ViewerScreen(sourceKey: String, startIndex: Int, startId: String) {
                                     }
                                 }
                                 IslandAction(Icons.Outlined.Info, stringResource(R.string.details)) { info = true }
-                                if (mine) IslandAction(Icons.Outlined.Delete, stringResource(R.string.lock_delete)) {
-                                    if (settings.confirmDelete || forGood(false, a.isRemote, features.trash)) confirmDelete = false else c.trash(listOf(a), false)
+                                if (mine) IslandAction(Icons.Outlined.Delete, stringResource(R.string.lock_delete), trashCheck.asking) {
+                                    trashCheck.ask(::shownId) {
+                                        if (settings.confirmDelete || forGood(false, a.isRemote, c.features.value.trash)) confirmDelete = false else c.trash(listOf(a), false)
+                                    }
                                 }
                                 IslandAction(Icons.Filled.MoreHoriz, stringResource(R.string.more)) { more = true }
                             }
@@ -573,6 +578,8 @@ fun ViewerScreen(sourceKey: String, startIndex: Int, startId: String) {
 }
 
 @Composable
-private fun IslandAction(icon: ImageVector, label: String, onClick: () -> Unit) {
-    IconButton(onClick = onClick) { Icon(icon, label, Modifier.size(22.dp)) }
+private fun IslandAction(icon: ImageVector, label: String, busy: Boolean = false, onClick: () -> Unit) {
+    IconButton(onClick = onClick, enabled = !busy) {
+        if (busy) CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp) else Icon(icon, label, Modifier.size(22.dp))
+    }
 }

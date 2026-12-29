@@ -79,8 +79,9 @@ internal fun saysEverything(now: JsonObject, signedIn: Boolean): Boolean {
  * Asks the server for [ServerSettings]. From Immich 4 on the new way first, and the old one only for what the new one
  * doesn't have. Before Immich 4, and when the version isn't known, the other way round. Only the server's own "there is no
  * such address" leads to the other way; a page from something in between, or no answer, is an error, as it always was.
+ * [forTrash]: also an error when the part about the trash is what didn't come.
  */
-internal suspend fun serverSettings(major: Int?, signedIn: Boolean, ask: suspend (String) -> JsonObject): ServerSettings {
+internal suspend fun serverSettings(major: Int?, signedIn: Boolean, forTrash: Boolean = false, ask: suspend (String) -> JsonObject): ServerSettings {
     suspend fun known(path: String): JsonObject? = try {
         ask(path)
     } catch (e: ApiException) {
@@ -117,10 +118,11 @@ internal suspend fun serverSettings(major: Int?, signedIn: Boolean, ask: suspend
         config = part { known("/server/config") }
         now = if (problem == null && (features == null || config == null)) part { new() } else null
     }
-    if (now == null && features == null && config == null) problem?.let { throw it }
+    val noTrash = forTrash && now.flag("trash.enabled") == null && features.flag("trash") == null
+    if (noTrash || (now == null && features == null && config == null)) problem?.let { throw it }
     return settingsFrom(now, features, config)
 }
 
-suspend fun ImmichClient.serverSettings(major: Int?, signedIn: Boolean): ServerSettings = serverSettings(major, signedIn) { path ->
+suspend fun ImmichClient.serverSettings(major: Int?, signedIn: Boolean, forTrash: Boolean = false): ServerSettings = serverSettings(major, signedIn, forTrash) { path ->
     get<JsonObject>(path)
 }

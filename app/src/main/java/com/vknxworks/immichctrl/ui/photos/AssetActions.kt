@@ -433,12 +433,16 @@ fun SelectionBar(
     val anyOnPhone = assets.any { it.onDevice }
     val features by c.features.collectAsStateWithLifecycle()
     fun done() = selection.clear()
+    val trashCheck = rememberTrashCheck()
     fun askDelete() {
-        if (c.settings.settings.value.confirmDelete || anyLocal || forGood(false, anyRemote, features.trash)) confirmDelete = false
-        else {
-            c.trash(assets, false)
-            done()
+        fun now() {
+            if (c.settings.settings.value.confirmDelete || anyLocal || forGood(false, anyRemote, c.features.value.trash)) confirmDelete = false
+            else {
+                c.trash(assets, false)
+                done()
+            }
         }
+        if (anyRemote) trashCheck.ask({ selection.assets.map { it.id } }, ::now) else now()
     }
 
     Column(
@@ -464,7 +468,7 @@ fun SelectionBar(
                 SelectionContext.LOCKED -> {
                     BarAction(Icons.Outlined.LockOpen, stringResource(R.string.lock_unlock)) { c.setVisibility(assets, "timeline", Strings.str(R.string.moved_out_of_the_locked_folder)); done() }
                     BarAction(Icons.Outlined.Download, stringResource(R.string.save)) { c.download(assets); done() }
-                    BarAction(Icons.Outlined.Delete, stringResource(R.string.lock_delete)) { askDelete() }
+                    BarAction(Icons.Outlined.Delete, stringResource(R.string.lock_delete), trashCheck.asking) { askDelete() }
                 }
                 else -> {
                     if (anyLocal) BarAction(Icons.Outlined.CloudUpload, stringResource(R.string.upload)) { c.upload(assets); done() }
@@ -476,7 +480,7 @@ fun SelectionBar(
                         }
                     }
                     BarAction(Icons.Outlined.LibraryAdd, stringResource(R.string.add_to_album)) { pickAlbum = true }
-                    BarAction(Icons.Outlined.Delete, stringResource(R.string.lock_delete)) { askDelete() }
+                    BarAction(Icons.Outlined.Delete, stringResource(R.string.lock_delete), trashCheck.asking) { askDelete() }
                     if (anyRemote || anyOnPhone) IconButton(onClick = { more = true }) { Icon(Icons.Filled.MoreVert, stringResource(R.string.more)) }
                 }
             }
@@ -595,8 +599,10 @@ fun SelectionBar(
 }
 
 @Composable
-private fun BarAction(icon: ImageVector, label: String, onClick: () -> Unit) {
-    IconButton(onClick = onClick) { Icon(icon, label) }
+private fun BarAction(icon: ImageVector, label: String, busy: Boolean = false, onClick: () -> Unit) {
+    IconButton(onClick = onClick, enabled = !busy) {
+        if (busy) CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp) else Icon(icon, label)
+    }
 }
 
 // ---------------------------------------------------------------------------------------------

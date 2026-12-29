@@ -26,6 +26,7 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.outlined.DoneAll
 import androidx.compose.material.icons.outlined.FilterNone
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -65,6 +66,7 @@ import com.vknxworks.immichctrl.ui.components.countLabel
 import com.vknxworks.immichctrl.ui.components.formatBytes
 import com.vknxworks.immichctrl.ui.components.rememberLoader
 import com.vknxworks.immichctrl.ui.components.runTask
+import com.vknxworks.immichctrl.ui.photos.rememberTrashCheck
 import com.vknxworks.immichctrl.ui.theme.Gutter
 import androidx.compose.ui.res.stringResource
 import com.vknxworks.immichctrl.Strings
@@ -85,6 +87,7 @@ fun DuplicatesScreen() {
     // One group to resolve on a server whose trash is off: asked first, because the others are gone then.
     var confirmOne by remember { mutableStateOf<DuplicateGroupDto?>(null) }
     val features by c.features.collectAsStateWithLifecycle()
+    val trashCheck = rememberTrashCheck()
 
     fun keepFor(g: DuplicateGroupDto): Set<String> =
         keep[g.duplicateId] ?: g.suggestedKeepAssetIds.toSet().ifEmpty { setOf(bestOf(g.assets).id) }
@@ -123,7 +126,16 @@ fun DuplicatesScreen() {
             is Load.Ok -> {
                 val open = s.value.filter { done[it.duplicateId] != true }
                 ScreenTopBar(stringResource(R.string.duplicates)) {
-                    if (open.isNotEmpty()) IconButton(onClick = { confirmAll = true }) { Icon(Icons.Outlined.DoneAll, stringResource(R.string.resolve_all)) }
+                    if (open.isNotEmpty()) IconButton(
+                        onClick = {
+                            val about = { groups.value.orEmpty().filter { done[it.duplicateId] != true }.map { it.duplicateId to keepFor(it) } }
+                            if (losing(open) > 0) trashCheck.ask(about) { confirmAll = true } else confirmAll = true
+                        },
+                        enabled = !trashCheck.asking,
+                    ) {
+                        if (trashCheck.asking) CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
+                        else Icon(Icons.Outlined.DoneAll, stringResource(R.string.resolve_all))
+                    }
                 }
                 if (open.isEmpty()) {
                     MessageView(
@@ -152,7 +164,13 @@ fun DuplicatesScreen() {
                                     val cur = keepFor(g)
                                     keep[g.duplicateId] = if (id in cur) cur - id else cur + id
                                 },
-                                onResolve = { if (forGood(false, losing(listOf(g)) > 0, features.trash)) confirmOne = g else resolve(listOf(g)) },
+                                asking = trashCheck.asking,
+                                onResolve = {
+                                    if (losing(listOf(g)) == 0) resolve(listOf(g))
+                                    else trashCheck.ask({ keepFor(g) to done[g.duplicateId] }) {
+                                        if (forGood(false, true, c.features.value.trash)) confirmOne = g else resolve(listOf(g))
+                                    }
+                                },
                                 onKeepAll = {
                                     done[g.duplicateId] = true
                                     c.runTask(Strings.str(R.string.kept_all)) {
@@ -195,6 +213,7 @@ fun DuplicatesScreen() {
 private fun DuplicateGroup(
     g: DuplicateGroupDto,
     keep: Set<String>,
+    asking: Boolean,
     onToggle: (String) -> Unit,
     onResolve: () -> Unit,
     onKeepAll: () -> Unit,
@@ -256,7 +275,7 @@ private fun DuplicateGroup(
                 modifier = Modifier.weight(1f),
             )
             TextButton(onClick = onKeepAll) { Text(stringResource(R.string.not_duplicates)) }
-            PillButton(stringResource(R.string.resolve), onClick = onResolve, enabled = keep.isNotEmpty())
+            PillButton(stringResource(R.string.resolve), onClick = onResolve, enabled = keep.isNotEmpty() && !asking)
         }
     }
 }

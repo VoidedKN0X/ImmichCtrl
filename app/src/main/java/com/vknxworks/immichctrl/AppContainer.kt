@@ -14,6 +14,8 @@ import com.vknxworks.immichctrl.data.api.majorVersion
 import com.vknxworks.immichctrl.data.api.AuthType
 import com.vknxworks.immichctrl.data.api.ServerConfigDto
 import com.vknxworks.immichctrl.data.api.ServerFeaturesDto
+import com.vknxworks.immichctrl.data.api.ServerSettings
+import com.vknxworks.immichctrl.data.auth.ActiveSession
 import com.vknxworks.immichctrl.data.api.serverSettings
 import com.vknxworks.immichctrl.data.auth.SessionManager
 import com.vknxworks.immichctrl.data.backup.BackupDb
@@ -53,6 +55,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import java.net.SocketTimeoutException
 import okhttp3.OkHttpClient
 import java.util.concurrent.TimeUnit
 
@@ -309,11 +312,7 @@ class AppContainer(val context: Context) {
                 if (s == null) return@collect
                 sessions.refusedSignIns.untilWorthAsking(s.client)
                 val major = majorVersion(s.account.serverVersion)
-                runCatching { s.client.serverSettings(major, signedIn = true) }.onSuccess {
-                    _features.value = it.features
-                    _serverConfig.value = it.config
-                    _passkeys.value = (major ?: 0) >= 4 && s.account.authType != AuthType.API_KEY && it.passkeys == true
-                }
+                runCatching { s.client.serverSettings(major, signedIn = true) }.onSuccess { learn(s, major, it) }
             }
         }
         // By client, not by account: after signing in again it is the same account, but the old client stays refused.
@@ -374,6 +373,25 @@ class AppContainer(val context: Context) {
                 }
             })
         }
+    }
+
+    private fun learn(s: ActiveSession, major: Int?, said: ServerSettings) {
+        _features.value = said.features
+        _serverConfig.value = said.config
+        _passkeys.value = (major ?: 0) >= 4 && s.account.authType != AuthType.API_KEY && said.passkeys == true
+    }
+
+    /**
+     * Asks the server now what it has turned on: [features] is as old as the start of the app. Throws when no answer about
+     * the trash comes in 10 s; false when another account is in use meanwhile.
+     */
+    suspend fun askServerSettings(): Boolean {
+        val s = sessions.active.value ?: return false
+        val major = majorVersion(s.account.serverVersion)
+        val said = withTimeoutOrNull(10_000) { s.client.serverSettings(major, signedIn = true, forTrash = true) } ?: throw SocketTimeoutException()
+        if (sessions.active.value?.client !== s.client) return false
+        learn(s, major, said)
+        return true
     }
 
     /**
