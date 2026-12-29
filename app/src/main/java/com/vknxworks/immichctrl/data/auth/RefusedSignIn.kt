@@ -2,6 +2,8 @@ package com.vknxworks.immichctrl.data.auth
 
 import android.content.SharedPreferences
 import com.vknxworks.immichctrl.data.api.ImmichClient
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import java.security.MessageDigest
 
 /**
@@ -24,6 +26,18 @@ class RefusedSignIn(private val prefs: SharedPreferences, private val onForget: 
     }
 
     fun stands(client: ImmichClient): Boolean = client.refused || prefs.contains(mark(client))
+
+    private val opened = MutableStateFlow(false)
+
+    /** The app is in front of you: that asks once more. */
+    fun appOpened() {
+        opened.value = true
+    }
+
+    /** Returns at once, unless [client] was refused and only something in the background has started the app: then once it is opened. */
+    suspend fun untilWorthAsking(client: ImmichClient) {
+        if (stands(client)) opened.first { it }
+    }
 
     /** Whether a notification has said it of this sign-in: once is enough. */
     fun isTold(client: ImmichClient): Boolean = prefs.getString(TOLD, null) == mark(client)

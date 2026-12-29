@@ -307,6 +307,7 @@ class AppContainer(val context: Context) {
                 _serverConfig.value = ServerConfigDto()
                 _passkeys.value = false
                 if (s == null) return@collect
+                sessions.refusedSignIns.untilWorthAsking(s.client)
                 val major = majorVersion(s.account.serverVersion)
                 runCatching { s.client.serverSettings(major, signedIn = true) }.onSuccess {
                     _features.value = it.features
@@ -339,7 +340,10 @@ class AppContainer(val context: Context) {
         }
         // A new login for the same account (signed in again) gets its own sync session on the server too.
         appScope.launch {
-            sessions.active.distinctUntilChangedBy { it?.account?.key to it?.client }.collect { s -> sync.setSession(s) }
+            sessions.active.distinctUntilChangedBy { it?.account?.key to it?.client }.collectLatest { s ->
+                if (s != null) sessions.refusedSignIns.untilWorthAsking(s.client)
+                sync.setSession(s)
+            }
         }
         // Admin alerts run only while an admin account is signed in and they're turned on.
         appScope.launch {
@@ -357,6 +361,7 @@ class AppContainer(val context: Context) {
         appScope.launch(Dispatchers.Main) {
             ProcessLifecycleOwner.get().lifecycle.addObserver(object : DefaultLifecycleObserver {
                 override fun onStart(owner: LifecycleOwner) {
+                    sessions.refusedSignIns.appOpened()
                     live.setForeground(true)
                     // Catch up on what changed while the app was away.
                     sync.requestSync()

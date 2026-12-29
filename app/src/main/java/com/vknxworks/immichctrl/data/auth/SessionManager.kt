@@ -698,7 +698,12 @@ class SessionManager(
         _active.value = client?.let { ActiveSession(saved.opened(headers), it) }
         _shut.value = shut
         if (shut?.busy == true) askAgain()
-        if (client != null) scope.launch { runCatching { refreshActive() } }
+        if (client != null) {
+            scope.launch {
+                refusedSignIns.untilWorthAsking(client)
+                runCatching { refreshActive() }
+            }
+        }
     }
 
     /**

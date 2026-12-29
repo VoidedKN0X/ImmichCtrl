@@ -1,7 +1,11 @@
 package com.vknxworks.immichctrl.data.api
 
 import com.vknxworks.immichctrl.data.auth.RefusedSignIn
+import com.vknxworks.immichctrl.data.lock.PretendPhone
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import okhttp3.OkHttpClient
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -62,5 +66,24 @@ class RefusedSignInTest {
         assertNotEquals(one, mark("http://127.0.0.2", "a"))
         assertFalse("a" == one)
         assertTrue(one.length == 64)
+    }
+
+    @Test fun aRefusedSignInWaitsUntilTheAppIsOpened() = runBlocking {
+        val phone = PretendPhone()
+        try {
+            val client = ImmichClient("http://127.0.0.1", "a", AuthType.PASSWORD, OkHttpClient())
+            // Something in the background starts the app: a sign-in that is fine is used at once.
+            withTimeout(2_000) { RefusedSignIn(phone.prefs).untilWorthAsking(client) }
+            RefusedSignIn(phone.prefs).note(client)
+            // The next start of the app reads that it was refused.
+            val next = RefusedSignIn(phone.prefs)
+            val asks = async(start = CoroutineStart.UNDISPATCHED) { next.untilWorthAsking(client) }
+            assertFalse(asks.isCompleted)
+            next.appOpened()
+            withTimeout(2_000) { asks.await() }
+            withTimeout(2_000) { next.untilWorthAsking(client) }
+        } finally {
+            phone.stop()
+        }
     }
 }
