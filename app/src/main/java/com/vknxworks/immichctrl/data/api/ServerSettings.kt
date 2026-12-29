@@ -25,6 +25,12 @@ private fun JsonObject?.all(vararg paths: String): Boolean? {
 }
 
 /**
+ * Whether deleting photos is for good: you asked for that, or some of them are on a server whose trash is off, where
+ * Immich keeps nothing to restore. Then the question says so, and it is always asked.
+ */
+internal fun forGood(asked: Boolean, anyOnServer: Boolean, serverTrash: Boolean): Boolean = asked || (anyOnServer && !serverTrash)
+
+/**
  * Puts together what the server says: [now] is the answer Immich has from 4 on (`/config`, or `/public/config` before you
  * are signed in), [features] and [config] are the two it had before, which are to go. Each thing is looked up in the new
  * answer first and then in the old one. What neither has gets the value under which nothing is deleted or hidden for good:

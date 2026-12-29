@@ -138,6 +138,7 @@ import com.vknxworks.immichctrl.ui.photos.setLocation
 import com.vknxworks.immichctrl.ui.photos.setVisibility
 import com.vknxworks.immichctrl.ui.photos.shareLink
 import com.vknxworks.immichctrl.ui.photos.trash
+import com.vknxworks.immichctrl.data.api.forGood
 import com.vknxworks.immichctrl.ui.photos.upload
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
@@ -420,7 +421,7 @@ fun ViewerScreen(sourceKey: String, startIndex: Int, startId: String) {
                                 }
                                 IslandAction(Icons.Outlined.Info, stringResource(R.string.details)) { info = true }
                                 if (mine) IslandAction(Icons.Outlined.Delete, stringResource(R.string.lock_delete)) {
-                                    if (settings.confirmDelete) confirmDelete = false else c.trash(listOf(a), false)
+                                    if (settings.confirmDelete || forGood(false, a.isRemote, features.trash)) confirmDelete = false else c.trash(listOf(a), false)
                                 }
                                 IslandAction(Icons.Filled.MoreHoriz, stringResource(R.string.more)) { more = true }
                             }
@@ -540,11 +541,12 @@ fun ViewerScreen(sourceKey: String, startIndex: Int, startId: String) {
         }
     }
 
-    confirmDelete?.let { permanent ->
+    confirmDelete?.let { asked ->
         if (a == null) {
             confirmDelete = null
             return@let
         }
+        val permanent = forGood(asked, a.isRemote, features.trash)
         if (permanent) {
             ConfirmDialog(
                 stringResource(R.string.delete_permanently_3),

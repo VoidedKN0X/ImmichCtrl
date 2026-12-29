@@ -99,4 +99,12 @@ class ServerSettingsTest {
         // One of the two old answers is enough for what is in it.
         assertFalse(ask(3) { if (it == "/server/config") throw IOException() else sample(it) }.first.features.trash)
     }
+
+    @Test fun deletingIsForGoodWhereTheTrashIsOff() {
+        assertTrue(forGood(asked = false, anyOnServer = true, serverTrash = false))
+        assertFalse(forGood(asked = false, anyOnServer = true, serverTrash = true))
+        // Photos that are only on the phone go to the phone's trash, whatever the server has.
+        assertFalse(forGood(asked = false, anyOnServer = false, serverTrash = false))
+        assertTrue(forGood(asked = true, anyOnServer = true, serverTrash = true))
+    }
 }

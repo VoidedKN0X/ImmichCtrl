@@ -4,7 +4,7 @@ All notable changes to ImmichCtrl. Builds 0.2.5 and earlier were numbered by Git
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
-## v0.23.0 (2026-12-28)
+## v0.23.0 (2026-12-29)
 
 ### Added
 - **Keep a memory**: tap the bookmark while it plays, and it stays under **Library > Kept memories**. The server deletes memories that aren't kept after a while.
@@ -29,6 +29,10 @@ To publish a new version: bump `versionCode` and `versionName` in `app/build.gra
 - **Editing a photo no longer loses the edits it already has when they can't be read.** The editor then began as if there were none, and Save replaced them. It says so now, saves nothing, and only offers to try again or to undo all edits. The same goes for edits it doesn't know, and nothing can be saved over a photo that couldn't be loaded. Found by reading the code.
 - In the editor, a photo without a known size could be cropped in the wrong place. Only turning and mirroring are offered then. Found by reading the code.
 - **When backed-up photos don't get into their albums, that is said**, in the notification and on the Backup page, until "Reorganise into albums" has gone through. Nothing was said before.
+- **A photo could be counted as backed up although the server doesn't have it.** When the server said that it doesn't have a photo ImmichCtrl had noted as backed up, and sending it again failed, the note stayed and the photo wasn't tried any more. It also stayed when "Free up space", "Remove from this phone" or moving to the locked folder found that the photo is missing or in the server's trash. The photo always stayed on the phone then. Now the note goes at once, and the next backup asks again. Found by reading the code. **Backup > Check everything again** puts old notes right.
+- **When your server has its trash turned off, deleting photos says that it is for good.** ImmichCtrl asked whether to move them to the trash, from where you could restore them, and then the server deleted them. It now asks "Delete permanently?", also when "Ask before moving to the trash" is off, and before duplicates are resolved.
+- The Backup page says "backed up" instead of "on the server", because it counts what ImmichCtrl has noted and doesn't ask the server each time.
+- **One photo with an unexpected error no longer stops the backup of all the ones after it**, also when you share photos to ImmichCtrl. It is tried again with the next backup, and the Backup page says which file it was and what kind of error. Only ten such errors in a row end a backup. Found by reading the code.
 - When the server doesn't take a photo into an album you picked, ImmichCtrl no longer says that it was already in there.
 - **In read-only mode, people, tags and comments can't be changed any more.** From a photo's details you could still open a person or a tag and rename, hide, merge or delete it there, and in a shared album write a comment, or remove its offline copy. The buttons for that are gone while read-only mode is on; comments can still be read. Photos that were selected when you turn it on are no longer selected. Backup in the background goes on.
 - **A video that stopped because the connection was lost goes on when you tap Play**, from the same place. The button did nothing until you left the video.
@@ -40,7 +44,9 @@ To publish a new version: bump `versionCode` and `versionName` in `app/build.gra
 - The PIN keys no longer move when a longer message comes or goes.
 - After a wrong PIN, some of the keys you had pressed lost their background.
 - With the phone on its side, the PIN keys were below the edge of the screen. They now stand beside the dots.
-- With very large text, or with the phone on its side, the text of a question that doesn't fit can be scrolled. Its last words were cut off.
+- With very large text, or with the phone on its side, a question whose text or title doesn't fit can be scrolled. Its last words were cut off. On its side, a question is wider too, so more of it is in sight.
+- With very large text, a question's long button and "Cancel" could overlap, so that a tap could land on the wrong one. They now stand under each other, apart.
+- With the phone on its side, you type the time of a photo instead of turning a clock whose right half was cut off, and the last weeks of the calendar can be scrolled to.
 
 ## v0.22.0 (2026-12-26)
 

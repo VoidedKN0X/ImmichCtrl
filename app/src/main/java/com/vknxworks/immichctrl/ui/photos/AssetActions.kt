@@ -87,6 +87,7 @@ import com.vknxworks.immichctrl.data.api.createSharedLink
 import com.vknxworks.immichctrl.data.api.createStack
 import com.vknxworks.immichctrl.data.api.createTag
 import com.vknxworks.immichctrl.data.api.deleteAssets
+import com.vknxworks.immichctrl.data.api.forGood
 import com.vknxworks.immichctrl.data.api.removeFromAlbum
 import com.vknxworks.immichctrl.data.api.restoreAssets
 import com.vknxworks.immichctrl.data.api.tagAssets
@@ -185,14 +186,17 @@ fun AppContainer.setVisibility(assets: Collection<Asset>, visibility: String, do
     }
 }
 
-/** Server photos go to Immich's trash (or are deleted); phone-only photos go to the phone's trash. */
+/**
+ * Server photos go to Immich's trash, or with [permanently] they are deleted; phone-only photos go to the phone's trash.
+ * What the question said is what happens: whether the server has its trash off is looked at before asking, see [forGood].
+ */
 fun AppContainer.trash(assets: Collection<Asset>, permanently: Boolean) {
     val localOnly = assets.filter { it.isLocalOnly }
     val ids = if (localOnly.size == assets.size) emptySet() else own(assets)
     undo.value = null
     val client = api
     val account = sessions.active.value?.account?.key
-    val toTrash = !permanently && features.value.trash
+    val toTrash = !permanently
     // Photos that were only on this phone: "Undo" is about the server's trash.
     var inPhoneTrash = 0
     runTask {
@@ -427,9 +431,10 @@ fun SelectionBar(
     val anyLocal = assets.any { it.isLocalOnly }
     val anyRemote = assets.any { it.isRemote }
     val anyOnPhone = assets.any { it.onDevice }
+    val features by c.features.collectAsStateWithLifecycle()
     fun done() = selection.clear()
     fun askDelete() {
-        if (c.settings.settings.value.confirmDelete || anyLocal) confirmDelete = false
+        if (c.settings.settings.value.confirmDelete || anyLocal || forGood(false, anyRemote, features.trash)) confirmDelete = false
         else {
             c.trash(assets, false)
             done()
@@ -566,8 +571,9 @@ fun SelectionBar(
         }
     }
 
-    confirmDelete?.let { permanent ->
+    confirmDelete?.let { asked ->
         val n = countLabel(assets.size, R.plurals.count_items)
+        val permanent = forGood(asked, anyRemote, features.trash)
         if (permanent) {
             ConfirmDialog(
                 stringResource(R.string.delete_permanently_2, n),

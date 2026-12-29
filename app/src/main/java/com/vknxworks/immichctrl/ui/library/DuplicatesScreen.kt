@@ -49,6 +49,8 @@ import com.vknxworks.immichctrl.data.api.AssetDto
 import com.vknxworks.immichctrl.data.api.DuplicateGroupDto
 import com.vknxworks.immichctrl.data.api.dismissDuplicate
 import com.vknxworks.immichctrl.data.api.duplicates
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.vknxworks.immichctrl.data.api.forGood
 import com.vknxworks.immichctrl.data.api.resolveDuplicates
 import com.vknxworks.immichctrl.data.timeline.Sources
 import com.vknxworks.immichctrl.ui.components.AssetThumb
@@ -80,9 +82,18 @@ fun DuplicatesScreen() {
     val keep = remember { mutableStateMapOf<String, Set<String>>() }
     val done = remember { mutableStateMapOf<String, Boolean>() }
     var confirmAll by remember { mutableStateOf(false) }
+    // One group to resolve on a server whose trash is off: asked first, because the others are gone then.
+    var confirmOne by remember { mutableStateOf<DuplicateGroupDto?>(null) }
+    val features by c.features.collectAsStateWithLifecycle()
 
     fun keepFor(g: DuplicateGroupDto): Set<String> =
         keep[g.duplicateId] ?: g.suggestedKeepAssetIds.toSet().ifEmpty { setOf(bestOf(g.assets).id) }
+
+    // How many photos go: a group with nothing kept isn't sent, see resolve.
+    fun losing(list: List<DuplicateGroupDto>): Int = list.sumOf { g ->
+        val k = keepFor(g)
+        if (g.assets.any { it.id in k }) g.assets.count { it.id !in k } else 0
+    }
 
     fun resolve(list: List<DuplicateGroupDto>) {
         // Never send a group with nothing kept: the server would trash every copy.
@@ -141,7 +152,7 @@ fun DuplicatesScreen() {
                                     val cur = keepFor(g)
                                     keep[g.duplicateId] = if (id in cur) cur - id else cur + id
                                 },
-                                onResolve = { resolve(listOf(g)) },
+                                onResolve = { if (forGood(false, losing(listOf(g)) > 0, features.trash)) confirmOne = g else resolve(listOf(g)) },
                                 onKeepAll = {
                                     done[g.duplicateId] = true
                                     c.runTask(Strings.str(R.string.kept_all)) {
@@ -152,7 +163,18 @@ fun DuplicatesScreen() {
                         }
                     }
                 }
-                if (confirmAll) {
+                confirmOne?.let { g ->
+                    ForGoodDialog(losing(listOf(g)), onDismiss = { confirmOne = null }) {
+                        confirmOne = null
+                        resolve(listOf(g))
+                    }
+                }
+                if (confirmAll && forGood(false, losing(open) > 0, features.trash)) {
+                    ForGoodDialog(losing(open), onDismiss = { confirmAll = false }) {
+                        confirmAll = false
+                        resolve(open)
+                    }
+                } else if (confirmAll) {
                     val trash = open.sumOf { g -> g.assets.count { it.id !in keepFor(g) } }
                     ConfirmDialog(
                         stringResource(R.string.resolve_all_2, countLabel(open.size, R.plurals.count_groups)),
@@ -249,6 +271,15 @@ private fun details(a: AssetDto): String {
         a.fileCreatedAt.take(10).ifBlank { null },
     ).joinToString(Strings.str(R.string.list_separator_wide))
 }
+
+@Composable
+private fun ForGoodDialog(count: Int, onDismiss: () -> Unit, onConfirm: () -> Unit) = ConfirmDialog(
+    stringResource(R.string.delete_permanently_2, countLabel(count, R.plurals.count_items)),
+    stringResource(R.string.they_ll_be_removed_from_the_server),
+    stringResource(R.string.lock_delete),
+    onDismiss = onDismiss,
+    onConfirm = onConfirm,
+)
 
 /** Fallback when the server gives no suggestion: the biggest file. */
 private fun bestOf(assets: List<AssetDto>): AssetDto =
