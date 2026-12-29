@@ -31,6 +31,11 @@ class PhoneCopiesTest {
         assertEquals(Stays.NOT_ON_SERVER, PhoneCopies.judge(true, "sha", has(id = ""), "a"))
     }
 
+    /** The note that it is backed up goes when the server says it isn't, and only then: an edited photo's note is needed to stack it. */
+    @Test fun onlyTheServersNoTakesTheNoteAway() {
+        assertEquals(setOf(Stays.NOT_ON_SERVER, Stays.SERVER_TRASH), Stays.entries.filter { it.notBackedUp }.toSet())
+    }
+
     @Test fun aPhotoOnlyOnThePhoneMustBeTheOneOnScreen() {
         assertTrue(PhoneCopies.sameAsShown("a.jpg", 5, 9, "a.jpg", 5, 9))
         assertFalse(PhoneCopies.sameAsShown("b.jpg", 5, 9, "a.jpg", 5, 9))

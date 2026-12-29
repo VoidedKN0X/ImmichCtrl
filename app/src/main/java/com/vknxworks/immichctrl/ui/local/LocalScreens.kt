@@ -205,6 +205,7 @@ fun FreeUpSpaceScreen() {
                     context, c.backupDb, session.client, session.account.key,
                     FreeUpOptions(FreeUpSpace.cutoff(olderThan), keepFavorites, keepAlbums, keepPhotos, keepVideos),
                 ) { progress = it }
+                if (plan?.stays.orEmpty().any { it.notBackedUp }) c.local.changed()
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (e: Throwable) {
@@ -311,11 +312,11 @@ fun FreeUpSpaceScreen() {
                 var bytes = 0L
                 val stays = ArrayList<Stays>()
                 // Android's confirmation can't take thousands at once; go in batches.
-                val client = c.sessions.active.value?.client ?: return@launch
+                val session = c.sessions.active.value ?: return@launch
                 for (batch in p.copies.chunked(500)) {
                     // The review may be a while ago: asked again just before they go.
                     val check = try {
-                        PhoneCopies.still(context, client, batch)
+                        PhoneCopies.still(context, c.backupDb, session.client, session.account.key, batch)
                     } catch (e: kotlinx.coroutines.CancellationException) {
                         throw e
                     } catch (e: Throwable) {

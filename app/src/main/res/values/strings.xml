@@ -199,7 +199,7 @@
     <string name="counting">Counting…</string>
     <string name="everything_is_backed_up">Everything is backed up</string>
     <string name="to_back_up">%1$s to back up</string>
-    <string name="of_on_the_server">%1$s of %2$s on the server</string>
+    <string name="of_backed_up">%1$s of %2$s backed up</string>
     <string name="back_up_now">Back up now</string>
     <string name="backups_may_stop_in_the_background">Backups may stop in the background</string>
     <string name="battery_optimisation_is_on">Battery optimisation is on</string>

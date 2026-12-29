@@ -199,7 +199,7 @@
     <string name="counting">Tellen…</string>
     <string name="everything_is_backed_up">Alles is geback-upt</string>
     <string name="to_back_up">%1$s te back-uppen</string>
-    <string name="of_on_the_server">%1$s van %2$s op de server</string>
+    <string name="of_backed_up">%1$s van %2$s geback-upt</string>
     <string name="back_up_now">Nu back-uppen</string>
     <string name="backups_may_stop_in_the_background">Back-ups kunnen op de achtergrond stoppen</string>
     <string name="battery_optimisation_is_on">Batterijoptimalisatie staat aan</string>

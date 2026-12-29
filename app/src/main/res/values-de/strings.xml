@@ -196,7 +196,7 @@
     <string name="counting">Wird gezählt…</string>
     <string name="everything_is_backed_up">Alles ist gesichert</string>
     <string name="to_back_up">%1$s zu sichern</string>
-    <string name="of_on_the_server">%1$s von %2$s auf dem Server</string>
+    <string name="of_backed_up">%1$s von %2$s gesichert</string>
     <string name="back_up_now">Jetzt sichern</string>
     <string name="backups_may_stop_in_the_background">Sicherungen können im Hintergrund stoppen</string>
     <string name="battery_optimisation_is_on">Akkuoptimierung ist an</string>

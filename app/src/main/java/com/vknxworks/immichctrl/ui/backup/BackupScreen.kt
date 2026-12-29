@@ -209,7 +209,7 @@ fun BackupScreen() {
                         )
                         if (cnt != null && (settings.backupAlbums.isNotEmpty() || settings.backupEverything)) {
                             Text(
-                                stringResource(R.string.of_on_the_server, "%,d".format(cnt.done), "%,d".format(cnt.total)),
+                                stringResource(R.string.of_backed_up, "%,d".format(cnt.done), "%,d".format(cnt.total)),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )

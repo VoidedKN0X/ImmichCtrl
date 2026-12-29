@@ -18,6 +18,10 @@ enum class Stays(val text: Int) {
     UNREADABLE(R.string.stays_unreadable),
     /** Deleting a photo that isn't backed up: it's no longer the one that was on screen. */
     NOT_AS_SHOWN(R.string.stays_not_as_shown),
+    ;
+
+    /** The server itself said that it doesn't have the photo safely: the note that it is backed up goes, so the next backup looks at it again. */
+    val notBackedUp: Boolean get() = this == NOT_ON_SERVER || this == SERVER_TRASH
 }
 
 /** A phone photo the server has, by the checksum of the file as it is now. */
@@ -54,6 +58,7 @@ object PhoneCopies {
             for (item in batch) {
                 val sha1 = hashes[item]
                 val why = judge(db.isDone(records, item), sha1, answers[item.id.toString()], wanted[item.id])
+                if (why != null && why.notBackedUp) db.forget(account, listOf(item.id))
                 if (why == null && sha1 != null) safe += CheckedCopy(item, sha1) else stays += why ?: Stays.UNREADABLE
             }
         }
@@ -61,14 +66,18 @@ object PhoneCopies {
     }
 
     /** What is still true of [copies] some time after [check]: unchanged on the phone, and still on the server. */
-    suspend fun still(context: Context, client: ImmichClient, copies: List<CheckedCopy>): PhoneCheck = withContext(Dispatchers.IO) {
+    suspend fun still(context: Context, db: BackupDb, client: ImmichClient, account: String, copies: List<CheckedCopy>): PhoneCheck = withContext(Dispatchers.IO) {
         val now = LocalMedia.itemsByIds(context, copies.map { it.item.id }).associateBy { it.id }
         val here = copies.filter { it.item.id in now }
         val (same, changed) = here.partition { now[it.item.id]!!.size == it.item.size && now[it.item.id]!!.modifiedMs == it.item.modifiedMs }
         val answers = same.chunked(100).flatMap { b -> client.uploadCheck(b.map { it.item.id.toString() to it.sha1 }).results }.associateBy { it.id }
         val safe = ArrayList<CheckedCopy>()
         val stays = changed.mapTo(ArrayList()) { Stays.CHANGED }
-        for (c in same) judge(true, c.sha1, answers[c.item.id.toString()], null)?.let { stays += it } ?: safe.add(c)
+        for (c in same) {
+            val why = judge(true, c.sha1, answers[c.item.id.toString()], null)
+            if (why != null && why.notBackedUp) db.forget(account, listOf(c.item.id))
+            if (why == null) safe += c else stays += why
+        }
         PhoneCheck(safe, stays)
     }
 
