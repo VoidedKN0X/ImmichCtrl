@@ -1,4 +1,7 @@
 package com.vknxworks.immichctrl.ui.photos
+import androidx.compose.material3.TimeInput
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDataType
 import androidx.compose.ui.autofill.ContentDataType
@@ -70,17 +73,19 @@ fun DateTimeDialog(initial: LocalDateTime, onDismiss: () -> Unit, onPick: (Strin
     var step by remember { mutableStateOf(0) }
     val dateState = rememberDatePickerState(initialSelectedDateMillis = initial.toLocalDate().atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli())
     val timeState = rememberTimePickerState(initialHour = initial.hour, initialMinute = initial.minute, is24Hour = true)
+    val low = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() } < 480.dp
     if (step == 0) {
         DatePickerDialog(
             onDismissRequest = onDismiss,
             confirmButton = { TextButton(onClick = { step = 1 }) { Text(stringResource(R.string.lock_next)) } },
             dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.lock_cancel)) } },
-        ) { DatePicker(dateState) }
+        ) { DatePicker(dateState, Modifier.verticalScroll(rememberScrollState())) }
     } else {
         CtrlAlertDialog(
             onDismissRequest = onDismiss,
             title = { Text(stringResource(R.string.time_taken)) },
-            text = { TimePicker(timeState, layoutType = TimePickerLayoutType.Vertical) },
+            // A clock doesn't fit a low window (a phone on its side), and a swipe on it turns its hand instead of scrolling.
+            text = { if (low) TimeInput(timeState) else TimePicker(timeState, layoutType = TimePickerLayoutType.Vertical) },
             confirmButton = {
                 TextButton(onClick = {
                     val date = Instant.ofEpochMilli(dateState.selectedDateMillis ?: 0L).atZone(ZoneOffset.UTC).toLocalDate()
