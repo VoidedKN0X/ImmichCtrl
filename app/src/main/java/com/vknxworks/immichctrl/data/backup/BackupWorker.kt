@@ -281,6 +281,9 @@ class BackupWorker(context: Context, params: WorkerParameters) : CoroutineWorker
                     record(item, copy, r?.assetId, fresh = false)
                     continue
                 }
+                // The server doesn't have it, whatever was noted before. Without the note it is tried again until it's there,
+                // also when this upload fails.
+                if (c.backupDb.isDone(done, item)) c.backupDb.forget(accountKey, listOf(item.id))
                 toUpload += item to sha
             }
             // Up to [parallel] uploads at once; each reports how it ended and the results are recorded afterwards.
