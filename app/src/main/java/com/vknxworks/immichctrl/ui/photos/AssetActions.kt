@@ -601,7 +601,7 @@ fun SelectionBar(
 @Composable
 private fun BarAction(icon: ImageVector, label: String, busy: Boolean = false, onClick: () -> Unit) {
     IconButton(onClick = onClick, enabled = !busy) {
-        if (busy) CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp) else Icon(icon, label)
+        if (busy) AskingIcon(24.dp) else Icon(icon, label)
     }
 }
 

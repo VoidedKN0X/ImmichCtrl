@@ -1,5 +1,7 @@
 package com.vknxworks.immichctrl.ui.photos
 
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -7,8 +9,15 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import com.vknxworks.immichctrl.AppContainer
+import com.vknxworks.immichctrl.R
 import com.vknxworks.immichctrl.container
 import com.vknxworks.immichctrl.ui.components.friendlyMessage
 import com.vknxworks.immichctrl.ui.components.toast
@@ -58,4 +67,11 @@ fun rememberTrashCheck(): TrashCheck {
     val c = LocalContext.current.container
     val scope = rememberCoroutineScope()
     return remember(c, scope) { TrashCheck(c, scope) }
+}
+
+/** In a button's place while the server is asked. */
+@Composable
+fun AskingIcon(size: Dp) {
+    val loading = stringResource(R.string.loading)
+    CircularProgressIndicator(Modifier.size(size).semantics { contentDescription = loading }, strokeWidth = 2.dp)
 }

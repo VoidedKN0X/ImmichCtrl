@@ -26,7 +26,6 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.outlined.DoneAll
 import androidx.compose.material.icons.outlined.FilterNone
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -66,6 +65,7 @@ import com.vknxworks.immichctrl.ui.components.countLabel
 import com.vknxworks.immichctrl.ui.components.formatBytes
 import com.vknxworks.immichctrl.ui.components.rememberLoader
 import com.vknxworks.immichctrl.ui.components.runTask
+import com.vknxworks.immichctrl.ui.photos.AskingIcon
 import com.vknxworks.immichctrl.ui.photos.rememberTrashCheck
 import com.vknxworks.immichctrl.ui.theme.Gutter
 import androidx.compose.ui.res.stringResource
@@ -133,7 +133,7 @@ fun DuplicatesScreen() {
                         },
                         enabled = !trashCheck.asking,
                     ) {
-                        if (trashCheck.asking) CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
+                        if (trashCheck.asking) AskingIcon(24.dp)
                         else Icon(Icons.Outlined.DoneAll, stringResource(R.string.resolve_all))
                     }
                 }

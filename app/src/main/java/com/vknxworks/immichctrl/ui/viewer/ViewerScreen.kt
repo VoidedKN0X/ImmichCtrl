@@ -137,6 +137,7 @@ import com.vknxworks.immichctrl.ui.photos.setFavorite
 import com.vknxworks.immichctrl.ui.photos.setLocation
 import com.vknxworks.immichctrl.ui.photos.setVisibility
 import com.vknxworks.immichctrl.ui.photos.shareLink
+import com.vknxworks.immichctrl.ui.photos.AskingIcon
 import com.vknxworks.immichctrl.ui.photos.rememberTrashCheck
 import com.vknxworks.immichctrl.ui.photos.trash
 import com.vknxworks.immichctrl.data.api.forGood
@@ -580,6 +581,6 @@ fun ViewerScreen(sourceKey: String, startIndex: Int, startId: String) {
 @Composable
 private fun IslandAction(icon: ImageVector, label: String, busy: Boolean = false, onClick: () -> Unit) {
     IconButton(onClick = onClick, enabled = !busy) {
-        if (busy) CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp) else Icon(icon, label, Modifier.size(22.dp))
+        if (busy) AskingIcon(22.dp) else Icon(icon, label, Modifier.size(22.dp))
     }
 }
