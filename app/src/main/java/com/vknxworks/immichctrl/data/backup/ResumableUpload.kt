@@ -12,7 +12,6 @@ import com.vknxworks.immichctrl.data.api.WebPageException
 import com.vknxworks.immichctrl.data.api.isAtLeast
 import java.io.InputStream
 import java.time.Instant
-import java.util.Base64
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaType
@@ -59,7 +58,7 @@ internal class ResumableUpload(
     private var asked = false
     private var limits: UploadLimits? = null
 
-    /** Null: not in parts here, so the file has to go in one go. */
+    /** [sha1] in Base64, as LocalMedia.sha1 gives it. Null: not in parts here, so the file has to go in one go. */
     suspend fun send(name: String, size: Long, takenMs: Long, modifiedMs: Long, favorite: Boolean, sha1: String, read: () -> InputStream?): UploadResultDto? {
         if (size < FROM || !isAtLeast(client.version, 4, 0)) return null
         val limit = askLimits() ?: return null
@@ -150,12 +149,11 @@ internal class ResumableUpload(
     }
 
     private suspend fun start(name: String, size: Long, takenMs: Long, modifiedMs: Long, favorite: Boolean, sha1: String): Response {
-        val digest = Base64.getEncoder().encodeToString(sha1.chunked(2).map { it.toInt(16).toByte() }.toByteArray())
         val about = "original-file-name=${headerText(name)}, file-created-at=\"${Instant.ofEpochMilli(takenMs)}\", " +
             "file-modified-at=\"${Instant.ofEpochMilli(modifiedMs)}\", is-favorite=${if (favorite) "?1" else "?0"}"
         return execute(
             client.request(client.url("/uploads"))
-                .header("Repr-Digest", "sha=:$digest:")
+                .header("Repr-Digest", "sha=:$sha1:")
                 .header("X-Immich-Asset-Data", about)
                 .header("Upload-Length", size.toString())
                 .header("Upload-Complete", "?0")

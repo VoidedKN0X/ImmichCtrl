@@ -41,7 +41,8 @@ class ResumableUploadTest {
     }
 
     private val sha = MessageDigest.getInstance("SHA-1").let { d -> val b = ByteArray(1 shl 16); val s = Phone(); while (true) { val n = s.read(b, 0, b.size); if (n < 0) break; d.update(b, 0, n) }; d.digest() }
-    private val shaHex = sha.joinToString("") { "%02x".format(it) }
+    /** In the form the backup has it: LocalMedia.sha1 gives Base64. */
+    private val shaText = Base64.getEncoder().encodeToString(sha)
 
     private val kept = HashMap<String, Any?>()
     private val prefs: SharedPreferences = run {
@@ -97,7 +98,7 @@ class ResumableUploadTest {
 
     private fun send(s: Server, version: String? = "4.0.1", length: Long = size, read: () -> InputStream? = { Phone(length) }) = runBlocking {
         val c = ImmichClient("http://127.0.0.1:1", "t", AuthType.PASSWORD, OkHttpClient()).also { it.version = version }
-        ResumableUpload(c, prefs, "me", { s.run(it) }, { "text" }).send("video.mp4", length, 0, 0, false, shaHex, read)
+        ResumableUpload(c, prefs, "me", { s.run(it) }, { "text" }).send("video.mp4", length, 0, 0, false, shaText, read)
     }
 
     @Test fun inParts() {
@@ -124,7 +125,7 @@ class ResumableUploadTest {
         assertEquals("created", send(s)!!.status)
         assertEquals(listOf("OPTIONS", "GET", "PATCH 70 ?1"), s.heard)
         // Finished, and the answer didn't come: never noted without asking whether it's there.
-        kept["me/$shaHex"] = "$id|${System.currentTimeMillis()}"
+        kept["me/$shaText"] = "$id|${System.currentTimeMillis()}"
         assertEquals(ServerCopy.ASK, ServerAnswers.ofUpload(send(s)!!))
     }
 
