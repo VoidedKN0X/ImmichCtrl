@@ -62,6 +62,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -86,6 +88,7 @@ import androidx.compose.ui.unit.dp
 import com.vknxworks.immichctrl.data.api.Asset
 import com.vknxworks.immichctrl.data.settings.GroupBy
 import com.vknxworks.immichctrl.data.timeline.AssetSource
+import com.vknxworks.immichctrl.data.timeline.TimelineSource
 import com.vknxworks.immichctrl.data.timeline.PagedSource
 import com.vknxworks.immichctrl.data.timeline.SourceState
 import com.vknxworks.immichctrl.ui.components.AssetThumb
@@ -246,7 +249,22 @@ fun AssetGrid(
     // A loaded month has other rows than its grey ones, and more of them. The list by itself then keeps the number of the row
     // when its first row is gone, or has moved by more than about a hundred rows (it looks no further), and that number is
     // months away: what is shown stays where it was, and under a held handle its share of the grid.
-    val lastItems = remember(source, state) { arrayOf(gridItems) }
+    val lastItems = remember(source, state) { arrayOf(emptyList<GridItem>()) }
+
+    // A timeline that starts anew (Android ended the app, a new sign-in) has only grey months, and the number the list kept
+    // is a row years away. So the place is kept by month too, and the list stands there until the user moves it.
+    var place by rememberSaveable(stateSaver = GridPlace.Saver) { mutableStateOf(null) }
+    val moved = remember(source, state) { booleanArrayOf(false) }
+    LaunchedEffect(source, state) {
+        snapshotFlow { Triple(state.firstVisibleItemIndex, state.isScrollInProgress || fastScroll.dragging || dragAnchor != null, currentItems) }
+            .collect { (index, moving, items) ->
+                if (items.isEmpty()) return@collect
+                // At the very top there is no place to keep; the tab "Photos" goes there without scrolling.
+                if (moving || index == 0) moved[0] = true
+                if (moved[0]) place = source.shows?.let { placeOf(it, items, index - headerCount) }
+            }
+    }
+
     SideEffect {
         val old = lastItems[0]
         if (old === gridItems) return@SideEffect
@@ -256,6 +274,8 @@ fun AssetGrid(
             fastScroll.dragging -> fastScroll.row(gridItems.size)
             // Nothing moves on purpose under a finger that is selecting.
             dragAnchor != null -> null
+            !moved[0] && !state.isScrollInProgress ->
+                place?.takeIf { it.shows == source.shows }?.let { placeRow(gridItems, it) }?.takeIf { it != first }
             else -> heldRow(old, gridItems, first)
         }
         row ?: return@SideEffect
@@ -619,12 +639,52 @@ internal fun heldRow(old: List<GridItem>, new: List<GridItem>, first: Int): Int?
     val top = (first downTo 0).firstOrNull { old[it] is MonthHeader } ?: return null
     val now = new.indexOfFirst { it.key == old[top].key }
     if (now < 0) return null
-    fun rows(list: List<GridItem>, from: Int): Int {
-        var n = from + 1
-        while (n < list.size && list[n] !is MonthHeader) n++
-        return n - from
+    return now + (first - top) * monthRows(new, now) / monthRows(old, top)
+}
+
+/** How many rows the month has whose header is at [top]. */
+private fun monthRows(items: List<GridItem>, top: Int): Int {
+    var n = top + 1
+    while (n < items.size && items[n] !is MonthHeader) n++
+    return n - top
+}
+
+/** Where a timeline stands: in which month ("2025-05"), and how far into its rows (0 to 1). [shows]: see [AssetSource.shows]. */
+internal data class GridPlace(val shows: Int, val month: String, val part: Float) {
+    companion object {
+        val Saver = listSaver<GridPlace?, Any>(
+            save = { p -> if (p == null) emptyList() else listOf(p.shows, p.month, p.part) },
+            restore = { l -> if (l.size == 3) GridPlace(l[0] as Int, l[1] as String, l[2] as Float) else null },
+        )
     }
-    return now + (first - top) * rows(new, now) / rows(old, top)
+}
+
+/** "2025-05", whether the month comes from the server, its copy or this phone. */
+private fun monthOf(header: MonthHeader): String? =
+    TimelineSource.monthOf(header.key.removePrefix("m:").removePrefix("local-"))?.toString()
+
+/** The place of row [first], or null above the first month. */
+internal fun placeOf(shows: Int, items: List<GridItem>, first: Int): GridPlace? {
+    if (first !in items.indices) return null
+    val top = (first downTo 0).firstOrNull { items[it] is MonthHeader } ?: return null
+    val month = monthOf(items[top] as MonthHeader) ?: return null
+    return GridPlace(shows, month, (first - top) / monthRows(items, top).toFloat())
+}
+
+/** The row at [place]. When its month is gone: the start of the nearest older one; null when there is none. */
+internal fun placeRow(items: List<GridItem>, place: GridPlace): Int? {
+    var older: Int? = null
+    var olderMonth = ""
+    items.forEachIndexed { i, item ->
+        if (item !is MonthHeader) return@forEachIndexed
+        val month = monthOf(item) ?: return@forEachIndexed
+        if (month == place.month) return i + (place.part * monthRows(items, i)).roundToInt().coerceAtMost(monthRows(items, i) - 1)
+        if (month < place.month && month > olderMonth) {
+            older = i
+            olderMonth = month
+        }
+    }
+    return older
 }
 
 private val FastThumbHeight = 48.dp

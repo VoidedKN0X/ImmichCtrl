@@ -54,6 +54,9 @@ sealed interface SourceState {
 
 /** Everything a grid and the full-screen viewer need from a set of assets. */
 abstract class AssetSource(val key: String, protected val scope: CoroutineScope) {
+    /** For a timeline: a checksum of whose it is and what it shows, in which order. A place in it means nothing in another. */
+    open val shows: Int? = null
+
     var buckets by mutableStateOf<List<Bucket>>(emptyList())
         protected set
     var state by mutableStateOf<SourceState>(SourceState.Loading)
@@ -157,6 +160,9 @@ abstract class AssetSource(val key: String, protected val scope: CoroutineScope)
     protected fun Throwable.readable(): String = friendlyMessage()
 }
 
+/** See [AssetSource.shows]. From the text: it has to be the same number again after Android ended the app. */
+internal fun showsOf(account: String?, key: String, query: TimelineQuery): Int = "$account $key $query".hashCode()
+
 /**
  * The server's timeline for a filter (all photos, an album, a person, favourites, archive, trash...).
  * With [local], photos on this phone that aren't backed up yet are merged into their months, and
@@ -170,7 +176,10 @@ class TimelineSource(
     scope: CoroutineScope,
     private val local: (suspend () -> LocalSnapshot)? = null,
     private val sync: SyncEngine? = null,
+    account: String? = null,
 ) : AssetSource(key, scope) {
+    override val shows: Int = showsOf(account, key, query)
+
     /** The synced copy this timeline is drawn from right now; null while it comes from the server's buckets. */
     @Volatile private var db: SyncDb? = null
 

@@ -68,7 +68,7 @@ fun rememberTimeline(key: String, query: TimelineQuery, withLocal: Boolean = fal
         val account = c.sessions.active.value?.account?.key
         // Never the sign-in of another account: this one is still drawn for a moment while they change.
         val client = { c.sessions.active.value?.takeIf { it.account.key == account }?.client ?: first }
-        TimelineSource(key, client, query, scope, local = if (withLocal) suspend { c.local.snapshot() } else null, sync = c.sync)
+        TimelineSource(key, client, query, scope, local = if (withLocal) suspend { c.local.snapshot() } else null, sync = c.sync, account = account)
     }
 }
 
