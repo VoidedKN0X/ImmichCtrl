@@ -10,6 +10,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.DialogProperties
 import com.vknxworks.immichctrl.ui.theme.islandTrack
 import com.vknxworks.immichctrl.ui.theme.islandBar
 import com.vknxworks.immichctrl.ui.theme.islandInset
@@ -454,7 +455,9 @@ fun CtrlAlertDialog(
     androidx.compose.material3.AlertDialog(
         onDismissRequest = onDismissRequest,
         confirmButton = confirmButton,
-        modifier = modifier.border(1.dp, CtrlColors.CardBorder, CtrlShapes.Hero),
+        modifier = (if (low) modifier.padding(horizontal = 16.dp) else modifier).border(1.dp, CtrlColors.CardBorder, CtrlShapes.Hero),
+        // Wider on a low screen: more of the text is in sight, and a button's words stay together.
+        properties = DialogProperties(usePlatformDefaultWidth = !low),
         dismissButton = dismissButton,
         icon = icon.takeUnless { low },
         title = title.takeUnless { low },
