@@ -53,6 +53,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -241,6 +242,22 @@ fun AssetGrid(
     val longPressMs = LocalViewConfiguration.current.longPressTimeoutMillis
 
     val fastScroll = remember { FastScroll() }
+
+    // A loaded month has other rows than its grey ones, and more of them. The list by itself keeps the number of the row
+    // then, which after a jump is months away: what is shown stays where it was, and under a held handle its share of the grid.
+    val lastItems = remember(source, state) { arrayOf(gridItems) }
+    SideEffect {
+        val old = lastItems[0]
+        if (old === gridItems) return@SideEffect
+        lastItems[0] = gridItems
+        val row = when {
+            fastScroll.dragging -> fastScroll.row(gridItems.size)
+            // Nothing moves on purpose under a finger that is selecting, nor in a list that is moving.
+            dragAnchor != null || state.isScrollInProgress -> null
+            else -> heldRow(old, gridItems, state.firstVisibleItemIndex - headerCount)
+        }
+        row?.let { state.requestScrollToItem(headerCount + it) }
+    }
 
     val content: @Composable () -> Unit = {
         when (val s = source.state) {
@@ -512,6 +529,9 @@ private class FastScroll {
     var trackTop = 0f
     var trackPx by mutableIntStateOf(0)
 
+    /** The row the handle stands for while it is dragged. */
+    fun row(total: Int): Int = (fraction * (total - 1)).roundToInt().coerceAtLeast(0)
+
     /** The top of the handle on its track. Read while placing it, not while composing: it changes with every row. */
     fun thumbTop(state: LazyListState, total: Int, headerItems: Int, thumbPx: Float): Float {
         val at = if (dragging) fraction else (state.firstVisibleItemIndex - headerItems).coerceAtLeast(0) / (total - 1).coerceAtLeast(1).toFloat()
@@ -528,13 +548,16 @@ private fun Modifier.fastScrollDrag(fast: FastScroll, total: Int, headerItems: I
     if (total < FAST_SCROLL_MIN) return this
     val density = LocalDensity.current
     val scope = rememberCoroutineScope()
-    return pointerInput(total, headerItems) {
+    // Read anew with each move: were they keys, the drag would end when a month loads.
+    val rows by rememberUpdatedState(total)
+    val headers by rememberUpdatedState(headerItems)
+    return pointerInput(state) {
         val thumbPx = with(density) { FastThumbHeight.toPx() }
         val reachX = with(density) { 40.dp.toPx() }
         val reachY = with(density) { 8.dp.toPx() }
         awaitEachGesture {
             val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-            val top = fast.trackTop + fast.thumbTop(state, total, headerItems, thumbPx)
+            val top = fast.trackTop + fast.thumbTop(state, rows, headers, thumbPx)
             if (!fast.grabbable || !onHandle(down.position, size.width, top, thumbPx, reachX, reachY)) return@awaitEachGesture
             val grab = down.position.y - top
             var last = -1
@@ -552,7 +575,7 @@ private fun Modifier.fastScrollDrag(fast: FastScroll, total: Int, headerItems: I
                     ch.consume()
                     if (!ch.pressed) break
                     fast.fraction = handleFraction(ch.position.y - fast.trackTop - grab, fast.trackPx, thumbPx)
-                    val target = headerItems + (fast.fraction * (total - 1)).roundToInt()
+                    val target = headers + fast.row(rows)
                     if (target != last) {
                         last = target
                         scope.launch { state.scrollToItem(target) }
@@ -563,6 +586,24 @@ private fun Modifier.fastScrollDrag(fast: FastScroll, total: Int, headerItems: I
             }
         }
     }
+}
+
+/**
+ * Where a grid goes that stood at the grey row [first] of [old], once its month has loaded in [new]: as far into the same
+ * month. Null when the list finds its place by itself, because that row is still there.
+ */
+internal fun heldRow(old: List<GridItem>, new: List<GridItem>, first: Int): Int? {
+    val was = old.getOrNull(first) as? PlaceholderRow ?: return null
+    if (new.any { it.key == was.key }) return null
+    val top = (first downTo 0).firstOrNull { old[it] is MonthHeader } ?: return null
+    val now = new.indexOfFirst { it.key == old[top].key }
+    if (now < 0) return null
+    fun rows(list: List<GridItem>, from: Int): Int {
+        var n = from + 1
+        while (n < list.size && list[n] !is MonthHeader) n++
+        return n - from
+    }
+    return now + (first - top) * rows(new, now) / rows(old, top)
 }
 
 private val FastThumbHeight = 48.dp
@@ -621,11 +662,11 @@ private fun GridFastScroller(
     }
     if (dragging) {
         Box(Modifier.fillMaxSize()) {
-            val text = label((fast.fraction * (total - 1)).roundToInt()) ?: "…"
+            val text = label(fast.row(total)) ?: "…"
             Box(
                 Modifier
                     .align(Alignment.TopEnd)
-                    .offset { IntOffset(-with(density) { 52.dp.roundToPx() }, fast.thumbTop(state, total, headerItems, thumbPx).roundToInt() + with(density) { 8.dp.roundToPx() }) }
+                    .offset { IntOffset(-with(density) { 52.dp.roundToPx() }, (fast.trackTop + fast.thumbTop(state, total, headerItems, thumbPx)).roundToInt() + with(density) { 8.dp.roundToPx() }) }
                     .clip(CtrlShapes.Button)
                     .background(CtrlColors.Accent)
                     .padding(horizontal = 16.dp, vertical = 10.dp),

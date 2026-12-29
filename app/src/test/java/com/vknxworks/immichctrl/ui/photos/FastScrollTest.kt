@@ -24,4 +24,29 @@ class FastScrollTest {
         assertEquals(1f, handleFraction(5000f, 1100, 100f), 0f)
         assertEquals(1f, handleFraction(5f, 0, 100f), 0f)
     }
+
+    private fun month(key: String, bucket: Int, loaded: Int = 0, grey: Int = 0): List<GridItem> =
+        listOf<GridItem>(MonthHeader("m:$key", bucket, key)) +
+            List(loaded) { AssetRow("r:$key:$it", bucket, 0, emptyList()) } + List(grey) { PlaceholderRow("p:$key:$it", bucket, 4) }
+
+    @Test fun whatIsShownStaysWhenMonthsLoad() {
+        val old = month("c", 0, grey = 9) + month("b", 1, grey = 9) + month("a", 2, grey = 9)
+        // Half-way in the second month; the first one loads too, and both have three times as many rows then.
+        val new = month("c", 0, loaded = 29) + month("b", 1, loaded = 29) + month("a", 2, grey = 9)
+        val held = heldRow(old, new, 15)!!
+        assertEquals(45, held)
+        assertEquals("r:b:14", new[held].key)
+        // The last grey row goes near the month's end, never into the next one.
+        assertEquals(1, new[heldRow(old, new, 19)!!].bucket)
+    }
+
+    @Test fun aRowThatIsStillThereIsLeftToTheList() {
+        val old = month("c", 0, grey = 9) + month("b", 1, grey = 9)
+        assertEquals(null, heldRow(old, month("c", 0, loaded = 29) + month("b", 1, grey = 9), 15))
+        assertEquals(null, heldRow(old, month("c", 0, loaded = 29) + month("b", 1, grey = 9), 10))
+        // The header above the photos, a month that is gone, nothing at all.
+        assertEquals(null, heldRow(old, old, -1))
+        assertEquals(null, heldRow(old, month("c", 0, grey = 9), 15))
+        assertEquals(null, heldRow(emptyList(), old, 0))
+    }
 }
