@@ -35,6 +35,14 @@ class LocalUploadTest {
         assertLocal { writeLocalFile(Buffer(), 10, "gone.jpg") { null } }
         assertLocal { writeLocalFile(Buffer(), 10, "gone.jpg") { throw FileNotFoundException("gone") } }
         assertLocal { writeLocalFile(Buffer(), 10, "denied.jpg") { throw SecurityException("denied") } }
+        // Anything else too: it would end the whole app otherwise.
+        for (e in listOf(IllegalStateException(), NullPointerException())) {
+            assertLocal { writeLocalFile(Buffer(), 10, "odd.jpg") { throw e } }
+            assertLocal { writeLocalPart(Buffer(), 0, 10, 10, "odd.jpg") { throw e } }
+            val odd = object : java.io.InputStream() { override fun read(): Int = throw e }
+            assertLocal { writeLocalFile(Buffer(), 10, "odd.jpg") { odd } }
+            assertLocal { writeLocalPart(Buffer(), 0, 10, 10, "odd.jpg") { odd } }
+        }
     }
 
     @Test fun readErrorIsALocalProblem() {

@@ -28,7 +28,8 @@ class LocalReadException(message: String, cause: Throwable? = null) : IOExceptio
 
 /**
  * Copies the local file from [open] to [sink], exactly [size] bytes (the length the request announced).
- * Problems on the phone's side throw [LocalReadException]; problems writing to [sink] (the network) stay plain
+ * Problems on the phone's side throw [LocalReadException], whatever they were: anything but an IOException here would
+ * end the whole app, because this runs on a thread of the network library. Problems writing to [sink] (the network) stay plain
  * IOExceptions.
  */
 internal fun writeLocalFile(sink: BufferedSink, size: Long, name: String, open: () -> InputStream?) {
@@ -38,7 +39,7 @@ internal fun writeLocalFile(sink: BufferedSink, size: Long, name: String, open: 
         throw LocalReadException("can't open $name", e)
     } catch (e: SecurityException) {
         throw LocalReadException("no access to $name", e)
-    } catch (e: IllegalArgumentException) {
+    } catch (e: RuntimeException) {
         throw LocalReadException("can't open $name", e)
     } ?: throw LocalReadException("can't open $name")
     input.use { stream ->
@@ -48,6 +49,8 @@ internal fun writeLocalFile(sink: BufferedSink, size: Long, name: String, open: 
             val n = try {
                 stream.read(buffer)
             } catch (e: IOException) {
+                throw LocalReadException("can't read $name", e)
+            } catch (e: RuntimeException) {
                 throw LocalReadException("can't read $name", e)
             }
             if (n < 0) break
@@ -67,7 +70,7 @@ internal fun writeLocalPart(sink: BufferedSink, offset: Long, n: Long, size: Lon
         throw LocalReadException("can't open $name", e)
     } catch (e: SecurityException) {
         throw LocalReadException("no access to $name", e)
-    } catch (e: IllegalArgumentException) {
+    } catch (e: RuntimeException) {
         throw LocalReadException("can't open $name", e)
     } ?: throw LocalReadException("can't open $name")
     input.use { stream ->
@@ -75,6 +78,8 @@ internal fun writeLocalPart(sink: BufferedSink, offset: Long, n: Long, size: Lon
         fun read(most: Long): Int = try {
             stream.read(buffer, 0, minOf(most, buffer.size.toLong()).toInt())
         } catch (e: IOException) {
+            throw LocalReadException("can't read $name", e)
+        } catch (e: RuntimeException) {
             throw LocalReadException("can't read $name", e)
         }
         var toSkip = offset

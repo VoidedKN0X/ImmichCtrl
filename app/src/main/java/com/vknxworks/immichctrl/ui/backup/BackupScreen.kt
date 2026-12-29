@@ -104,6 +104,9 @@ private fun LastTry(last: BackupReport) {
                 style = MaterialTheme.typography.bodyMedium,
                 color = if (why == Why.WAITS_FOR_WIFI) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error,
             )
+            if (why == Why.UNEXPECTED) last.first?.let {
+                Text(stringResource(R.string.first_unexpected, it.name, it.kind), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
         }
     }
 }

@@ -7,6 +7,8 @@ import com.vknxworks.immichctrl.data.api.ApiException
 import com.vknxworks.immichctrl.data.api.BulkIdResultDto
 import com.vknxworks.immichctrl.data.api.WebPageException
 import java.io.IOException
+import java.net.URLDecoder
+import java.net.URLEncoder
 
 /** Why photos stayed behind. [whole]: it ended the run, instead of keeping back single files. */
 enum class Why(@param:StringRes val text: Int, val whole: Boolean = false) {
@@ -17,6 +19,7 @@ enum class Why(@param:StringRes val text: Int, val whole: Boolean = false) {
     REDIRECTED(R.string.why_redirected),
     SERVER_ERROR(R.string.why_server_error),
     UNREADABLE(R.string.why_unreadable),
+    UNEXPECTED(R.string.why_unexpected),
     IN_TRASH(R.string.why_in_trash),
     WAITS_FOR_WIFI(R.string.why_waits_for_wifi),
     NO_CONNECTION(R.string.why_no_connection, whole = true),
@@ -53,29 +56,37 @@ enum class Why(@param:StringRes val text: Int, val whole: Boolean = false) {
     }
 }
 
-/** How the last backup of the chosen albums ended: when, and what kept photos back ([why], with how many). Empty: nothing did. */
-data class BackupReport(val at: Long, val why: Map<Why, Int>) {
+/**
+ * How the last backup of the chosen albums ended: when, and what kept photos back ([why], with how many). Empty: nothing did.
+ * [first]: the first file with an error nobody thought of, and what kind of error.
+ */
+data class BackupReport(val at: Long, val why: Map<Why, Int>, val first: Unexpected? = null) {
     /** Whether the cloud on Photos has to say so: photos in the server's trash and ones that wait for Wi-Fi are as they should be. */
     val trouble: Boolean get() = why.keys.any { it != Why.IN_TRASH && it != Why.WAITS_FOR_WIFI }
 
-    fun encode(): String = "$at;" + why.entries.joinToString(",") { "${it.key.name}=${it.value}" }
+    fun encode(): String = "$at;" + why.entries.joinToString(",") { "${it.key.name}=${it.value}" } +
+        first?.let { ";" + URLEncoder.encode(it.name, "UTF-8") + "=" + it.kind }.orEmpty()
 
     companion object {
         fun decode(text: String?): BackupReport? {
             val at = text?.substringBefore(';')?.toLongOrNull() ?: return null
             val why = LinkedHashMap<Why, Int>()
-            text.substringAfter(';', "").split(',').forEach { part ->
+            val parts = text.split(';')
+            parts.getOrElse(1) { "" }.split(',').forEach { part ->
                 val w = Why.entries.firstOrNull { it.name == part.substringBefore('=') } ?: return@forEach
                 part.substringAfter('=', "").toIntOrNull()?.takeIf { it > 0 }?.let { why[w] = it }
             }
-            return BackupReport(at, why)
+            val first = parts.getOrNull(2)?.split('=')?.takeIf { it.size == 2 }?.let { (name, kind) ->
+                runCatching { Unexpected(URLDecoder.decode(name, "UTF-8"), kind) }.getOrNull()
+            }
+            return BackupReport(at, why, first)
         }
     }
 }
 
 /**
- * The last report of each account, kept so the Backup page can still say it after a restart. Counts and reasons
- * only: no file names and no addresses.
+ * The last report of each account, kept so the Backup page can still say it after a restart. Counts and reasons, and
+ * the name of one file with an unexpected error: no paths and no addresses.
  */
 class BackupReports(private val context: Context) {
     private val prefs get() = context.getSharedPreferences("backup_state", Context.MODE_PRIVATE)
@@ -100,9 +111,22 @@ class BackupReports(private val context: Context) {
 internal fun allFiled(answer: List<BulkIdResultDto>): Boolean =
     answer.all { it.success || it.error == "duplicate" || it.error == "no_permission" || it.error == "not_found" }
 
+/** A file whose backup ended in an error nobody thought of: its name, and the [kind] of error without its message, which can hold paths and addresses. */
+data class Unexpected(val name: String, val kind: String) {
+    companion object {
+        fun of(name: String, e: Throwable): Unexpected {
+            // The app's own class names are shortened in a release, so the first one that is Android's or Java's.
+            val known = generateSequence<Class<*>>(e.javaClass) { it.superclass }.firstOrNull { it.name.startsWith("java.") || it.name.startsWith("android.") }
+            return Unexpected(name, (known ?: Exception::class.java).simpleName)
+        }
+    }
+}
+
 /** Counts, during one run, what keeps files back. */
 class BackupTally {
     private val counts = LinkedHashMap<Why, Int>()
+    private var first: Unexpected? = null
+    private var inARow = 0
 
     /** What ended the run early, if anything did; the first reason counts. */
     val ended: Why? get() = counts.keys.firstOrNull { it.whole }
@@ -112,6 +136,21 @@ class BackupTally {
         if (n <= 0 || (why.whole && ended != null)) return
         counts[why] = (counts[why] ?: 0) + n
     }
+
+    /**
+     * The upload of [name] ended in an error nobody thought of. It is tried again next time, and the others go on. True:
+     * the run has to end here, because it was the third in a row, so it isn't the file.
+     */
+    @Synchronized
+    fun unexpected(name: String, e: Throwable): Boolean {
+        add(Why.UNEXPECTED)
+        if (first == null) first = Unexpected.of(name, e)
+        return ++inARow >= IN_A_ROW
+    }
+
+    /** The upload of a file ended in something else. */
+    @Synchronized
+    fun expected() { inARow = 0 }
 
     /**
      * After a round of uploads: [lost] ended the uploads, [check] is what asking the server about [unsure] files
@@ -136,7 +175,7 @@ class BackupTally {
     val kept: Map<Why, Int> get() = counts.filterKeys { it != Why.WAITS_FOR_WIFI }
 
     @Synchronized
-    fun report(at: Long) = BackupReport(at, LinkedHashMap(counts))
+    fun report(at: Long) = BackupReport(at, LinkedHashMap(counts), first)
 
     /** Files the server or the phone kept back, for the notification. In the server's trash and waiting for Wi-Fi aren't failures. */
     @get:Synchronized
@@ -144,4 +183,8 @@ class BackupTally {
 
     @get:Synchronized
     val inTrash: Int get() = counts[Why.IN_TRASH] ?: 0
+
+    private companion object {
+        const val IN_A_ROW = 3
+    }
 }

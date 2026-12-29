@@ -50,6 +50,42 @@ class BackupReportTest {
         assertEquals(mapOf(Why.REFUSED to 2), BackupReport.decode("7;SOMETHING_NEW=1,REFUSED=2,TOO_LARGE=x,UNREADABLE=-1")!!.why)
     }
 
+    /** Five files, the second one ends in an error nobody thought of: it is said, and nothing ends. */
+    @Test fun anUnexpectedErrorOnlyKeepsItsOwnFile() {
+        val tally = BackupTally()
+        tally.expected()
+        assertFalse(tally.unexpected("a;b=ü,1.jpg", NumberFormatException("For input string: \"/storage/emulated/0/x\"")))
+        repeat(3) { tally.expected() }
+        assertNull(tally.ended)
+        assertEquals(1, tally.failed)
+        assertEquals(mapOf(Why.UNEXPECTED to 1), tally.news)
+        val report = tally.report(7)
+        assertEquals(Unexpected("a;b=ü,1.jpg", "NumberFormatException"), report.first)
+        assertTrue(report.trouble)
+        assertFalse(report.encode(), "storage" in report.encode())
+        assertEquals(report, BackupReport.decode(report.encode()))
+    }
+
+    @Test fun threeUnexpectedErrorsInARowEndTheRun() {
+        val tally = BackupTally()
+        assertFalse(tally.unexpected("1.jpg", IllegalStateException()))
+        assertFalse(tally.unexpected("2.jpg", IllegalStateException()))
+        tally.expected()
+        assertFalse(tally.unexpected("3.jpg", IllegalStateException()))
+        assertFalse(tally.unexpected("4.jpg", IllegalStateException()))
+        assertTrue(tally.unexpected("5.jpg", IllegalStateException()))
+        tally.afterUploads(lost = Why.OTHER, check = null, unsure = 0)
+        assertEquals(mapOf(Why.UNEXPECTED to 5, Why.OTHER to 1), tally.report(0).why)
+        assertEquals("1.jpg", tally.report(0).first!!.name)
+    }
+
+    /** A class of the app's own has a shortened name in a release: Java's or Android's above it is told. */
+    @Test fun theKindOfErrorIsOneThatCanBeLookedUp() {
+        class Own : IllegalStateException()
+        assertEquals("IllegalStateException", Unexpected.of("a.jpg", Own()).kind)
+        assertEquals("NullPointerException", Unexpected.of("a.jpg", NullPointerException()).kind)
+    }
+
     @Test fun theFirstReasonThatEndedTheRunCounts() {
         val tally = BackupTally()
         assertNull(tally.ended)

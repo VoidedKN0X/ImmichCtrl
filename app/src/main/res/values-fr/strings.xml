@@ -1136,6 +1136,8 @@
     <string name="why_redirected">le serveur a renvoyé l\'envoi vers une autre adresse. Vérifiez l\'adresse du serveur dans ImmichCtrl.</string>
     <string name="why_server_error">erreur du serveur.</string>
     <string name="why_unreadable">illisibles sur ce téléphone.</string>
+    <string name="why_unexpected">une erreur inattendue.</string>
+    <string name="first_unexpected">D\'abord : %1$s (%2$s). La prochaine sauvegarde réessaiera.</string>
     <string name="why_in_trash">dans la corbeille du serveur. Restaurez-les là-bas.</string>
     <string name="why_waits_for_wifi">en attente du Wi-Fi.</string>
     <string name="why_no_connection">La connexion au serveur a été perdue. ImmichCtrl réessaie tout seul.</string>

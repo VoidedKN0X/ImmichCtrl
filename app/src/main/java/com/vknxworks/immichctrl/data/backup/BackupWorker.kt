@@ -298,14 +298,19 @@ class BackupWorker(context: Context, params: WorkerParameters) : CoroutineWorker
                                     val result = inParts.send(item.name, item.size, item.takenMs, item.modifiedMs, item.isFavorite, sha) { LocalMedia.open(applicationContext, item.uri) }
                                         ?: upload(client, item.name, item.mime, item.size, item.takenMs, item.modifiedMs, item.isFavorite,
                                         item.durationMs, sha, deviceAssetId = "${item.id}-${item.size}") { LocalMedia.open(applicationContext, item.uri) }
+                                    tally.expected()
                                     Outcome.Done(item, result.id, sha, ServerAnswers.ofUpload(result))
+                                } catch (e: kotlinx.coroutines.CancellationException) {
+                                    throw e
                                 } catch (e: ApiException) {
+                                    tally.expected()
                                     val why = Why.of(e)
                                     if (why.whole) {
                                         lost.set(true)
                                         Outcome.Lost(why)
                                     } else Outcome.Failed(why)
                                 } catch (e: IOException) {
+                                    tally.expected()
                                     if (LocalReadException.isCause(e)) {
                                         // The file on the phone couldn't be read (deleted, moved, changed size):
                                         // this one fails, the rest of the backup goes on.
@@ -314,6 +319,13 @@ class BackupWorker(context: Context, params: WorkerParameters) : CoroutineWorker
                                     // Lost the connection: try again later, keeping what's done.
                                     lost.set(true)
                                     Outcome.Lost(Why.of(e))
+                                } catch (e: Exception) {
+                                    // Nobody thought of this one. It must not keep all the files after it from being
+                                    // backed up, at the same place every time.
+                                    if (tally.unexpected(item.name, e)) {
+                                        lost.set(true)
+                                        Outcome.Lost(Why.OTHER)
+                                    } else Outcome.Counted
                                 }
                             }
                         }
@@ -347,7 +359,7 @@ class BackupWorker(context: Context, params: WorkerParameters) : CoroutineWorker
                         else -> record(o.item, o.copy, o.id, fresh = true)
                     }
                     is Outcome.Failed -> tally.add(o.why)
-                    is Outcome.Lost, Outcome.NotTried -> Unit
+                    is Outcome.Lost, Outcome.Counted, Outcome.NotTried -> Unit
                 }
             }
             // The edited photo itself is safe by now, whatever comes of this.
@@ -380,6 +392,8 @@ class BackupWorker(context: Context, params: WorkerParameters) : CoroutineWorker
         data class Done(val item: LocalItem, val id: String, val sha: String, val copy: ServerCopy) : Outcome
         data class Failed(val why: Why) : Outcome
         data class Lost(val why: Why) : Outcome
+        /** Stays behind, and is counted already. */
+        data object Counted : Outcome
         data object NotTried : Outcome
     }
 
@@ -495,10 +509,14 @@ class BackupWorker(context: Context, params: WorkerParameters) : CoroutineWorker
                 val mime = mimeFor(f.name)
                 val taken = withContext(Dispatchers.IO) { exifTakenMs(f) } ?: f.lastModified()
                 val res = upload(client, f.name, mime, f.length(), taken, f.lastModified(), false, 0, sha, deviceAssetId = "shared-$sha") { f.inputStream() }
+                tally.expected()
                 ids += res.id
                 f.delete()
                 f.parentFile?.takeIf { it.listFiles().isNullOrEmpty() }?.delete()
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
             } catch (e: ApiException) {
+                tally.expected()
                 // Won't be retried: don't leave the copy of the photo behind in the app's cache.
                 f.delete()
                 f.parentFile?.takeIf { it.listFiles().isNullOrEmpty() }?.delete()
@@ -508,7 +526,16 @@ class BackupWorker(context: Context, params: WorkerParameters) : CoroutineWorker
                 // The copy can't be read: retrying won't help, so it counts as failed and is removed.
                 f.delete()
                 f.parentFile?.takeIf { it.listFiles().isNullOrEmpty() }?.delete()
+                tally.expected()
                 tally.add(Why.UNREADABLE)
+            } catch (e: Exception) {
+                // Nobody thought of this one: the others still go up. Like the others that fail, it isn't retried.
+                f.delete()
+                f.parentFile?.takeIf { it.listFiles().isNullOrEmpty() }?.delete()
+                if (tally.unexpected(f.name, e)) {
+                    tally.add(Why.OTHER)
+                    deleteSharedCopies() // Without them, the ones left are passed over.
+                }
             }
         }
         val filed = try {
