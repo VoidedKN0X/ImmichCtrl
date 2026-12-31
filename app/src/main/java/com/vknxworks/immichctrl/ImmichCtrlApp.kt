@@ -47,7 +47,7 @@ class ImmichCtrlApp : Application(), SingletonImageLoader.Factory {
     override fun newImageLoader(context: PlatformContext): ImageLoader {
         return ImageLoader.Builder(context)
             .components {
-                add(OkHttpNetworkFetcherFactory(callFactory = { container.http }))
+                add(OkHttpNetworkFetcherFactory(callFactory = { container.pictures }))
                 add(AnimatedImageDecoder.Factory())
                 // Thumbnails for videos stored on the phone or saved offline.
                 add(VideoFrameDecoder.Factory())

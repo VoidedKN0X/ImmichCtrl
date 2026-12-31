@@ -246,7 +246,7 @@ fun LibraryScreen() {
                         modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
                         shape = CtrlShapes.Field, colors = ctrlFieldColors(),
                     )
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         AlbumFilter.entries.forEach { f ->
                             FilterChip(selected = filter == f, onClick = { filter = f }, label = { Text(f.label) })
                         }
@@ -325,7 +325,7 @@ private fun AlbumRow(a: AlbumDto, onClick: () -> Unit) {
             RemoteImage(a.albumThumbnailAssetId?.let { c.api.thumbnailUrl(it) }, Modifier.fillMaxSize(), placeholderIcon = Icons.Outlined.PhotoAlbum)
         }
         Column(Modifier.weight(1f).padding(start = 14.dp)) {
-            Text(a.albumName.ifBlank { Strings.str(R.string.untitled) }, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(a.albumName.ifBlank { Strings.str(R.string.untitled) }, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium), maxLines = if (largeText()) 4 else 1, overflow = TextOverflow.Ellipsis)
             Text(
                 listOfNotNull(
                     countLabel(a.assetCount, R.plurals.count_items),
@@ -334,7 +334,7 @@ private fun AlbumRow(a: AlbumDto, onClick: () -> Unit) {
                 ).joinToString(Strings.str(R.string.list_separator_wide)),
                 style = CtrlType.Mono,
                 color = CtrlColors.Muted,
-                maxLines = 1, overflow = TextOverflow.Ellipsis,
+                maxLines = if (largeText()) 4 else 1, overflow = TextOverflow.Ellipsis,
             )
         }
         if (a.isPinned == true) Icon(Icons.Outlined.PushPin, stringResource(R.string.pinned), Modifier.padding(horizontal = 10.dp).size(18.dp), tint = CtrlColors.AccentText)
@@ -368,10 +368,22 @@ private fun LazyGridScope.fullWidth(key: String, content: @Composable () -> Unit
     item(key = key, span = { GridItemSpan(maxLineSpan) }) { content() }
 }
 
+/** From here on words no longer fit into half a screen, nor a line of an album's into one. */
+@Composable
+internal fun largeText() = androidx.compose.ui.platform.LocalDensity.current.fontScale >= 1.5f
+
 private class Tile(val icon: ImageVector, val label: String, val onClick: () -> Unit)
 
 @Composable
 private fun TileRow(a: Tile, b: Tile?) {
+    // At large text a tile has the whole width: half of it breaks "Papierkorb" in the middle of the word.
+    if (largeText()) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            TileView(a, Modifier.fillMaxWidth())
+            if (b != null) TileView(b, Modifier.fillMaxWidth())
+        }
+        return
+    }
     // Both tiles of a row as tall as the taller one (a label wraps to two lines at large text).
     Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         TileView(a, Modifier.weight(1f).fillMaxHeight())
@@ -393,7 +405,7 @@ private fun TileView(t: Tile, modifier: Modifier) {
     ) {
         Icon(t.icon, null, Modifier.size(20.dp), tint = CtrlColors.AccentText)
         Spacer(Modifier.width(12.dp))
-        Text(t.label, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium), maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Text(t.label, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium), maxLines = 4, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -409,10 +421,14 @@ fun AlbumCard(a: AlbumDto, onClick: () -> Unit) {
     ) {
         Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(16.dp))) {
             RemoteImage(
-                a.albumThumbnailAssetId?.let { c.api.thumbnailUrl(it, "preview") },
+                a.albumThumbnailAssetId?.let { c.api.thumbnailUrl(it) },
                 Modifier.fillMaxSize(),
                 placeholderIcon = Icons.Outlined.PhotoAlbum,
             )
+            // The large one is drawn over the small one, which is there much sooner.
+            a.albumThumbnailAssetId?.let {
+                coil3.compose.AsyncImage(c.api.thumbnailUrl(it, "preview"), null, Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
+            }
             if (a.isPinned == true) Icon(
                 Icons.Outlined.PushPin, stringResource(R.string.pinned),
                 Modifier.align(Alignment.TopEnd).padding(8.dp).background(CtrlColors.Surface, CircleShape).padding(6.dp).size(16.dp),
@@ -422,7 +438,7 @@ fun AlbumCard(a: AlbumDto, onClick: () -> Unit) {
         Text(
             a.albumName.ifBlank { Strings.str(R.string.untitled) },
             style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
-            maxLines = 1,
+            maxLines = if (largeText()) 4 else 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(top = 10.dp, start = 8.dp, end = 8.dp),
         )
@@ -434,7 +450,7 @@ fun AlbumCard(a: AlbumDto, onClick: () -> Unit) {
             ).joinToString(Strings.str(R.string.list_separator_wide)),
             style = CtrlType.Mono,
             color = CtrlColors.Muted,
-            maxLines = 1,
+            maxLines = if (largeText()) 4 else 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(start = 8.dp, end = 8.dp, top = 2.dp, bottom = 8.dp),
         )

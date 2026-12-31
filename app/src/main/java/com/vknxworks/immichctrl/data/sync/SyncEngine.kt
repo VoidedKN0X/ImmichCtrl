@@ -39,7 +39,7 @@ import java.util.concurrent.atomic.AtomicBoolean
  * month. Servers without the sync stream (or API-key sign-ins, which the server doesn't allow it for)
  * keep using the timeline buckets.
  */
-class SyncEngine(private val context: Context, private val scope: CoroutineScope) {
+class SyncEngine(private val context: Context, private val scope: CoroutineScope, private val picturesFirst: suspend () -> Unit) {
 
     sealed interface Status {
         /** No account, or not checked yet. */
@@ -331,6 +331,7 @@ class SyncEngine(private val context: Context, private val scope: CoroutineScope
             .build()
         var serverReset = false
         var received = 0L
+        picturesFirst()
         val call = client.http.newCall(req)
         val resp = client.execute(call)
         // Reading the stream blocks; when the sync is stopped (account switch, sign-out), cancelling the call

@@ -1,5 +1,10 @@
 package com.vknxworks.immichctrl.ui.viewer
 
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import com.vknxworks.immichctrl.ui.components.WhileOnScreen
 import android.content.ContentValues
 import android.content.Context
@@ -186,7 +191,12 @@ fun TrimScreen(assetId: String, localUri: String?, name: String?, takenMs: Long)
                 onPlayer = { p, on -> player = if (on) p else null },
             )
         }
-        Column(Modifier.fillMaxWidth().padding(horizontal = Gutter, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        // On its side, or with large text, these can be higher than the screen: they scroll, and the video keeps a strip above them.
+        val most = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() - 210.dp }.coerceAtLeast(120.dp)
+        Column(
+            Modifier.fillMaxWidth().heightIn(max = most).verticalScroll(rememberScrollState()).padding(horizontal = Gutter, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
             val busy = work
             if (busy != null) {
                 Text(busy.label, style = MaterialTheme.typography.bodyLarge)

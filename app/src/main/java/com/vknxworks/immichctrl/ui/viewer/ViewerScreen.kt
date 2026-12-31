@@ -76,6 +76,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -181,6 +182,8 @@ fun ViewerScreen(sourceKey: String, startIndex: Int, startId: String) {
     }.value.orEmpty()
     var chrome by remember { mutableStateOf(true) }
     var zoomed by remember { mutableStateOf(false) }
+    // The photos whose large picture has come.
+    val largeThere = remember { mutableStateMapOf<String, Unit>() }
     var info by remember { mutableStateOf(false) }
     var more by remember { mutableStateOf(false) }
     var pickAlbum by remember { mutableStateOf(false) }
@@ -276,6 +279,9 @@ fun ViewerScreen(sourceKey: String, startIndex: Int, startId: String) {
                             onDismiss = { nav.back() },
                             onSwipeUp = { info = true },
                             onZoomChange = { zoomed = it },
+                            // The photo on the screen first, then the ones beside it.
+                            large = page == pager.currentPage || pageAsset == null || pageAsset.isVideo || pageAsset.id in largeThere,
+                            onLarge = { largeThere[(base ?: a).id] = Unit },
                         )
                         val motion = a.livePhotoVideoId
                         if (motion != null && playLive && pager.settledPage == page) {

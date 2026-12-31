@@ -165,7 +165,7 @@ fun AdminScreen() {
     open?.let { q ->
         val label = queueLabels[q.name]?.let { Strings.str(it) } ?: q.name
         ModalBottomSheet(onDismissRequest = { open = null }, containerColor = MaterialTheme.colorScheme.surfaceContainer, shape = CtrlShapes.Sheet) {
-            Column(Modifier.navigationBarsPadding().padding(bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(0.dp)) {
+            Column(Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(0.dp)) {
                 SheetTitle(label)
                 fun act(done: String, block: suspend () -> Unit) {
                     open = null

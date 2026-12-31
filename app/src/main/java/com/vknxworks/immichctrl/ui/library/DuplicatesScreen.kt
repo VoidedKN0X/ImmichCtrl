@@ -258,23 +258,28 @@ private fun DuplicateGroup(
                         details(a),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 2, overflow = TextOverflow.Ellipsis,
+                        maxLines = if (largeText()) 5 else 2, overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
         }
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = Gutter, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            val trash = g.assets.size - keep.size
+        val trash = g.assets.size - keep.size
+        val words = @Composable { m: Modifier ->
             Text(
                 if (keep.isEmpty()) stringResource(R.string.pick_at_least_one_to_keep) else stringResource(R.string.keep_trash, keep.size, trash),
                 style = MaterialTheme.typography.bodySmall,
                 color = if (keep.isEmpty()) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.weight(1f),
+                modifier = m,
             )
-            TextButton(onClick = onKeepAll) { Text(stringResource(R.string.not_duplicates)) }
+        }
+        val large = largeText()
+        if (large) words(Modifier.padding(start = Gutter, end = Gutter, top = 6.dp))
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = Gutter, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (!large) words(Modifier.weight(1f))
+            TextButton(onClick = onKeepAll, modifier = if (large) Modifier.weight(1f) else Modifier) { Text(stringResource(R.string.not_duplicates)) }
             PillButton(stringResource(R.string.resolve), onClick = onResolve, enabled = keep.isNotEmpty() && !asking)
         }
     }

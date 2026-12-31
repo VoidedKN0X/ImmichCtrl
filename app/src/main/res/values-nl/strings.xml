@@ -1261,6 +1261,7 @@
     <string name="group_invite">Iemand uitnodigen</string>
     <string name="group_invite_sent">%1$s is uitgenodigd</string>
     <string name="group_nobody_left">Iedereen op deze server zit in je groep of is uitgenodigd.</string>
+    <string name="partner_nobody_left">Er is niemand anders op deze server met wie je kunt delen.</string>
     <string name="group_leave">Groep verlaten</string>
     <string name="group_leave_q">Deze groep verlaten?</string>
     <string name="group_leave_text">Je mensen en hun namen blijven van jou. Mensen die jullie delen worden gesplitst. Om opnieuw te delen moet je weer worden uitgenodigd.</string>

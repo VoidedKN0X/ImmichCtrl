@@ -56,6 +56,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.input.ImeAction
@@ -120,7 +121,7 @@ fun SearchScreen() {
                     value = text,
                     onValueChange = { text = it },
                     placeholder = {
-                        Text(if (mode == Mode.SMART) stringResource(R.string.search_photos_e_g_dog_on_a_beach) else stringResource(R.string.search_by, mode.label.lowercase()))
+                        Text(if (mode == Mode.SMART) stringResource(R.string.search_photos_e_g_dog_on_a_beach) else stringResource(R.string.search_by, mode.label.let { if (LocalConfiguration.current.locales[0].language == "de") it else it.lowercase() }))
                     },
                     leadingIcon = { Icon(Icons.Outlined.Search, null, Modifier.size(20.dp)) },
                     trailingIcon = {
@@ -183,7 +184,7 @@ fun SearchScreen() {
             }
         }
         // Tapping Search again goes back to the first results; the search itself stays.
-        val resultsState = androidx.compose.foundation.lazy.rememberLazyListState()
+        val resultsState = com.vknxworks.immichctrl.ui.photos.rememberListWithRowsAhead()
         com.vknxworks.immichctrl.ui.nav.ScrollToTopOnReselect(com.vknxworks.immichctrl.ui.nav.SearchRoute, resultsState)
         SourceGrid(
             source,

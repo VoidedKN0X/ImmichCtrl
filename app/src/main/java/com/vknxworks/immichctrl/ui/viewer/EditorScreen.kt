@@ -4,11 +4,15 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -196,10 +200,13 @@ private fun Editor(asset: AssetDto, size: PhotoSize?, start: Look) {
         }
     }
 
+    val large = com.vknxworks.immichctrl.ui.library.largeText()
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = { nav.back() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.lock_cancel), tint = Color.White) }
-            Text(stringResource(R.string.edit), style = MaterialTheme.typography.titleLarge, color = Color.White, modifier = Modifier.weight(1f))
+            // At large text the two buttons need the whole line.
+            if (large) Spacer(Modifier.weight(1f))
+            else Text(stringResource(R.string.edit), style = MaterialTheme.typography.titleLarge, color = Color.White, modifier = Modifier.weight(1f))
             TextButton(onClick = {
                 look = Look(); aspect = null
             }, enabled = ready) { Text(stringResource(R.string.revert), color = if (ready) Color.White else Color.White.copy(alpha = 0.38f)) }
@@ -213,7 +220,7 @@ private fun Editor(asset: AssetDto, size: PhotoSize?, start: Look) {
             Modifier.weight(1f),
             actionLabel = stringResource(R.string.retry),
             onAction = { failed = false },
-        ) else BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
+        ) else BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 24.dp, vertical = if (large) 12.dp else 24.dp), contentAlignment = Alignment.Center) {
             val density = LocalDensity.current
             val boxW = with(density) { maxWidth.toPx() }
             val boxH = with(density) { maxHeight.toPx() }
@@ -223,7 +230,7 @@ private fun Editor(asset: AssetDto, size: PhotoSize?, start: Look) {
             Box(Modifier.size(wDp, hDp), contentAlignment = Alignment.Center) {
                 // The unedited photo, drawn at its own shape, mirrored then turned to match.
                 AsyncImage(
-                    model = c.api.url("/assets/${asset.id}/thumbnail", "size" to "preview", "edited" to false).toString(),
+                    model = com.vknxworks.immichctrl.ui.components.openedImageModel(c.api.url("/assets/${asset.id}/thumbnail", "size" to "preview", "edited" to false).toString()),
                     contentDescription = null,
                     contentScale = ContentScale.FillBounds,
                     onSuccess = { if (it.result.image.height > 0) seen = it.result.image.width.toFloat() / it.result.image.height else failed = true },
@@ -247,15 +254,16 @@ private fun Editor(asset: AssetDto, size: PhotoSize?, start: Look) {
             listOf<Pair<Float?, String>>(null to Strings.str(R.string.free), ratio to Strings.str(R.string.original), 1f to Strings.str(R.string.square), (4f / 3f) to "4:3", (3f / 4f) to "3:4", (16f / 9f) to "16:9", (9f / 16f) to "9:16")
                 .forEach { (a, label) -> FilterChip(aspect == a, onClick = { applyAspect(a) }, label = { Text(label) }, enabled = ready) }
         }
-        Row(
-            Modifier.fillMaxWidth().navigationBarsPadding().padding(bottom = 12.dp),
-            horizontalArrangement = Arrangement.SpaceEvenly,
-        ) {
+        val tools = @Composable {
             ToolButton(Icons.Outlined.RotateLeft, stringResource(R.string.turn_left), ready) { rotate(-90) }
             ToolButton(Icons.Outlined.RotateRight, stringResource(R.string.turn_right), ready) { rotate(90) }
             ToolButton(Icons.Outlined.Flip, stringResource(R.string.mirror), ready) { flip() }
             if (size != null) ToolButton(Icons.Outlined.RestartAlt, stringResource(R.string.reset_crop), ready) { look = look.copy(crop = Crop()); aspect = null }
         }
+        val below = Modifier.fillMaxWidth().navigationBarsPadding().padding(bottom = 12.dp)
+        // Four labels don't fit beside each other at large text: they go on in a second line.
+        if (large) FlowRow(below, horizontalArrangement = Arrangement.SpaceEvenly, verticalArrangement = Arrangement.spacedBy(12.dp)) { tools() }
+        else Row(below, horizontalArrangement = Arrangement.SpaceEvenly) { tools() }
     }
 }
 
@@ -265,7 +273,7 @@ private fun ToolButton(icon: androidx.compose.ui.graphics.vector.ImageVector, la
         IconButton(onClick = onClick, enabled = enabled, modifier = Modifier.background(Color.White.copy(alpha = 0.12f), com.vknxworks.immichctrl.ui.theme.CtrlShapes.Control)) {
             Icon(icon, label, tint = if (enabled) Color.White else Color.White.copy(alpha = 0.38f))
         }
-        Text(label, style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.8f), modifier = Modifier.padding(top = 4.dp))
+        Text(label, style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.8f), textAlign = TextAlign.Center, modifier = Modifier.padding(top = 4.dp).widthIn(max = 150.dp))
     }
 }
 

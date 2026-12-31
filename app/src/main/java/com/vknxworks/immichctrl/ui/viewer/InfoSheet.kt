@@ -106,7 +106,7 @@ fun InfoSheet(asset: Asset, onDismiss: () -> Unit, onEditDate: () -> Unit = {}, 
 /** What's known about a photo that's only on this phone. */
 @Composable
 private fun LocalInfo(asset: Asset) {
-    Column(Modifier.navigationBarsPadding().padding(bottom = 16.dp)) {
+    Column(Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 16.dp)) {
         SheetTitle(stringResource(R.string.details), stringResource(R.string.only_on_this_phone_not_backed_up))
         val local = asset.localDateTime
         InfoRow(Icons.Outlined.CalendarToday, longDate(local.toLocalDate()), local.format(DateTimeFormatter.ofPattern("HH:mm")))

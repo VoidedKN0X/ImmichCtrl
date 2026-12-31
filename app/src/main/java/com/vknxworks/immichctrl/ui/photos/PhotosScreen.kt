@@ -113,7 +113,7 @@ fun PhotosScreen() {
         if (!backingUp) keptBack = settings.backupEnabled && runCatching { c.backup.keptBack() }.getOrDefault(false)
     }
 
-    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+    val listState = rememberListWithRowsAhead()
     com.vknxworks.immichctrl.ui.nav.ScrollToTopOnReselect(com.vknxworks.immichctrl.ui.nav.PhotosRoute, listState)
     SourceGrid(
         source = source,

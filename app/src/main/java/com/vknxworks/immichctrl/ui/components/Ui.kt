@@ -54,6 +54,8 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -93,7 +95,7 @@ fun ScreenTopBar(
         Text(
             title,
             style = MaterialTheme.typography.titleLarge,
-            maxLines = 1,
+            maxLines = if (LocalDensity.current.fontScale >= 1.5f) 3 else 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
@@ -218,7 +220,8 @@ fun GroupRow(
     titleColor: Color = MaterialTheme.colorScheme.onSurface,
     showChevron: Boolean = false,
     onClick: (() -> Unit)? = null,
-    subtitleMaxLines: Int = 3,
+    subtitleMaxLines: Int = 10,
+    titleMaxLines: Int = 6,
     trailing: (@Composable () -> Unit)? = null,
 ) {
     Column(Modifier.fillMaxWidth()) {
@@ -238,7 +241,7 @@ fun GroupRow(
                 Spacer(Modifier.width(14.dp))
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(title, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium), color = titleColor, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(title, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium), color = titleColor, maxLines = titleMaxLines, overflow = TextOverflow.Ellipsis)
                 if (!subtitle.isNullOrBlank()) {
                     Text(
                         subtitle,
@@ -268,7 +271,7 @@ fun GroupSwitch(
     enabled: Boolean = true,
     onChange: (Boolean) -> Unit,
 ) {
-    GroupRow(title, subtitle, icon, onClick = if (enabled) ({ onChange(!checked) }) else null, subtitleMaxLines = Int.MAX_VALUE) {
+    GroupRow(title, subtitle, icon, onClick = if (enabled) ({ onChange(!checked) }) else null, subtitleMaxLines = Int.MAX_VALUE, titleMaxLines = Int.MAX_VALUE) {
         CtrlSwitch(checked, onCheckedChange = onChange, enabled = enabled)
     }
 }
@@ -351,7 +354,7 @@ fun PillButton(
             Icon(icon, null, Modifier.size(20.dp))
             Spacer(Modifier.width(10.dp))
         }
-        Text(text, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(text, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold), textAlign = TextAlign.Center, maxLines = 4, overflow = TextOverflow.Ellipsis)
     }
 }
 

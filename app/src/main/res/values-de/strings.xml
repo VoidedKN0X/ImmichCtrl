@@ -1245,6 +1245,7 @@
     <string name="group_invite">Jemanden einladen</string>
     <string name="group_invite_sent">%1$s ist eingeladen</string>
     <string name="group_nobody_left">Alle auf diesem Server sind in deiner Gruppe oder eingeladen.</string>
+    <string name="partner_nobody_left">Auf diesem Server gibt es sonst niemanden, mit dem du teilen kannst.</string>
     <string name="group_leave">Gruppe verlassen</string>
     <string name="group_leave_q">Diese Gruppe verlassen?</string>
     <string name="group_leave_text">Deine Personen und ihre Namen bleiben dir. Geteilte Personen werden getrennt. Um wieder zu teilen, musst du neu eingeladen werden.</string>

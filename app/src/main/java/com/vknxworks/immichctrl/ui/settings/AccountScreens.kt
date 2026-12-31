@@ -368,7 +368,7 @@ fun ApiKeysScreen() {
 
     menuFor?.let { k ->
         ModalBottomSheet(onDismissRequest = { menuFor = null }, containerColor = MaterialTheme.colorScheme.surfaceContainer, shape = CtrlShapes.Sheet) {
-            Column(Modifier.navigationBarsPadding().padding(bottom = 8.dp)) {
+            Column(Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 8.dp)) {
                 SheetTitle(k.name.ifBlank { stringResource(R.string.api_key_unnamed) }, permissionsLabel(k.permissions))
                 ActionItem(Icons.Outlined.Edit, stringResource(R.string.rename)) { menuFor = null; renaming = k }
                 ActionItem(Icons.Outlined.Tune, stringResource(R.string.api_key_change_permissions)) { menuFor = null; permissionsFor = k }
@@ -496,7 +496,7 @@ private fun ApiKeyEditor(
         containerColor = MaterialTheme.colorScheme.surfaceContainer,
         shape = CtrlShapes.Sheet,
     ) {
-        Column(Modifier.fillMaxWidth().navigationBarsPadding()) {
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding()) {
             SheetTitle(title, if (askName) null else initialName.ifBlank { null })
             if (askName) {
                 OutlinedTextField(

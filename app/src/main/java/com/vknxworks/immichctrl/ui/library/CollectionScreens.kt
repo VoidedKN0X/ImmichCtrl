@@ -363,7 +363,7 @@ fun SharedLinksScreen() {
     open?.let { l ->
         val url = Exporter.sharedLinkUrl(c.api, c.serverConfig.collectAsStateWithLifecycle().value.externalDomain, l.key, l.slug)
         ModalBottomSheet(onDismissRequest = { open = null }, containerColor = MaterialTheme.colorScheme.surfaceContainer, shape = CtrlShapes.Sheet) {
-            Column(Modifier.navigationBarsPadding().padding(bottom = 8.dp)) {
+            Column(Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 8.dp)) {
                 SheetTitle(l.album?.albumName ?: countLabel(l.assets.size, R.plurals.count_photos), url)
                 ActionItem(Icons.Outlined.ContentCopy, stringResource(R.string.copy_link)) {
                     // Anyone with the link can see the photos: keep it out of clipboard previews and history.
@@ -463,7 +463,9 @@ fun PartnersScreen() {
                 is Load.Loading -> LoadingView(Modifier.height(160.dp))
                 is Load.Err -> Text(s.message, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(24.dp))
                 is Load.Ok -> LazyColumn(Modifier.navigationBarsPadding(), contentPadding = PaddingValues(bottom = 24.dp)) {
-                    items(s.value.filter { it.id !in existing }, key = { it.id }) { u ->
+                    val others = s.value.filter { it.id !in existing }
+                    if (others.isEmpty()) item { Text(stringResource(R.string.partner_nobody_left), modifier = Modifier.padding(horizontal = 24.dp)) }
+                    items(others, key = { it.id }) { u ->
                         androidx.compose.foundation.layout.Row(
                             Modifier.fillMaxWidth().clickable {
                                 adding = false
@@ -570,7 +572,7 @@ fun TagScreen(id: String, name: String) {
     )
     if (menu) {
         ModalBottomSheet(onDismissRequest = { menu = false }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = MaterialTheme.colorScheme.surfaceContainer, shape = CtrlShapes.Sheet) {
-            Column(Modifier.navigationBarsPadding().padding(bottom = 8.dp)) {
+            Column(Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 8.dp)) {
                 SheetTitle(name)
                 if (com.vknxworks.immichctrl.data.api.isAtLeast(c.api.version, 3, 2)) {
                     ActionItem(androidx.compose.material.icons.Icons.Outlined.Edit, stringResource(R.string.rename)) { menu = false; renaming = true }

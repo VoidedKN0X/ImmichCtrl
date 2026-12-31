@@ -1,5 +1,12 @@
 package com.vknxworks.immichctrl.ui.library
 
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.MutableState
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.ime
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import com.vknxworks.immichctrl.ui.components.ctrlFieldColors
 import com.vknxworks.immichctrl.ui.theme.CtrlShapes
 import androidx.activity.compose.BackHandler
@@ -67,7 +74,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.vknxworks.immichctrl.container
 import com.vknxworks.immichctrl.data.api.ActivityDto
@@ -150,6 +156,8 @@ private fun AlbumContent(a: AlbumDto, onChanged: () -> Unit, onGone: () -> Unit)
     var addMenu by remember { mutableStateOf(false) }
     var sharing by remember { mutableStateOf(false) }
     var activity by remember { mutableStateOf(false) }
+    // A comment begun is still there when its panel was swiped away.
+    val comment = rememberSaveable { mutableStateOf("") }
     var renaming by remember { mutableStateOf(false) }
     var describing by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
@@ -232,7 +240,7 @@ private fun AlbumContent(a: AlbumDto, onChanged: () -> Unit, onGone: () -> Unit)
 
     if (addMenu) {
         ModalBottomSheet(onDismissRequest = { addMenu = false }, containerColor = MaterialTheme.colorScheme.surfaceContainer, shape = CtrlShapes.Sheet) {
-            Column(Modifier.navigationBarsPadding().padding(bottom = 8.dp)) {
+            Column(Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 8.dp)) {
                 SheetTitle(stringResource(R.string.add_to, a.albumName))
                 ActionItem(Icons.Outlined.PhotoLibrary, stringResource(R.string.from_your_immich_library)) { addMenu = false; nav.navigate(PickAssetsRoute(a.id)) }
                 ActionItem(Icons.Outlined.Smartphone, stringResource(R.string.upload_from_this_phone)) {
@@ -369,7 +377,12 @@ private fun AlbumContent(a: AlbumDto, onChanged: () -> Unit, onGone: () -> Unit)
         }
     }
     if (sharing) ShareAlbumSheet(a, onDismiss = { sharing = false }, onChanged = onChanged)
-    if (activity) ActivitySheet(a, onDismiss = { activity = false })
+    if (activity) ActivitySheet(a, comment, onDismiss = { activity = false })
+}
+
+@Composable
+private fun RoleButton(role: String, onClick: () -> Unit) {
+    TextButton(onClick) { Text(stringResource(if (role == "editor") R.string.make_viewer else R.string.make_editor)) }
 }
 
 /** Who the album is shared with, their roles, and adding more people. */
@@ -378,20 +391,22 @@ private fun ShareAlbumSheet(a: AlbumDto, onDismiss: () -> Unit, onChanged: () ->
     val c = LocalContext.current.container
     var adding by remember { mutableStateOf(false) }
     val users = rememberLoader("users") { c.api.users() }
+    // Beside the name at large text the button would leave no room for it: it stands below then.
+    val large = largeText()
     ModalBottomSheet(onDismissRequest = onDismiss, containerColor = MaterialTheme.colorScheme.surfaceContainer, shape = CtrlShapes.Sheet) {
         Column(Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 16.dp)) {
             SheetTitle(stringResource(R.string.shared_with), if (a.members.isEmpty()) stringResource(R.string.only_you_can_see_this_album) else null)
             a.members.forEach { m ->
+                val changeRole = { c.runTask { c.api.setAlbumUserRole(a.id, m.user.id, if (m.role == "editor") "viewer" else "editor"); onChanged() } }
                 Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     UserAvatar(m.user.id, m.user.name, m.user.profileImagePath.isNotBlank(), m.user.profileChangedAt, m.user.avatarColor, Modifier.size(40.dp))
                     Spacer(Modifier.width(14.dp))
                     Column(Modifier.weight(1f)) {
                         Text(m.user.name, style = MaterialTheme.typography.bodyLarge)
                         Text(if (m.role == "editor") stringResource(R.string.can_add_and_remove_photos) else stringResource(R.string.can_view), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        if (large) RoleButton(m.role) { changeRole() }
                     }
-                    TextButton(onClick = {
-                        c.runTask { c.api.setAlbumUserRole(a.id, m.user.id, if (m.role == "editor") "viewer" else "editor"); onChanged() }
-                    }) { Text(if (m.role == "editor") stringResource(R.string.make_viewer) else stringResource(R.string.make_editor)) }
+                    if (!large) RoleButton(m.role) { changeRole() }
                     IconButton(onClick = { c.runTask { c.api.removeAlbumUser(a.id, m.user.id); onChanged() } }) {
                         Icon(Icons.Outlined.Delete, stringResource(R.string.remove, m.user.name))
                     }
@@ -433,18 +448,24 @@ private fun ShareAlbumSheet(a: AlbumDto, onDismiss: () -> Unit, onChanged: () ->
 
 /** Comments and likes on a shared album. */
 @Composable
-private fun ActivitySheet(a: AlbumDto, onDismiss: () -> Unit) {
+private fun ActivitySheet(a: AlbumDto, comment: MutableState<String>, onDismiss: () -> Unit) {
     val c = LocalContext.current.container
     val list = rememberLoader("activity:${a.id}") { c.api.activities(a.id).sortedBy { it.createdAt } }
     // Reading only: nothing to write, like or take away.
     val readOnly = c.settings.settings.collectAsStateWithLifecycle().value.readOnly
-    var text by remember { mutableStateOf("") }
+    var text by comment
     var removing by remember { mutableStateOf<ActivityDto?>(null) }
     val myLike = list.value?.firstOrNull { it.type == "like" && it.assetId == null && it.user.id == c.me }
 
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = MaterialTheme.colorScheme.surfaceContainer, shape = CtrlShapes.Sheet) {
+    // Whole at once: half open, the field stays behind the keyboard.
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = MaterialTheme.colorScheme.surfaceContainer, shape = CtrlShapes.Sheet) {
+        // On its side with the keyboard open there is room for the field only: beside the heading it was a strip without its text.
+        val density = LocalDensity.current
+        val keyboard = WindowInsets.ime
+        val keysOpen by remember(density) { derivedStateOf { keyboard.getBottom(density) > 0 } }
+        val tight = keysOpen && with(density) { LocalWindowInfo.current.containerSize.height.toDp() } < 480.dp
         Column(Modifier.navigationBarsPadding().imePadding()) {
-            Row(Modifier.fillMaxWidth().padding(start = 24.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (!tight) Row(Modifier.fillMaxWidth().padding(start = 24.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.activity), style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
                 if (!readOnly) IconButton(onClick = {
                     c.runTask {
@@ -458,7 +479,7 @@ private fun ActivitySheet(a: AlbumDto, onDismiss: () -> Unit) {
             when (val s = list.state) {
                 is Load.Loading -> Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
                 is Load.Err -> Text(s.message, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(24.dp))
-                is Load.Ok -> LazyColumn(Modifier.heightIn(max = 420.dp), contentPadding = PaddingValues(vertical = 8.dp)) {
+                is Load.Ok -> LazyColumn(Modifier.weight(1f, fill = false).heightIn(max = 420.dp), contentPadding = PaddingValues(vertical = 8.dp)) {
                     if (s.value.isEmpty()) item { Text(stringResource(R.string.no_comments_yet), modifier = Modifier.padding(24.dp), color = MaterialTheme.colorScheme.onSurfaceVariant) }
                     items(s.value, key = { it.id }) { act ->
                         Row(
@@ -478,15 +499,13 @@ private fun ActivitySheet(a: AlbumDto, onDismiss: () -> Unit) {
                                 Text(
                                     if (act.type == "like") stringResource(if (act.assetId == null) R.string.liked_the_album else R.string.liked_a_photo) else act.comment.orEmpty(),
                                     style = MaterialTheme.typography.bodyMedium,
-                                    maxLines = 8,
-                                    overflow = TextOverflow.Ellipsis,
                                 )
                             }
                         }
                     }
                 }
             }
-            if (!readOnly) Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (!readOnly) Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = if (tight) 0.dp else 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 OutlinedTextField(text, { text = it }, placeholder = { Text(stringResource(R.string.say_something)) }, modifier = Modifier.weight(1f), maxLines = 4, shape = CtrlShapes.Field, colors = ctrlFieldColors())
                 IconButton(onClick = {
                     val t = text.trim()

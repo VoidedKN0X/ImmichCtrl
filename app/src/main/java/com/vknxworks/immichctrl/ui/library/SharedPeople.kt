@@ -213,7 +213,7 @@ fun SharePersonSheet(person: PersonDto, onDismiss: () -> Unit, onChanged: () -> 
 private fun RoleSheet(title: String, now: PersonRole?, onDismiss: () -> Unit, onStop: (() -> Unit)?, onPick: (PersonRole) -> Unit) {
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = MaterialTheme.colorScheme.surfaceContainer, shape = CtrlShapes.Sheet) {
         SheetTitle(title)
-        Column(Modifier.navigationBarsPadding().padding(bottom = 24.dp)) {
+        Column(Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 24.dp)) {
             PersonRole.entries.forEach { r ->
                 Text(
                     stringResource(r.labelRes),
