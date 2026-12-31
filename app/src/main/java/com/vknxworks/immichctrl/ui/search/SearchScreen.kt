@@ -184,7 +184,7 @@ fun SearchScreen() {
             }
         }
         // Tapping Search again goes back to the first results; the search itself stays.
-        val resultsState = com.vknxworks.immichctrl.ui.photos.rememberListWithRowsAhead()
+        val resultsState = androidx.compose.foundation.lazy.rememberLazyListState()
         com.vknxworks.immichctrl.ui.nav.ScrollToTopOnReselect(com.vknxworks.immichctrl.ui.nav.SearchRoute, resultsState)
         SourceGrid(
             source,

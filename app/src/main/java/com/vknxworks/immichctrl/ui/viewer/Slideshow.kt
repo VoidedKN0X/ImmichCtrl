@@ -112,7 +112,7 @@ private fun Slide(asset: Asset, playing: Boolean, onVideoEnd: () -> Unit) {
         )
     } else {
         AsyncImage(
-            model = localFile ?: com.vknxworks.immichctrl.ui.components.openedImageModel(c.api.thumbnailUrl(asset.id, "preview", asset.thumbhash?.take(12))),
+            model = localFile ?: c.api.thumbnailUrl(asset.id, "preview", asset.thumbhash?.take(12)),
             contentDescription = null,
             contentScale = ContentScale.Fit,
             modifier = Modifier.fillMaxSize(),

@@ -31,6 +31,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.filled.Check
@@ -99,7 +100,6 @@ import com.vknxworks.immichctrl.ui.components.MessageView
 import com.vknxworks.immichctrl.ui.components.dayLabel
 import com.vknxworks.immichctrl.ui.components.formatClock
 import com.vknxworks.immichctrl.ui.theme.Gutter
-import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -155,7 +155,7 @@ fun AssetGrid(
     onOpen: (index: Int, asset: Asset) -> Unit,
     modifier: Modifier = Modifier,
     groupBy: GroupBy = GroupBy.DAY,
-    state: LazyListState = rememberListWithRowsAhead(),
+    state: LazyListState = rememberLazyListState(),
     topPadding: androidx.compose.ui.unit.Dp = 0.dp,
     /** Keeps the fast scroller's touch strip clear of buttons in a title row above the grid. */
     scrollerTopInset: androidx.compose.ui.unit.Dp = 0.dp,
@@ -177,16 +177,6 @@ fun AssetGrid(
     val haptics = LocalHapticFeedback.current
 
     // Load month buckets as they come near the screen.
-    // One that didn't come is asked again while its grey tiles are on the screen, also when nobody scrolls. Not from the background.
-    val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
-    LaunchedEffect(source, gridItems) {
-        lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {
-            while (true) {
-                delay(MONTH_AGAIN_MS)
-                state.layoutInfo.visibleItemsInfo.mapNotNullTo(HashSet()) { (gridItems.getOrNull(it.index - headerCount) as? PlaceholderRow)?.bucket }.forEach { source.ensureLoaded(it) }
-            }
-        }
-    }
     LaunchedEffect(source, gridItems) {
         snapshotFlow {
             val vis = state.layoutInfo.visibleItemsInfo
@@ -551,9 +541,6 @@ fun SelectMark(selected: Boolean) {
         Box(Modifier.size(22.dp).clip(RoundedCornerShape(7.dp)).background(Color.Black.copy(alpha = 0.25f)).border(2.dp, Color.White, RoundedCornerShape(7.dp)))
     }
 }
-
-/** Longer than a month that didn't come is left alone ([AssetSource.ensureLoaded]). */
-private const val MONTH_AGAIN_MS = 6_000L
 
 /** Fewer rows than this and the grid has no handle to jump with. */
 private const val FAST_SCROLL_MIN = 40

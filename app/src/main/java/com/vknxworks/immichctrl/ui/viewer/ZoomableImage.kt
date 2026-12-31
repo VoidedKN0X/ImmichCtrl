@@ -34,9 +34,6 @@ import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
-import androidx.compose.runtime.key
-import com.vknxworks.immichctrl.ui.components.openedImageModel
-import com.vknxworks.immichctrl.ui.components.rememberPictureRetry
 import com.vknxworks.immichctrl.container
 import com.vknxworks.immichctrl.data.api.Asset
 import com.vknxworks.immichctrl.ui.components.ThumbHash
@@ -57,10 +54,6 @@ fun ZoomableImage(
     onSwipeUp: () -> Unit,
     onZoomChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
-    /** False for the photos beside the one on the screen, until that one is there: only the small picture then. */
-    large: Boolean = true,
-    /** The large picture is there, or it can't come. */
-    onLarge: () -> Unit = {},
 ) {
     val c = LocalContext.current.container
     val scope = rememberCoroutineScope()
@@ -161,39 +154,15 @@ fun ZoomableImage(
         // Photos on this phone (or saved offline) are shown from the file; the rest from the server.
         val localFile = asset.localUri?.takeIf { asset.isLocalOnly || it.startsWith("file:") }
         val isPrivate = asset.visibility == "locked"
-        val hash = asset.thumbhash?.take(12)
-        if (localFile == null) {
-            // The grid's small picture is on the phone already, or comes much sooner.
-            AsyncImage(
-                model = openedImageModel(c.api.thumbnailUrl(asset.id, "thumbnail", hash), isPrivate),
-                contentDescription = null,
-                modifier = Modifier.fillMaxSize(),
-                contentScale = ContentScale.Fit,
-            )
-        }
-        // Once begun it goes on, also when the photo is no longer the one on the screen.
-        val begun = remember(asset.id) { booleanArrayOf(false) }
-        if (large) begun[0] = true
-        if (begun[0]) {
-            val url = localFile ?: c.api.thumbnailUrl(asset.id, "preview", hash)
-            val retry = rememberPictureRetry(url)
-            key(retry.round) {
-                AsyncImage(
-                    model = if (localFile != null) url else openedImageModel(url, isPrivate),
-                    contentDescription = null,
-                    modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.Fit,
-                    onSuccess = { onLarge() },
-                    onError = {
-                        retry.failed(it.result.throwable)
-                        onLarge()
-                    },
-                )
-            }
-        }
+        AsyncImage(
+            model = localFile ?: com.vknxworks.immichctrl.ui.components.privateImageModel(c.api.thumbnailUrl(asset.id, "preview", asset.thumbhash?.take(12)), isPrivate),
+            contentDescription = null,
+            modifier = Modifier.fillMaxSize(),
+            contentScale = ContentScale.Fit,
+        )
         if (wantOriginal && localFile == null) {
             AsyncImage(
-                model = openedImageModel(c.api.originalUrl(asset.id), isPrivate),
+                model = com.vknxworks.immichctrl.ui.components.privateImageModel(c.api.originalUrl(asset.id), isPrivate),
                 contentDescription = null,
                 modifier = Modifier.fillMaxSize(),
                 contentScale = ContentScale.Fit,

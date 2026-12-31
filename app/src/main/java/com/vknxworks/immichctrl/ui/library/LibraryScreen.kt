@@ -421,14 +421,10 @@ fun AlbumCard(a: AlbumDto, onClick: () -> Unit) {
     ) {
         Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(16.dp))) {
             RemoteImage(
-                a.albumThumbnailAssetId?.let { c.api.thumbnailUrl(it) },
+                a.albumThumbnailAssetId?.let { c.api.thumbnailUrl(it, "preview") },
                 Modifier.fillMaxSize(),
                 placeholderIcon = Icons.Outlined.PhotoAlbum,
             )
-            // The large one is drawn over the small one, which is there much sooner.
-            a.albumThumbnailAssetId?.let {
-                coil3.compose.AsyncImage(c.api.thumbnailUrl(it, "preview"), null, Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.Crop)
-            }
             if (a.isPinned == true) Icon(
                 Icons.Outlined.PushPin, stringResource(R.string.pinned),
                 Modifier.align(Alignment.TopEnd).padding(8.dp).background(CtrlColors.Surface, CircleShape).padding(6.dp).size(16.dp),

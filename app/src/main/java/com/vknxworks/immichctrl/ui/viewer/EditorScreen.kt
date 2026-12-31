@@ -230,7 +230,7 @@ private fun Editor(asset: AssetDto, size: PhotoSize?, start: Look) {
             Box(Modifier.size(wDp, hDp), contentAlignment = Alignment.Center) {
                 // The unedited photo, drawn at its own shape, mirrored then turned to match.
                 AsyncImage(
-                    model = com.vknxworks.immichctrl.ui.components.openedImageModel(c.api.url("/assets/${asset.id}/thumbnail", "size" to "preview", "edited" to false).toString()),
+                    model = c.api.url("/assets/${asset.id}/thumbnail", "size" to "preview", "edited" to false).toString(),
                     contentDescription = null,
                     contentScale = ContentScale.FillBounds,
                     onSuccess = { if (it.result.image.height > 0) seen = it.result.image.width.toFloat() / it.result.image.height else failed = true },

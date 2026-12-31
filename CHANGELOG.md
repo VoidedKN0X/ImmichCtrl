@@ -4,6 +4,15 @@ All notable changes to ImmichCtrl. Builds 0.2.5 and earlier were numbered by Git
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
+## v0.23.2 (2026-12-31)
+
+Checked before this release was published, with a made-up Immich server, made-up pictures and builds that can reach nothing but it. **On a Samsung Galaxy S9,** shrunk like the released one: updated from 0.23.1 with the app lock on, where the PIN, the sign-in, a changed setting and the backup state were kept and a wrong PIN was refused; the overview, an opened photo, and a new photo backed up. **On an Android emulator:** the overview, an album, a search, an opened photo, the photo editor and the page to trim a video, each opened and loaded. **Not tried:** a real Immich server, where the fault showed itself.
+
+### Fixed
+- **Pictures are fetched as in 0.23.0 again.** The new way of 0.23.1 made the app slower on a real server, and could leave it at a loading screen. It's taken out whole: the pictures fetched before you get to them, the places of their own, asking again by itself, and closing connections that seem lost. The cause isn't known yet.
+
+The other changes of 0.23.1 stay: menus, panels, questions and the trimming page on a phone on its side, typing there, and large text.
+
 ## v0.23.1 (2026-12-31)
 
 Checked before this release was published, with a made-up Immich server, made-up pictures and builds that can reach nothing but it, shrunk like the released one. The slow pictures this release is about were reported from a phone on a real line; they were not seen again there, but made to happen with the made-up server and a line slowed down on purpose. The times come from a Samsung Galaxy S9, three rounds each unless it says otherwise, 0.23.0 and this version in turns.

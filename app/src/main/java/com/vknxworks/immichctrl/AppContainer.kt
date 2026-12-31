@@ -58,9 +58,6 @@ import kotlinx.coroutines.withTimeoutOrNull
 import java.net.SocketTimeoutException
 import okhttp3.OkHttpClient
 import java.util.concurrent.TimeUnit
-import com.vknxworks.immichctrl.data.net.Heard
-import com.vknxworks.immichctrl.data.net.OldConnections
-import com.vknxworks.immichctrl.data.net.PictureCalls
 
 /** Manual dependency container; one per process. */
 class AppContainer(val context: Context) {
@@ -75,15 +72,11 @@ class AppContainer(val context: Context) {
     /** Address in use (public or home), extra headers and client certificate for the signed-in account. */
     val router = NetworkRouter(context)
 
-    private val heard = Heard()
-
     val http: OkHttpClient = OkHttpClient.Builder()
         .connectTimeout(15, TimeUnit.SECONDS)
         .readTimeout(120, TimeUnit.SECONDS)
         .writeTimeout(300, TimeUnit.SECONDS)
         .retryOnConnectionFailure(true)
-        // Room for all places of the pictures over HTTP/1.1. Kept for a minute: mobile networks forget quiet ones without saying so.
-        .connectionPool(okhttp3.ConnectionPool(PictureCalls.PLACES_SMALL, 1, TimeUnit.MINUTES))
         // TLS 1.2 or newer only.
         .connectionSpecs(com.vknxworks.immichctrl.data.net.TlsPolicy.SPECS)
         .sslSocketFactory(router.sslContext.socketFactory, router.trustManager)
@@ -114,14 +107,9 @@ class AppContainer(val context: Context) {
         }
         // Plain HTTP only to the user's own server (after they chose it), never via a redirect from HTTPS.
         .addNetworkInterceptor(CleartextPolicy.interceptor)
-        .addNetworkInterceptor(heard)
         // Credentials and proxy headers never follow a redirect to another host.
         .addNetworkInterceptor(router.credentialScope)
         .build()
-
-    /** The way of the pictures: their own places, in the order they are needed. */
-    val pictures = PictureCalls(http, heard)
-    private val oldConnections = OldConnections(http, pictures)
 
     val settings = SettingsRepository(context, appScope)
 
@@ -195,7 +183,7 @@ class AppContainer(val context: Context) {
     val live = LiveUpdates(http, appScope)
 
     /** The phone's copy of the timeline, kept up to date with Immich's sync stream. */
-    val sync = SyncEngine(context, appScope) { pictures.goFirst(5_000) }
+    val sync = SyncEngine(context, appScope)
 
     /** Server capabilities for the active account (smart search, map, OAuth...). */
     private val _features = MutableStateFlow(ServerFeaturesDto())
@@ -370,27 +358,16 @@ class AppContainer(val context: Context) {
                 .collect { AdminAlertsWorker.schedule(context, it) }
         }
         appScope.launch(Dispatchers.Main) {
-            oldConnections.watch(context, appScope)
             ProcessLifecycleOwner.get().lifecycle.addObserver(object : DefaultLifecycleObserver {
-                private var inFront = false
-
                 override fun onStart(owner: LifecycleOwner) {
-                    inFront = true
                     sessions.refusedSignIns.appOpened()
-                    appScope.launch(Dispatchers.Main) {
-                        // By itself: closing a dead connection can take long, and the rest doesn't wait for it more than a second.
-                        val drop = appScope.launch(Dispatchers.IO) { runCatching { oldConnections.drop() } }
-                        withTimeoutOrNull(1_000) { drop.join() }
-                        if (!inFront) return@launch
-                        live.setForeground(true)
-                        // Catch up on what changed while the app was away.
-                        sync.requestSync()
-                    }
+                    live.setForeground(true)
+                    // Catch up on what changed while the app was away.
+                    sync.requestSync()
                     appScope.launch { appLock.onForeground() }
                 }
 
                 override fun onStop(owner: LifecycleOwner) {
-                    inFront = false
                     live.setForeground(false)
                     appLock.onBackground()
                 }

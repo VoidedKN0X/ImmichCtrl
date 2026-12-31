@@ -30,7 +30,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.key
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.rememberCoroutineScope
@@ -41,7 +40,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
@@ -57,8 +55,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.text.KeyboardOptions
 import coil3.compose.AsyncImage
-import coil3.request.transitionFactory
-import coil3.network.httpHeaders
 import coil3.BitmapImage
 import com.vknxworks.immichctrl.AppContainer
 import com.vknxworks.immichctrl.container
@@ -94,38 +90,15 @@ fun AssetThumb(
     val c = LocalContext.current.container
     val url = remember(assetId, size, localUri) { localUri ?: c.api.thumbnailUrl(assetId, size, thumbhash?.take(12)) }
     val blur = rememberBlur(thumbhash)
-    val seen = remember(url) { booleanArrayOf(false) }
-    val context = coil3.compose.LocalPlatformContext.current
-    val model = remember(url, isPrivate) {
-        coil3.request.ImageRequest.Builder(context)
-            .data(url)
-            .apply { if (isPrivate) diskCachePolicy(coil3.request.CachePolicy.DISABLED) }
-            // Fades in over the blur only where the blur was seen: a picture that came before its cell did is simply there.
-            .transitionFactory { target, result -> (if (seen[0]) FADE else coil3.transition.Transition.Factory.NONE).create(target, result) }
-            .build()
-    }
-    // The small picture is there long before the large one.
-    val firstUrl = remember(assetId, size, localUri) { if (size == "preview" && localUri == null) c.api.thumbnailUrl(assetId, "thumbnail", thumbhash?.take(12)) else null }
-    val first = firstUrl?.let { privateImageModel(it, isPrivate) }
-    val retry = rememberPictureRetry(url)
-    val firstRetry = rememberPictureRetry(firstUrl)
+    val model = privateImageModel(url, isPrivate)
     val gate = remember(url) { BlurGate() }
     val scope = rememberCoroutineScope()
-    Box(modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh).drawBehind { seen[0] = true }) {
+    Box(modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh)) {
         if (blur != null) {
             // Not drawn any more once the thumbnail covers it completely (see BlurGate).
             Image(blur, null, Modifier.fillMaxSize().drawWithContent { if (!gate.covered) drawContent() }, contentScale = contentScale)
         }
-        if (first != null) key(firstRetry.round) {
-            AsyncImage(
-                model = first,
-                contentDescription = null,
-                modifier = Modifier.fillMaxSize().drawWithContent { if (!gate.covered) drawContent() },
-                contentScale = contentScale,
-                onError = { firstRetry.failed(it.result.throwable) },
-            )
-        }
-        key(retry.round) { AsyncImage(
+        AsyncImage(
             model = model,
             contentDescription = null,
             modifier = Modifier.fillMaxSize().drawWithContent {
@@ -148,18 +121,13 @@ fun AssetThumb(
                 gate.opaque = contentScale == ContentScale.Crop &&
                     (state.result.image as? BitmapImage)?.bitmap?.hasAlpha() == false
             },
-            onError = {
-                gate.restart()
-                retry.failed(it.result.throwable)
-            },
-        ) }
+            onError = { gate.restart() },
+        )
     }
 }
 
 /** The image loader's fade-in for freshly loaded images, in milliseconds. */
 const val THUMB_CROSSFADE_MS = 150
-
-private val FADE = coil3.transition.CrossfadeTransition.Factory(THUMB_CROSSFADE_MS)
 
 /** How long the blur stays drawn under a loaded thumbnail: longer than the image loader's fade-in. */
 private const val BLUR_HOLD_MS = 2L * THUMB_CROSSFADE_MS
@@ -222,21 +190,17 @@ fun RemoteImage(
         // What the image is doing, as the loader reports it: the plain colour shows only while it loads and
         // the icon only when it failed, as before, but without composing the cell a second time for it.
         var phase by remember(url) { mutableIntStateOf(IMAGE_IDLE) }
-        val retry = rememberPictureRetry(url)
         Box(modifier, propagateMinConstraints = true) {
             if (phase == IMAGE_LOADING) Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainer))
-            key(retry.round) { AsyncImage(
+            AsyncImage(
                 model = url,
                 contentDescription = null,
                 modifier = Modifier.fillMaxSize(),
                 contentScale = contentScale,
                 onLoading = { phase = IMAGE_LOADING },
                 onSuccess = { phase = IMAGE_SHOWN },
-                onError = {
-                    phase = IMAGE_FAILED
-                    retry.failed(it.result.throwable)
-                },
-            ) }
+                onError = { phase = IMAGE_FAILED },
+            )
             if (phase == IMAGE_FAILED) fallback()
         }
     }
@@ -462,19 +426,6 @@ fun AssetThumb(asset: com.vknxworks.immichctrl.data.api.Asset, modifier: Modifie
         localUri = if (asset.isLocalOnly || asset.localUri?.startsWith("file:") == true) asset.localUri else null,
         isPrivate = asset.visibility == "locked",
     )
-
-/** The photo that was opened: it goes before the pictures of the grid behind it. */
-@Composable
-fun openedImageModel(url: String, isPrivate: Boolean = false): coil3.request.ImageRequest {
-    val ctx = coil3.compose.LocalPlatformContext.current
-    return remember(url, isPrivate) {
-        coil3.request.ImageRequest.Builder(ctx)
-            .data(url)
-            .httpHeaders(coil3.network.NetworkHeaders.Builder().set(com.vknxworks.immichctrl.data.net.PictureCalls.OPENED, "1").build())
-            .apply { if (isPrivate) diskCachePolicy(coil3.request.CachePolicy.DISABLED) }
-            .build()
-    }
-}
 
 /** Image model for Coil: locked-folder images skip the disk cache, so they're never left on storage. */
 @Composable

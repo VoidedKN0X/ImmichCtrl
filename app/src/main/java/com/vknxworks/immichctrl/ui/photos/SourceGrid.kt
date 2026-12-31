@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.runtime.Composable
@@ -95,7 +96,7 @@ fun SourceGrid(
     canEditAlbum: Boolean = false,
     selectable: Boolean = true,
     groupBy: GroupBy? = null,
-    state: LazyListState = rememberListWithRowsAhead(),
+    state: LazyListState = rememberLazyListState(),
     empty: @Composable () -> Unit = { MessageView(Icons.Outlined.PhotoLibrary, stringResource(R.string.nothing_here_yet)) },
     header: (LazyListScope.() -> Unit)? = null,
 ) {
