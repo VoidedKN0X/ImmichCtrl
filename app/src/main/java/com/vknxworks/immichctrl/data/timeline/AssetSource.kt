@@ -19,6 +19,8 @@ import kotlinx.coroutines.withContext
 import java.time.YearMonth
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
@@ -226,19 +228,30 @@ class TimelineSource(
         listJob = scope.launch {
             try {
                 var d = sync?.dbFor(query)
-                val fresh = try {
-                    fetchBuckets(d)
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Throwable) {
-                    // The copy couldn't be read (account switch, reset): ask the server.
-                    if (d == null) throw e
-                    d = null
-                    client().timeBuckets(query)
+                val (fresh, mine) = coroutineScope {
+                    // Side by side: neither holds up the other.
+                    val phone = local?.let { async { it() } }
+                    // Nothing to show yet and the server has to be asked: meanwhile what is only on this phone.
+                    val early = if (phone != null && d == null && buckets.isEmpty()) launch { phoneOnly(phone.await()) } else null
+                    val list = try {
+                        fetchBuckets(d)
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Throwable) {
+                        // The copy couldn't be read (account switch, reset): ask the server.
+                        if (d == null) {
+                            early?.join()
+                            throw e
+                        }
+                        d = null
+                        client().timeBuckets(query)
+                    }
+                    early?.cancel()
+                    list to phone?.await()
                 }
                 val switched = (db != null) != (d != null)
                 db = d
-                snapshot = local?.invoke() ?: LocalSnapshot()
+                snapshot = mine ?: LocalSnapshot()
                 val old = buckets.associateBy { it.key }
                 val remoteMonths = HashSet<YearMonth>()
                 val next = fresh.filter { it.count > 0 }.map { dto ->
@@ -249,14 +262,8 @@ class TimelineSource(
                     Bucket(dto.timeBucket, monthLabel(dto.timeBucket), dto.count + localCount, if (silent && !switched) prev?.assets else null)
                 }.toMutableList()
                 // Months with photos only on this phone.
-                snapshot.localOnly.filterKeys { it !in remoteMonths }.forEach { (month, items) ->
-                    val key = "local-$month"
-                    next += Bucket(key, monthLabel("$month-01"), items.size, items, remote = false)
-                }
-                if (snapshot.localOnly.isNotEmpty()) {
-                    val desc = query.order != "asc"
-                    next.sortWith(compareBy<Bucket> { monthOf(it.key.removePrefix("local-")) ?: YearMonth.of(1970, 1) }.let { if (desc) it.reversed() else it })
-                }
+                next += phoneMonths(snapshot, remoteMonths)
+                if (snapshot.localOnly.isNotEmpty()) next.sortWith(byMonth())
                 loading.clear()
                 failedAt.clear()
                 buckets = next
@@ -271,6 +278,19 @@ class TimelineSource(
                 refreshing = false
             }
         }
+    }
+
+    private fun phoneMonths(of: LocalSnapshot, except: Set<YearMonth> = emptySet()): List<Bucket> =
+        of.localOnly.filterKeys { it !in except }.map { (month, items) -> Bucket("local-$month", monthLabel("$month-01"), items.size, items, remote = false) }
+
+    private fun byMonth(): Comparator<Bucket> =
+        compareBy<Bucket> { monthOf(it.key.removePrefix("local-")) ?: YearMonth.of(1970, 1) }.let { if (query.order != "asc") it.reversed() else it }
+
+    /** The months with photos only on this phone, until the server's list is there; [state] goes on saying that it isn't. */
+    private fun phoneOnly(phone: LocalSnapshot) {
+        if (buckets.isNotEmpty()) return
+        snapshot = phone
+        buckets = phoneMonths(phone).sortedWith(byMonth())
     }
 
     override fun ensureLoaded(index: Int) {

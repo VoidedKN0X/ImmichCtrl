@@ -7,6 +7,7 @@ import com.vknxworks.immichctrl.data.api.ApiJson
 import com.vknxworks.immichctrl.data.api.AuthType
 import com.vknxworks.immichctrl.data.api.ImmichClient
 import com.vknxworks.immichctrl.data.api.TimelineQuery
+import com.vknxworks.immichctrl.data.api.majorVersion
 import com.vknxworks.immichctrl.data.api.obj
 import com.vknxworks.immichctrl.data.api.serverVersion
 import com.vknxworks.immichctrl.data.auth.ActiveSession
@@ -62,6 +63,8 @@ class SyncEngine(private val context: Context, private val scope: CoroutineScope
     @Volatile private var session: ActiveSession? = null
     @Volatile private var db: SyncDb? = null
     @Volatile private var proto: Int = 0
+    /** The server's version was asked, so [proto] is the one to sync with. Until then the copy is only shown. */
+    @Volatile private var asked = false
     private var startJob: Job? = null
     @Volatile private var job: Job? = null
     @Volatile private var again = false
@@ -106,6 +109,7 @@ class SyncEngine(private val context: Context, private val scope: CoroutineScope
         }
         session = s
         proto = 0
+        asked = false
         _status.value = Status.Off
         if (s == null) return
         startJob = scope.launch {
@@ -125,47 +129,69 @@ class SyncEngine(private val context: Context, private val scope: CoroutineScope
             _status.value = Status.Unsupported(Reason.API_KEY)
             return
         }
-        val major = runCatching { client.serverVersion().major }.getOrNull()
-            ?: (s.account.serverVersion?.removePrefix("v")?.substringBefore('.')?.toIntOrNull())
-            ?: client.serverMajor
+        // A complete copy is shown at once: a server that answers late, or not at all, doesn't hold it up.
+        val saved = majorVersion(s.account.serverVersion)
+        val opened = if (saved == null || saved >= 2) openCopy(s) else null
+        if (opened?.ready != null) notifyChanged()
+        val major = SyncProto.major(runCatching { client.serverVersion().major }.getOrNull(), opened?.proto, saved, client.serverMajor)
+        currentCoroutineContext().ensureActive()
         if (major < 2) {
-            _status.value = Status.Unsupported(Reason.OLD_SERVER)
+            val shown = synchronized(this) {
+                if (session !== s) return
+                _status.value = Status.Unsupported(Reason.OLD_SERVER)
+                db.also { db = null }
+            }
+            if (shown != null) {
+                withContext(Dispatchers.IO + NonCancellable) { runCatching { shown.close() } }
+                notifyChanged()
+            }
             return
         }
-        // Not cancellable, and handed over (or closed again) inside the same block: a copy that was opened is
-        // never left open, even when the account changes while it opens.
-        val ready: Status.Ready? = withContext(Dispatchers.IO + NonCancellable) {
-            val d = runCatching { SyncDb.open(context, s.account.key, s.account.userId, client.secret) }.getOrNull()
-                ?: return@withContext null
-            val r = runCatching {
-                if (d.complete) Status.Ready(d.itemCount(), d.meta(SyncDb.SYNCED_AT)?.toLongOrNull() ?: 0L) else null
-            }
-            val current = r.isSuccess && synchronized(this@SyncEngine) {
-                if (session === s) {
-                    proto = if (major >= 3) 2 else 1
-                    db = d
-                    r.getOrNull()?.let { _status.value = it }
-                    true
-                } else {
-                    false
-                }
-            }
-            if (!current) {
-                runCatching { d.close() }
-                null
+        // The saved version said it was too old, or the copy couldn't be opened: once more, now that the version is known.
+        val copy = opened ?: openCopy(s)
+        synchronized(this) {
+            if (db == null || session !== s) return
+            proto = SyncProto.of(major)
+            asked = true
+        }
+        if (opened == null && copy?.ready != null) notifyChanged()
+        requestSync()
+    }
+
+    /** [ready]: the copy is complete and can be shown. [proto]: the stream types it was made with. */
+    private class Opened(val ready: Status.Ready?, val proto: Int?)
+
+    /**
+     * Opens the account's copy, to be drawn with the stream types it was made with. Not cancellable, and handed over (or
+     * closed again) inside the same block: a copy that was opened is never left open, even when the account changes while
+     * it opens. Null when it can't be opened, or when the account changed.
+     */
+    private suspend fun openCopy(s: ActiveSession): Opened? = withContext(Dispatchers.IO + NonCancellable) {
+        val d = runCatching { SyncDb.open(context, s.account.key, s.account.userId, s.client.secret) }.getOrNull()
+            ?: return@withContext null
+        val r = runCatching {
+            val ready = if (d.complete) Status.Ready(d.itemCount(), d.meta(SyncDb.SYNCED_AT)?.toLongOrNull() ?: 0L) else null
+            Opened(ready, d.meta(SyncDb.PROTO)?.toIntOrNull())
+        }.getOrNull()
+        val current = r != null && synchronized(this@SyncEngine) {
+            if (session === s) {
+                proto = r.proto ?: 0
+                db = d
+                r.ready?.let { _status.value = it }
+                true
             } else {
-                r.getOrNull()
+                false
             }
         }
-        if (db == null || session !== s) return
-        if (ready != null) notifyChanged()
-        requestSync()
+        if (!current) runCatching { d.close() }
+        if (current) r else null
     }
 
     /** Starts a sync, or runs one more once the current one ends. */
     @Synchronized
     fun requestSync() {
-        if (db == null) return
+        // Before the server's version is known, [start] asks for the sync itself.
+        if (db == null || !asked) return
         if (job?.isActive == true) {
             again = true
             return
@@ -181,6 +207,7 @@ class SyncEngine(private val context: Context, private val scope: CoroutineScope
     /** Syncs and waits for it to finish (pull to refresh). */
     suspend fun syncNow() {
         if (db == null) return
+        if (!asked) startJob?.join()
         requestSync()
         job?.join()
     }
@@ -190,6 +217,7 @@ class SyncEngine(private val context: Context, private val scope: CoroutineScope
     fun reset() {
         val d = db ?: return
         val running = job
+        val starting = startJob
         job = scope.launch {
             // The sync that was running stops (and stops writing) before the copy is emptied.
             running?.cancelAndJoin()
@@ -205,6 +233,7 @@ class SyncEngine(private val context: Context, private val scope: CoroutineScope
                 return@launch
             }
             notifyChanged()
+            if (!asked) starting?.join()
             do {
                 again = false
                 runOnce()
@@ -411,5 +440,20 @@ class SyncEngine(private val context: Context, private val scope: CoroutineScope
 
     companion object {
         private const val BATCH = 1000
+    }
+}
+
+/** Which of the server's stream types to sync with: 2 for Immich 3 and newer, 1 for Immich 2. */
+internal object SyncProto {
+    fun of(major: Int): Int = if (major >= 3) 2 else 1
+
+    /**
+     * What the server said counts. Without its answer: what the copy on the phone was made with, so that a copy is never
+     * started over because the server couldn't be asked; without a copy, the version saved with the account.
+     */
+    fun major(told: Int?, copy: Int?, saved: Int?, otherwise: Int): Int = told ?: when (copy) {
+        1 -> 2
+        2 -> 3
+        else -> saved ?: otherwise
     }
 }

@@ -4,6 +4,18 @@ All notable changes to ImmichCtrl. Builds 0.2.5 and earlier were numbered by Git
 
 To publish a new version: bump `versionCode` and `versionName` in `app/build.gradle.kts`, add a section here, and push to `main`. Pushes without a version bump only build; they don't make a release.
 
+## v0.23.3 (2027-01-01)
+
+Checked before this release was published, with a made-up Immich server with 1,800 made-up photos, and builds shrunk like the released one that can reach nothing but it. Not tried: a real Immich server.
+
+- **On a Samsung Galaxy S9,** 0.23.0, 0.23.2 and this version in turns, three rounds, each with the list of photos already on the phone. With a server that takes 20 seconds to answer, the first month was there after 21.0 to 21.3 seconds with 0.23.0 and 0.23.2, and after 1.2 to 1.3 now. With one that answers at once nothing is won: 1.1 to 1.2 seconds before, 1.2 to 1.4 now.
+- Also on the S9: updated from 0.23.2 with the app lock on, while the server said nothing: a wrong PIN was refused, and the photos were there 0.9 seconds after the right one. The sign-in, a changed setting and the backup state were kept, and a new photo was backed up.
+- **On an Android emulator:** a server that closes every connection; a server that went from Immich 2 to 3, and one that says it is Immich 1; two accounts, switched there and back while the server was awaited, each with only its own photos; the app lock; "Reset sync"; pulled down to refresh, a photo made a favourite and one moved to the trash while the lists were awaited, both still so after the next sync; a first start without a list on the phone, with and without photos that are only there; the new words in German with the largest text, upright and on its side.
+
+### Fixed
+- **The photos are there at once when you open the app.** ImmichCtrl keeps the list of your photos on the phone, but asked the server for its version before showing it. With a server that was busy, far away or off, you looked at a loading circle until it answered. Now the list on the phone comes first, and the server is asked meanwhile. The pictures themselves are fetched as before: one that isn't on the phone yet still has to come from the server.
+- **The loading page says what it waits for.** When there is no list on the phone yet, as after signing in, the page says after five seconds that the server hasn't answered, and has "Try again". Photos that are only on this phone are shown meanwhile, with a line above them that says so.
+
 ## v0.23.2 (2026-12-31)
 
 Checked before this release was published, with a made-up Immich server, made-up pictures and builds that can reach nothing but it. **On a Samsung Galaxy S9,** shrunk like the released one: updated from 0.23.1 with the app lock on, where the PIN, the sign-in, a changed setting and the backup state were kept and a wrong PIN was refused; the overview, an opened photo, and a new photo backed up. **On an Android emulator:** the overview, an album, a search, an opened photo, the photo editor and the page to trim a video, each opened and loaded. **Not tried:** a real Immich server, where the fault showed itself.

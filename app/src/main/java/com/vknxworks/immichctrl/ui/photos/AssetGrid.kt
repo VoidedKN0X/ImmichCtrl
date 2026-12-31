@@ -94,7 +94,6 @@ import com.vknxworks.immichctrl.data.timeline.SourceState
 import com.vknxworks.immichctrl.ui.components.AssetThumb
 import com.vknxworks.immichctrl.ui.components.Badge
 import com.vknxworks.immichctrl.ui.components.ErrorView
-import com.vknxworks.immichctrl.ui.components.LoadingView
 import com.vknxworks.immichctrl.ui.components.LocalBottomClearance
 import com.vknxworks.immichctrl.ui.components.MessageView
 import com.vknxworks.immichctrl.ui.components.dayLabel
@@ -288,7 +287,7 @@ fun AssetGrid(
 
     val content: @Composable () -> Unit = {
         when (val s = source.state) {
-            is SourceState.Loading -> if (source.buckets.isEmpty()) LoadingView() else Unit
+            is SourceState.Loading -> if (source.buckets.isEmpty()) WaitingView(source) else Unit
             is SourceState.Failed -> if (source.buckets.isEmpty()) ErrorView(s.message) { source.refresh() } else Unit
             else -> Unit
         }

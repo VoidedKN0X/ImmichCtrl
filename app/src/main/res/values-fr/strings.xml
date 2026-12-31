@@ -1271,4 +1271,8 @@
     <string name="role_all">Peut modifier, fusionner et supprimer</string>
     <string name="person_shared_by">Partagé par %1$s</string>
     <string name="person_shared_with">Partagé avec %1$s</string>
+    <string name="waiting_for_list">Le serveur n\'a pas encore répondu. ImmichCtrl attend la liste de vos photos.</string>
+    <string name="waiting_only_phone">Le serveur n\'a pas encore répondu. En attendant sa liste de photos, vous voyez celles qui sont seulement sur ce téléphone.</string>
+    <string name="failed_only_phone">Vous voyez uniquement les photos qui sont seulement sur ce téléphone. La liste du serveur n\'est pas arrivée : %1$s</string>
+    <string name="try_again">Réessayer</string>
 </resources>

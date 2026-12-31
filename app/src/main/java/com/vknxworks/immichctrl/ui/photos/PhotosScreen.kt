@@ -192,6 +192,7 @@ fun PhotosScreen() {
                         Spacer(Modifier.height(6.dp))
                         Text(stringResource(R.string.photos), style = MaterialTheme.typography.headlineLarge)
                     }
+                    WaitingLine(source, Modifier.padding(horizontal = Gutter, vertical = 8.dp))
                     val list = memories.value.orEmpty()
                     if (settings.showMemories && list.isNotEmpty()) {
                         LazyRow(

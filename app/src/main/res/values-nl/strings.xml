@@ -1287,4 +1287,8 @@
     <string name="role_all">Kan wijzigen, samenvoegen en verwijderen</string>
     <string name="person_shared_by">Gedeeld door %1$s</string>
     <string name="person_shared_with">Gedeeld met %1$s</string>
+    <string name="waiting_for_list">De server heeft nog niet geantwoord. ImmichCtrl wacht op de lijst met je foto\'s.</string>
+    <string name="waiting_only_phone">De server heeft nog niet geantwoord. Tot de lijst met foto\'s er is, zie je de foto\'s die alleen op deze telefoon staan.</string>
+    <string name="failed_only_phone">Je ziet alleen de foto\'s die alleen op deze telefoon staan. De lijst van de server kwam niet: %1$s</string>
+    <string name="try_again">Opnieuw proberen</string>
 </resources>

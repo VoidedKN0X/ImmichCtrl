@@ -1271,4 +1271,8 @@
     <string name="role_all">Kann ändern, zusammenführen und löschen</string>
     <string name="person_shared_by">Geteilt von %1$s</string>
     <string name="person_shared_with">Geteilt mit %1$s</string>
+    <string name="waiting_for_list">Der Server hat noch nicht geantwortet. ImmichCtrl wartet auf die Liste deiner Fotos.</string>
+    <string name="waiting_only_phone">Der Server hat noch nicht geantwortet. Bis seine Fotoliste da ist, siehst du die Fotos, die nur auf diesem Telefon sind.</string>
+    <string name="failed_only_phone">Du siehst nur die Fotos, die nur auf diesem Telefon sind. Die Liste des Servers kam nicht: %1$s</string>
+    <string name="try_again">Erneut versuchen</string>
 </resources>
